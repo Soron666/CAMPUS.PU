@@ -1,0 +1,188 @@
+{
+  "as shipped": [
+    {
+      "prompt_tokens": 1333,
+      "prefill_ms": 12480.149,
+      "answer_tokens": 68,
+      "gen_ms": 3303.119,
+      "total_ms": 16108.5281,
+      "wall_ms": 16225.347300001886,
+      "text": "[S1] Bachelor of Science in Computer Science & Engineering provides a 140-credit program covering algorithms, data structures, networking, AI, software engineering, and emerging technologies.\n\n[S2] Undergraduate Programs lists the BSc in Computer Science and Engineering (CSE) program with a total credit of 140.",
+      "question": "What is the credit distribution of the BSc in CSE programme?"
+    },
+    {
+      "prompt_tokens": 1034,
+      "prefill_ms": 9198.137,
+      "answer_tokens": 187,
+      "gen_ms": 10195.865,
+      "total_ms": 19453.9496,
+      "wall_ms": 19455.923800000164,
+      "text": "**Admission Requirements for Undergraduate Programmes**\n\n[S1]  Applicants must have completed a bachelor\u2019s degree with a minimum CGPA of 2.5 or second division, and eligibility for admission is based on academic merit [S1].\n\n[S2]  The program offers undergraduate BSc in CSE Undergraduate, undergraduate honours degree in any other discipline, and programs offering under graduate BSc in CSE Undergraduate [S2].\n\n[S3]  Presidency University provides up to 100% scholarship and financial aid in various categories based on academic merit [S3].\n\n[S4]  The minimum grade requirement is B or above, with a maximum of 50% of the total credits eligible for transfer [S4].\n\n[S5]  Elective courses are introduced in the senior year, requiring adherence to the department\u2019s design, breadth, and depth of requirements [S5].",
+      "question": "What are the admission requirements for undergraduate programmes?"
+    },
+    {
+      "prompt_tokens": 1800,
+      "prefill_ms": 17696.668,
+      "answer_tokens": 155,
+      "gen_ms": 10385.538,
+      "total_ms": 28136.2477,
+      "wall_ms": 28138.764000002993,
+      "text": "[S1] Tuition Fees & Waiver Full Details Scroll right to see all columns UNDERGRADUATE\n[S2] Tuition Fees & Waiver Full Details Scroll right to see all columns UNDERGRADUATE\n[S3] Evening batch CSE program for students who prefer afternoon/evening classes. Same 140-credit curriculum allows students to manage work or other commitments alongside studies with flexible evening scheduling.\n[S4] Tuition Fees & Waiver Full Details Scroll right to see all columns UNDERGRADUATE\n[S5] BSc in CSE Day Batch; Credit Hours: 134+6; Per Credit Fee (BDT): 4,700/-; Total Fee (BDT): 7,29,800/-\n",
+      "question": "What is the tuition fee for the BSc in CSE programme?"
+    },
+    {
+      "prompt_tokens": 821,
+      "prefill_ms": 10440.429,
+      "answer_tokens": 20,
+      "gen_ms": 1205.222,
+      "total_ms": 12018.099,
+      "wall_ms": 12062.722800001211,
+      "text": "The chairman of the Department of Computer Science and Engineering is Dean Mir Mohammad Azad [S1].",
+      "question": "Who is the chairman of the Department of Computer Science and Engineering?"
+    },
+    {
+      "prompt_tokens": 906,
+      "prefill_ms": 9981.869,
+      "answer_tokens": 121,
+      "gen_ms": 7579.534,
+      "total_ms": 17707.651,
+      "wall_ms": 17715.189999995346,
+      "text": "[S1] \u2013 The fines and penalties books not returned by due date incur a fine of Tk. 20 per day.\n\n[S2] \u2013 Other materials (CD/DVD-ROM) not returned incur a fine of Tk. 5 per day.\n\n[S3] \u2013 Silence is to be strictly maintained in the Library, and users should respect the needs of others.\n\n[S4] \u2013 Library materials must be returned during working hours at the circulation desk.\n\n[S5] \u2013 Access thousands of books, journals and digital resources 24/7.",
+      "question": "What is the library fine for a late book?"
+    },
+    {
+      "prompt_tokens": 1173,
+      "prefill_ms": 14284.735,
+      "answer_tokens": 192,
+      "gen_ms": 13999.008,
+      "total_ms": 28351.5182,
+      "wall_ms": 28354.03750000114,
+      "text": "The source [S2] details the semester-wise academic schedule and important dates, including the schedule for the semester.\n\nHere\u2019s a breakdown of the schedule:\n\n*   **Semester-wise academic schedule and important dates:** [S2]\n*   **Academic Calendar:** [S1]\n*   **Semester-wise academic schedule and important dates:** [S2]\n*   **Academic Calendar:** [S1]\n*   **Semester-wise academic schedule and important dates:** [S2]\n*   **Academic Calendar:** [S1]\n*   **Semester-wise academic schedule and important dates:** [S2]\n*   **Academic Calendar:** [S1]\n*   **Semester-wise academic schedule and important dates:** [S2]\n*   **Academic Calendar:** [S1]\n*   **Semester-wise academic schedule and important dates:** [S2]",
+      "question": "What is the exam schedule for the semester?"
+    }
+  ],
+  "shorter answer (320)": [
+    {
+      "prompt_tokens": 1333,
+      "prefill_ms": 55.485,
+      "answer_tokens": 91,
+      "gen_ms": 5017.729,
+      "total_ms": 5109.921,
+      "wall_ms": 5112.261099995521,
+      "text": "[S1] Bachelor of Science in Computer Science & Engineering provides a 140-credit program covering algorithms, data structures, networking, AI, software engineering, and emerging technologies.\n\n[S2] Undergraduate Programs lists the BSc in Computer Science and Engineering (CSE) program with a total credit of 140.\n\n[S3] Programs Offering lists the BSc in CSE program with a total credit of 140.",
+      "question": "What is the credit distribution of the BSc in CSE programme?"
+    },
+    {
+      "prompt_tokens": 1034,
+      "prefill_ms": 214.754,
+      "answer_tokens": 200,
+      "gen_ms": 15380.959,
+      "total_ms": 58186.3235,
+      "wall_ms": 58188.45329999749,
+      "text": "[S1] The program requires a bachelor\u2019s degree with a minimum CGPA of 2.5 or second division, allowing for independent research under faculty supervision [S1].\n\n[S2] The program offers undergraduate BSc in CSE Undergraduate, undergraduate honours degrees in any other discipline, and programs offering under graduate BSc in CSE Undergraduate [S2].\n\n[S3] The following categories are eligible for admission: four-year BSS (Honours) in Economics; four-year honours degree in any other discipline (with or without work experience in economics or related fields); and programs offering undergraduate BSc in CSE Undergraduate [S3].\n\n[S4] The minimum grade requirement is B or above, with a maximum of 50% of the total credits eligible for transfer [S4].\n\n[S5] Elective courses are offered in the senior year, and students must adhere to the department\u2019s design, breadth, and depth of requirements [S5].",
+      "question": "What are the admission requirements for undergraduate programmes?"
+    },
+    {
+      "prompt_tokens": 1800,
+      "prefill_ms": 77.062,
+      "answer_tokens": 155,
+      "gen_ms": 10328.165,
+      "total_ms": 10448.1612,
+      "wall_ms": 10450.099400004547,
+      "text": "[S1] Tuition Fees & Waiver Full Details Scroll right to see all columns UNDERGRADUATE\n[S2] Tuition Fees & Waiver Full Details Scroll right to see all columns UNDERGRADUATE\n[S3] Evening batch CSE program for students who prefer afternoon/evening classes. Same 140-credit curriculum allows students to manage work or other commitments alongside studies with flexible evening scheduling.\n[S4] Tuition Fees & Waiver Full Details Scroll right to see all columns UNDERGRADUATE\n[S5] BSc in CSE Day Batch; Credit Hours: 134+6; Per Credit Fee (BDT): 4,700/-; Total Fee (BDT): 7,29,800/-\n",
+      "question": "What is the tuition fee for the BSc in CSE programme?"
+    },
+    {
+      "prompt_tokens": 821,
+      "prefill_ms": 93.691,
+      "answer_tokens": 20,
+      "gen_ms": 1307.717,
+      "total_ms": 1528.0983,
+      "wall_ms": 1531.6530000054627,
+      "text": "The chairman of the Department of Computer Science and Engineering is Dean Mir Mohammad Azad [S1].",
+      "question": "Who is the chairman of the Department of Computer Science and Engineering?"
+    },
+    {
+      "prompt_tokens": 906,
+      "prefill_ms": 69.829,
+      "answer_tokens": 196,
+      "gen_ms": 11458.834,
+      "total_ms": 11568.04,
+      "wall_ms": 11569.849200001045,
+      "text": "**Library Fine for a Late Book:**\n\n[S1] \u2013 \u201cFines and Penalties Books not returned by due date: Tk. 20/- per day\u201d \u2013 This source lists a fine amount for late returns.\n[S2] \u2013 \u201cOther materials (CD/DVD-ROM) not returned: Tk. 5/- per day\u201d \u2013 This source lists a fine amount for missing materials.\n[S3] \u2013 \u201cSilence is to be strictly maintained in the Library\u201d \u2013 This source states that silence is required in the library.\n[S4] \u2013 \u201cAccess thousands of books, journals and digital resources 24/7\u201d \u2013 This source states that the library offers access to a wide range of resources.\n[S5] \u2013 \u201cA well-stocked library with thousands of books, journals and digital resources available 24/7\u201d \u2013 This source states that the library has a large collection of resources.\n",
+      "question": "What is the library fine for a late book?"
+    },
+    {
+      "prompt_tokens": 1173,
+      "prefill_ms": 99.855,
+      "answer_tokens": 205,
+      "gen_ms": 14470.1,
+      "total_ms": 14623.2771,
+      "wall_ms": 14627.641899998707,
+      "text": "The source [S2] details the academic calendar, including semester-wise academic schedule and important dates.\n\nHere\u2019s a breakdown of the academic calendar:\n\n*   **Semester-wise academic schedule and important dates:** [S2] provides a comprehensive overview of the academic schedule and important dates.\n*   **Academic Calendar:** [S2] lists the academic calendar, including semester-wise academic schedule and important dates.\n*   **Study Schedule:** [S2] details the study schedule for the semester.\n*   **Program Details:** [S2] outlines the program curriculum and syllabus for the different programs.\n*   **Course Structure:** [S2] describes the course structure for the different programs.\n*   **Syllabus:** [S2] provides the syllabus for the different programs.\n*   **Medical Services:** [S5] details the medical services offered at the campus.\n*   **Emergency Contact:** [S5] provides emergency contact details.",
+      "question": "What is the exam schedule for the semester?"
+    }
+  ],
+  "shorter answer + shorter prompt": [
+    {
+      "prompt_tokens": 1333,
+      "prefill_ms": 79.852,
+      "answer_tokens": 91,
+      "gen_ms": 5032.39,
+      "total_ms": 5167.2617,
+      "wall_ms": 5169.58319999685,
+      "text": "[S1] Bachelor of Science in Computer Science & Engineering provides a 140-credit program covering algorithms, data structures, networking, AI, software engineering, and emerging technologies.\n\n[S2] Undergraduate Programs lists the BSc in Computer Science and Engineering (CSE) program with a total credit of 140.\n\n[S3] Programs Offering lists the BSc in CSE program with a total credit of 140.",
+      "question": "What is the credit distribution of the BSc in CSE programme?"
+    },
+    {
+      "prompt_tokens": 997,
+      "prefill_ms": 4726.115,
+      "answer_tokens": 193,
+      "gen_ms": 11357.083,
+      "total_ms": 16126.4733,
+      "wall_ms": 16129.654700001993,
+      "text": "**Admission Requirements for Undergraduate Programmes**\n\n[S1]  Applicants must have completed a bachelor\u2019s degree with a minimum CGPA of 2.5 or second division, and eligibility for admission is based on academic merit [S1].\n\n[S2]  The program offers undergraduate BSc in CSE Undergraduate, undergraduate honours degree in any other discipline, and programs offering under graduate BSc in CSE Undergraduate [S2].\n\n[S3]  Presidency University provides up to 100% scholarship and financial aid in various categories based on academic merit [S3].\n\n[S4]  Minimum Grade Requirement: The general requirement for accepting a course is B or above, with a maximum of 50% of the total credits eligible for transfer [S4].\n\n[S5]  Elective courses are first offered, and students must adhere to the department\u2019s design, breadth, and depth of requirements [S5].",
+      "question": "What are the admission requirements for undergraduate programmes?"
+    },
+    {
+      "prompt_tokens": 1800,
+      "prefill_ms": 72.017,
+      "answer_tokens": 255,
+      "gen_ms": 19623.869,
+      "total_ms": 19792.0953,
+      "wall_ms": 19926.115199996275,
+      "text": "[S1] Tuition Fees & Waiver Full Details Scroll right to see all columns UNDERGRADUATE\n[S2] Tuition Fees & Waiver Full Details Scroll right to see all columns UNDERGRADUATE\n[S3] Evening batch CSE program for students who prefer afternoon/evening classes. Same 140-credit curriculum allows students to manage work or other commitments alongside studies with flexible evening scheduling.\n[S4] Tuition Fees & Waiver Full Details Scroll right to see all columns UNDERGRADUATE\n[S5] BSc in CSE Day Batch; Credit Hours: 134+6; Per Credit Fee (BDT): 4,700/-; Total Fee (BDT): 7,29,800/-\n[S5] BSc in CSE Weekend Batch; Credit Hours: 134+6; Per Credit Fee (BDT): 3,000/-; Total Fee (BDT): 4,90,000/-\n[S5] BSc in CSE Evening Batch; Credit Hours: 134+6; Per Credit Fee (BDT): 3,000/-; Total Fee (BDT): 4,90,000/-\n",
+      "question": "What is the tuition fee for the BSc in CSE programme?"
+    },
+    {
+      "prompt_tokens": 821,
+      "prefill_ms": 82.257,
+      "answer_tokens": 20,
+      "gen_ms": 1391.096,
+      "total_ms": 1510.4456,
+      "wall_ms": 1513.774300001387,
+      "text": "The chairman of the Department of Computer Science and Engineering is Dean Mir Mohammad Azad [S1].",
+      "question": "Who is the chairman of the Department of Computer Science and Engineering?"
+    },
+    {
+      "prompt_tokens": 906,
+      "prefill_ms": 75.648,
+      "answer_tokens": 195,
+      "gen_ms": 13027.753,
+      "total_ms": 13142.6076,
+      "wall_ms": 13146.555599996645,
+      "text": "**Library Fine for a Late Book:**\n\n[S1] \u2013 \u201cFines and Penalties Books not returned by due date: Tk. 20/- per day\u201d \u2013 This source lists a fine amount for late returns.\n[S2] \u2013 \u201cOther materials (CD/DVD-ROM) not returned: Tk. 5/- per day\u201d \u2013 This source lists a fine amount for missing materials.\n[S3] \u2013 \u201cSilence is to be strictly maintained in the Library\u201d \u2013 This source states that silence is required in the library.\n[S4] \u2013 \u201cAccess thousands of books, journals and digital resources 24/7\u201d \u2013 This source states that the library provides access to a wide range of resources.\n[S5] \u2013 \u201cA well-stocked library with thousands of books, journals and digital resources available 24/7\u201d \u2013 This source states that the library has a large collection of resources.",
+      "question": "What is the library fine for a late book?"
+    },
+    {
+      "prompt_tokens": 1173,
+      "prefill_ms": 90.289,
+      "answer_tokens": 320,
+      "gen_ms": 21048.984,
+      "total_ms": 21187.1085,
+      "wall_ms": 21189.51649999508,
+      "text": "The source [S2] details the academic calendar, including semester-wise academic schedule and important dates.\n\nHere\u2019s a breakdown of the academic calendar details:\n\n*   **Semester-wise academic schedule and important dates:** [S2] provides a comprehensive overview of the academic schedule and important dates.\n*   **Academic Calendar:** [S2] lists the academic calendar, including semester-wise academic schedule and important dates.\n*   **Academic Calendar:** [S2] provides a calendar for academic activities.\n*   **Academic Calendar:** [S2] provides a calendar for the academic year.\n*   **Academic Calendar:** [S2] provides a calendar for the semester.\n*   **Academic Calendar:** [S2] provides a calendar for the semester.\n*   **Academic Calendar:** [S2] provides a calendar for the semester.\n*   **Academic Calendar:** [S2] provides a calendar for the semester.\n*   **Academic Calendar:** [S2] provides a calendar for the semester.\n*   **Academic Calendar:** [S2] provides a calendar for the semester.\n*   **Academic Calendar:** [S2] provides a calendar for the semester.\n*   **Academic Calendar:** [S2] provides a calendar for the semester.\n*   **Academic Calendar:** [S2] provides a calendar for the semester.\n*   **Academic Calendar:** [S2] provides a calendar for the semester.\n*   **Academic Calendar:** [S2] provides a calendar for",
+      "question": "What is the exam schedule for the semester?"
+    }
+  ]
+}

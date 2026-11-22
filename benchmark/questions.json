@@ -1,0 +1,2366 @@
+{
+  "name": "CAMPUS.PU benchmark",
+  "version": "1.0",
+  "description": "Questions written against the frozen CAMPUS.PU corpus.  Answerable questions name the facts a correct answer must contain; unanswerable questions are outside the corpus by construction.",
+  "counts": {
+    "total": 160,
+    "answerable": 120,
+    "unanswerable": 40
+  },
+  "questions": [
+    {
+      "id": "A001",
+      "question": "How many faculty members does the CSE department have?",
+      "answerable": true,
+      "category": "faculty",
+      "language": "en",
+      "expected_keywords": [
+        "21"
+      ],
+      "expected_documents": [
+        "Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A002",
+      "question": "What does the CSE department say it is committed to?",
+      "answerable": true,
+      "category": "academics",
+      "language": "en",
+      "expected_keywords": [
+        "academic excellence",
+        "innovators"
+      ],
+      "expected_documents": [
+        "Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A003",
+      "question": "When was the CSE department established?",
+      "answerable": true,
+      "category": "academics",
+      "language": "en",
+      "expected_keywords": [
+        "2003"
+      ],
+      "expected_documents": [
+        "Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A004",
+      "question": "Who is the Chairman of the Department of CSE?",
+      "answerable": true,
+      "category": "faculty",
+      "language": "en",
+      "expected_keywords": [
+        "Mir Mohammad Azad"
+      ],
+      "expected_documents": [
+        "Department of Computer Science & Engineering",
+        "Research - Department of Computer Science & Engineering",
+        "Programs Offering - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A005",
+      "question": "What is the name of the Dean of the School of Engineering who also chairs the CSE department?",
+      "answerable": true,
+      "category": "faculty",
+      "language": "en",
+      "expected_keywords": [
+        "Mir Mohammad Azad"
+      ],
+      "expected_documents": [
+        "Department of Computer Science & Engineering",
+        "Dean of Faculties"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A006",
+      "question": "Which professor leads the CSE department's Artificial Intelligence and Machine Learning research?",
+      "answerable": true,
+      "category": "faculty",
+      "language": "en",
+      "expected_keywords": [
+        "Mir Mohammad Azad"
+      ],
+      "expected_documents": [
+        "Research - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A007",
+      "question": "Name a professor listed in the CSE faculty list besides the chairman.",
+      "answerable": true,
+      "category": "faculty",
+      "language": "en",
+      "expected_keywords": [
+        "Shahidul Islam Khan"
+      ],
+      "expected_documents": [
+        "Programs Offering - Department of Computer Science & Engineering",
+        "Research - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A008",
+      "question": "Name an associate professor listed in the CSE faculty list.",
+      "answerable": true,
+      "category": "faculty",
+      "language": "en",
+      "expected_keywords": [
+        "Kakali Chowdhury"
+      ],
+      "expected_documents": [
+        "Programs Offering - Department of Computer Science & Engineering",
+        "Research - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A009",
+      "question": "Who is listed as the Assistant Professor and Coordinator in the CSE department?",
+      "answerable": true,
+      "category": "faculty",
+      "language": "en",
+      "expected_keywords": [
+        "Minhazul Alam"
+      ],
+      "expected_documents": [
+        "Programs Offering - Department of Computer Science & Engineering",
+        "Research - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A010",
+      "question": "Which CSE faculty member teaches mathematics as a lecturer?",
+      "answerable": true,
+      "category": "faculty",
+      "language": "en",
+      "expected_keywords": [
+        "Avoy Roy"
+      ],
+      "expected_documents": [
+        "Programs Offering - Department of Computer Science & Engineering",
+        "Research - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A011",
+      "question": "What research areas does the CSE department list?",
+      "answerable": true,
+      "category": "academics",
+      "language": "en",
+      "expected_keywords": [
+        "Artificial Intelligence",
+        "Cybersecurity",
+        "Software Engineering"
+      ],
+      "expected_documents": [
+        "Research - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A012",
+      "question": "What does the CSE department say about cybersecurity research?",
+      "answerable": true,
+      "category": "academics",
+      "language": "en",
+      "expected_keywords": [
+        "Cryptography",
+        "intrusion detection"
+      ],
+      "expected_documents": [
+        "Research - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A013",
+      "question": "How many MOU partner organisations does the CSE department list?",
+      "answerable": true,
+      "category": "academics",
+      "language": "en",
+      "expected_keywords": [
+        "6"
+      ],
+      "expected_documents": [
+        "MOU Partners - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A014",
+      "question": "Name a student listed among the notable alumni of the CSE department.",
+      "answerable": true,
+      "category": "academics",
+      "language": "en",
+      "expected_keywords": [
+        "Mohammad Ashraful Islam"
+      ],
+      "expected_documents": [
+        "Alumni - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A015",
+      "question": "What does the notable CSE alumnus do professionally?",
+      "answerable": true,
+      "category": "academics",
+      "language": "en",
+      "expected_keywords": [
+        "cybersecurity"
+      ],
+      "expected_documents": [
+        "Alumni - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A016",
+      "question": "How many notices are listed on the CSE department's notice and events page?",
+      "answerable": true,
+      "category": "academics",
+      "language": "en",
+      "expected_keywords": [
+        "16"
+      ],
+      "expected_documents": [
+        "Notice & Events - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A017",
+      "question": "What is the most recent notice listed on the CSE department page?",
+      "answerable": true,
+      "category": "academics",
+      "language": "en",
+      "expected_keywords": [
+        "Durga Puja"
+      ],
+      "expected_documents": [
+        "Notice & Events - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A018",
+      "question": "Which notice mentions the Tobacco Control Amendment Act?",
+      "answerable": true,
+      "category": "academics",
+      "language": "en",
+      "expected_keywords": [
+        "Tobacco Control"
+      ],
+      "expected_documents": [
+        "Notice & Events - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A019",
+      "question": "Which notice announces the summer vacation and Janmashtami?",
+      "answerable": true,
+      "category": "academics",
+      "language": "en",
+      "expected_keywords": [
+        "Summer Vacation",
+        "Janmashtami"
+      ],
+      "expected_documents": [
+        "Notice & Events - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A020",
+      "question": "Which CSE event mentions scholarships and waivers?",
+      "answerable": true,
+      "category": "academics",
+      "language": "en",
+      "expected_keywords": [
+        "Fall Admission Fest",
+        "Scholarships"
+      ],
+      "expected_documents": [
+        "Notice & Events - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A021",
+      "question": "How many credit hours does the BSc in CSE curriculum have?",
+      "answerable": true,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [
+        "140"
+      ],
+      "expected_documents": [
+        "Curriculum - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {
+        "140": [
+          "134+6"
+        ]
+      },
+      "notes": ""
+    },
+    {
+      "id": "A022",
+      "question": "Over how many semesters is the BSc in CSE curriculum spread?",
+      "answerable": true,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [
+        "8"
+      ],
+      "expected_documents": [
+        "Curriculum - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A023",
+      "question": "How many credits does the BSc in CSE programme carry?",
+      "answerable": true,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [
+        "134"
+      ],
+      "expected_documents": [
+        "All Programs",
+        "Programs Offering - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {
+        "134": [
+          "134+6"
+        ]
+      },
+      "notes": ""
+    },
+    {
+      "id": "A024",
+      "question": "How long does the BSc in CSE programme take, and how many semesters does it have?",
+      "answerable": true,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [
+        "4 Years",
+        "12 Semesters"
+      ],
+      "expected_documents": [
+        "Programs Offering - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A025",
+      "question": "Is the BSc in CSE programme UGC approved?",
+      "answerable": true,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [
+        "UGC approved"
+      ],
+      "expected_documents": [
+        "UGC Compliance",
+        "Presidency University | UGC Approved Private University in Dhaka"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A026",
+      "question": "Which syllabus version does the CSE curriculum page archive for reference?",
+      "answerable": true,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [
+        "Version 2"
+      ],
+      "expected_documents": [
+        "Curriculum - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A027",
+      "question": "On which days are classes held for the BSc in CSE weekend batch?",
+      "answerable": true,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [
+        "Friday",
+        "Saturday"
+      ],
+      "expected_documents": [
+        "Programs Offering - Department of Computer Science & Engineering",
+        "All Programs"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A028",
+      "question": "Which batch is designed for working professionals with flexible evening scheduling?",
+      "answerable": true,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [
+        "Evening"
+      ],
+      "expected_documents": [
+        "Programs Offering - Department of Computer Science & Engineering",
+        "Curriculum - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A029",
+      "question": "Who is the weekend batch of BSc in CSE intended for?",
+      "answerable": true,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [
+        "working students"
+      ],
+      "expected_documents": [
+        "Curriculum - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A030",
+      "question": "Is there a separate curriculum for the weekend batch of CSE?",
+      "answerable": true,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [
+        "Weekend"
+      ],
+      "expected_documents": [
+        "Curriculum - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A031",
+      "question": "Which faculty offers a Weekend and Evening Batch MBA for BBA holders?",
+      "answerable": true,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [
+        "MBA for BBA Holders"
+      ],
+      "expected_documents": [
+        "All Programs"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A032",
+      "question": "How many credits does the MBA for BBA holders programme have?",
+      "answerable": true,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [
+        "36"
+      ],
+      "expected_documents": [
+        "All Programs",
+        "Admissions"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A033",
+      "question": "How many departments does Presidency University have?",
+      "answerable": true,
+      "category": "academics",
+      "language": "en",
+      "expected_keywords": [
+        "7"
+      ],
+      "expected_documents": [
+        "All Programs"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A034",
+      "question": "How many credits does the BBA programme carry?",
+      "answerable": true,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [
+        "129"
+      ],
+      "expected_documents": [
+        "All Programs"
+      ],
+      "keyword_alternatives": {
+        "129": [
+          "129+3"
+        ]
+      },
+      "notes": ""
+    },
+    {
+      "id": "A035",
+      "question": "Which programme has 141 credits for diploma-holding civil engineers?",
+      "answerable": true,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [
+        "Civil Engineering"
+      ],
+      "expected_documents": [
+        "All Programs"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A036",
+      "question": "What is the per-credit fee for the BSc in CSE weekend batch in BDT?",
+      "answerable": true,
+      "category": "fees",
+      "language": "en",
+      "expected_keywords": [
+        "3000"
+      ],
+      "expected_documents": [
+        "Programs Offering - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A037",
+      "question": "What is the per-credit fee for the BSc in CSE evening batch in BDT?",
+      "answerable": true,
+      "category": "fees",
+      "language": "en",
+      "expected_keywords": [
+        "3000"
+      ],
+      "expected_documents": [
+        "Programs Offering - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A038",
+      "question": "What is the per-credit fee for the BBA programme in BDT?",
+      "answerable": true,
+      "category": "fees",
+      "language": "en",
+      "expected_keywords": [
+        "3500"
+      ],
+      "expected_documents": [
+        "Admissions"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A039",
+      "question": "What is the total cost of the BBA programme in BDT?",
+      "answerable": true,
+      "category": "fees",
+      "language": "en",
+      "expected_keywords": [
+        "320,560"
+      ],
+      "expected_documents": [
+        "Admissions"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A040",
+      "question": "What is the per-credit fee for the MBA for BBA holders programme in BDT?",
+      "answerable": true,
+      "category": "fees",
+      "language": "en",
+      "expected_keywords": [
+        "3000"
+      ],
+      "expected_documents": [
+        "Programs Offering - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A041",
+      "question": "Does the weekend batch of BSc in CSE have the same credit total as the regular batch?",
+      "answerable": true,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [
+        "140"
+      ],
+      "expected_documents": [
+        "Programs Offering - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {
+        "140": [
+          "134+6"
+        ]
+      },
+      "notes": ""
+    },
+    {
+      "id": "A042",
+      "question": "Who is the Registrar of Presidency University?",
+      "answerable": true,
+      "category": "admission",
+      "language": "en",
+      "expected_keywords": [
+        "Sakir Hossain"
+      ],
+      "expected_documents": [
+        "Office of the Registrar"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A043",
+      "question": "What is the email address of the Registrar's office?",
+      "answerable": true,
+      "category": "admission",
+      "language": "en",
+      "expected_keywords": [
+        "registrar@pu.edu.bd"
+      ],
+      "expected_documents": [
+        "Office of the Registrar",
+        "Contact Us"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A044",
+      "question": "Who is the Controller of Examinations?",
+      "answerable": true,
+      "category": "examination",
+      "language": "en",
+      "expected_keywords": [
+        "Zahedur Rahman"
+      ],
+      "expected_documents": [
+        "Controller of Examinations"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A045",
+      "question": "What is the email address of the Controller of Examinations?",
+      "answerable": true,
+      "category": "examination",
+      "language": "en",
+      "expected_keywords": [
+        "controller@pu.edu.bd"
+      ],
+      "expected_documents": [
+        "Controller of Examinations",
+        "Contact Us"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A046",
+      "question": "Who is the Deputy Controller of Examinations?",
+      "answerable": true,
+      "category": "examination",
+      "language": "en",
+      "expected_keywords": [
+        "Rumana Ahmed"
+      ],
+      "expected_documents": [
+        "Controller of Examinations"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A047",
+      "question": "Who is the head of the Admission and Promotion Team?",
+      "answerable": true,
+      "category": "admission",
+      "language": "en",
+      "expected_keywords": [
+        "Deputy Director & Head, Admission & Public Relations"
+      ],
+      "expected_documents": [
+        "Admission & Promotion Team"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A048",
+      "question": "Which phone number is listed for the head of the Admission and Promotion Team?",
+      "answerable": true,
+      "category": "admission",
+      "language": "en",
+      "expected_keywords": [
+        "1958066725"
+      ],
+      "expected_documents": [
+        "Admission & Promotion Team"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A049",
+      "question": "What is the general phone number of the university?",
+      "answerable": true,
+      "category": "admission",
+      "language": "en",
+      "expected_keywords": [
+        "1766-554433"
+      ],
+      "expected_documents": [
+        "Admin & Logistics",
+        "Contact Us"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A050",
+      "question": "Which email address is listed for the Coordinator of Academic Outreach, Md. Tanvir Sazzat?",
+      "answerable": true,
+      "category": "admission",
+      "language": "en",
+      "expected_keywords": [
+        "sazzat@pu.edu.bd"
+      ],
+      "expected_documents": [
+        "Admission & Promotion Team"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A051",
+      "question": "Which semesters does the day batch of BSc in CSE run in, and when do they start?",
+      "answerable": true,
+      "category": "admission",
+      "language": "en",
+      "expected_keywords": [
+        "Spring",
+        "January",
+        "Fall",
+        "July"
+      ],
+      "expected_documents": [
+        "Admissions"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A052",
+      "question": "On which days are the weekend batch classes held?",
+      "answerable": true,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [
+        "Friday",
+        "Saturday"
+      ],
+      "expected_documents": [
+        "All Programs",
+        "Programs Offering - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A053",
+      "question": "Who is the Proctor of Presidency University?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Anisur Rahman"
+      ],
+      "expected_documents": [
+        "Proctorial Body"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A054",
+      "question": "What is the email address of the Proctorial Office?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "proctor@pu.edu.bd"
+      ],
+      "expected_documents": [
+        "Proctorial Body"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A055",
+      "question": "What is the phone extension of the Deputy Proctor?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "208"
+      ],
+      "expected_documents": [
+        "Proctorial Body"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A056",
+      "question": "Which email address should students use to contact the Office of Student Affairs?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "musfiqur@pu.edu.bd"
+      ],
+      "expected_documents": [
+        "Student Affairs"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A057",
+      "question": "What responsibilities does the Proctorial Body have?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Mediation",
+        "harmonious"
+      ],
+      "expected_documents": [
+        "Proctorial Body"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A058",
+      "question": "What is the PU Programming Club dedicated to?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "coding skills"
+      ],
+      "expected_documents": [
+        "PU Programming Club"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A059",
+      "question": "What activities does the PU Programming Club run?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "workshops",
+        "bootcamp"
+      ],
+      "expected_documents": [
+        "PU Programming Club"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A060",
+      "question": "Which email address should a job applicant use?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "hr@pu.edu.bd"
+      ],
+      "expected_documents": [
+        "Human Resource Management (HRM)",
+        "Careers"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A061",
+      "question": "What positions are advertised on the careers page?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "IT Support Specialist",
+        "Accounts Officer"
+      ],
+      "expected_documents": [
+        "Careers"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A062",
+      "question": "What does the office of the library staff list contain?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Taslima Khatun"
+      ],
+      "expected_documents": [
+        "Office of the Library"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A063",
+      "question": "Which administrative offices exist at the university?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Registrar",
+        "Controller"
+      ],
+      "expected_documents": [
+        "Administration"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A064",
+      "question": "What is the role of the Syndicate in the university?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "executive body"
+      ],
+      "expected_documents": [
+        "Syndicate"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A065",
+      "question": "What is the role of the Board of Trustees?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "highest governing body"
+      ],
+      "expected_documents": [
+        "Board of Trustees"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A066",
+      "question": "When was Presidency University established?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "2003"
+      ],
+      "expected_documents": [
+        "History & Heritage",
+        "Department of Computer Science & Engineering",
+        "Chancellor"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A067",
+      "question": "In which year did Presidency University open its doors to students?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "2003"
+      ],
+      "expected_documents": [
+        "History & Heritage"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A068",
+      "question": "Who is the principal sponsor of Presidency University?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Muslehuddin Ahmad"
+      ],
+      "expected_documents": [
+        "History & Heritage"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A069",
+      "question": "In which year did Mr. Muslehuddin Ahmad first propose establishing a private university in Bangladesh?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "1988"
+      ],
+      "expected_documents": [
+        "History & Heritage"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A070",
+      "question": "Which act authorised private universities in Bangladesh?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Private University Act 1992"
+      ],
+      "expected_documents": [
+        "History & Heritage",
+        "Accreditation",
+        "UGC Compliance"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A071",
+      "question": "Which body accredits Presidency University in Bangladesh?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "University Grants Commission"
+      ],
+      "expected_documents": [
+        "Accreditation"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A072",
+      "question": "Which international bodies recognise the university?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Commonwealth Universities",
+        "International Association of Universities"
+      ],
+      "expected_documents": [
+        "Accreditation"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A073",
+      "question": "Who is the Vice-Chancellor of Presidency University?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Abdul Mannan Chowdhury"
+      ],
+      "expected_documents": [
+        "Vice Chancellor"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A074",
+      "question": "What are the core values of Presidency University?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Excellence",
+        "Integrity",
+        "Innovation"
+      ],
+      "expected_documents": [
+        "Core Values"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A075",
+      "question": "What does the university say its vision is?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "welfare of humanity"
+      ],
+      "expected_documents": [
+        "Presidency University | UGC Approved Private University in Dhaka"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A076",
+      "question": "What is the main objective of the university as stated in its mission?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "human resources"
+      ],
+      "expected_documents": [
+        "Presidency University | UGC Approved Private University in Dhaka"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A077",
+      "question": "What does the university offer students who have financial need?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "scholarships",
+        "tuition waivers"
+      ],
+      "expected_documents": [
+        "Why Study With Us"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A078",
+      "question": "What infrastructure does the university offer on campus?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Wi-Fi",
+        "Smartboards"
+      ],
+      "expected_documents": [
+        "Why Study With Us"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A079",
+      "question": "What labs does the university say it has?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "robotics",
+        "digital design"
+      ],
+      "expected_documents": [
+        "Why Study With Us"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A080",
+      "question": "Where is the university located?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Gulshan-2",
+        "Dhaka"
+      ],
+      "expected_documents": [
+        "Admin & Logistics",
+        "Contact Us",
+        "Presidency University: Campus, Faculties, Admission and CSE Faculty"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A081",
+      "question": "What kinds of policies does the university operate under?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "academic affairs",
+        "student conduct"
+      ],
+      "expected_documents": [
+        "University Policies"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A082",
+      "question": "How many books may a student borrow from the library, and for how long?",
+      "answerable": true,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [
+        "2 books",
+        "15 days"
+      ],
+      "expected_documents": [
+        "Modern Library"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A083",
+      "question": "How many books may full-time faculty borrow from the library, and for how long?",
+      "answerable": true,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [
+        "7 books",
+        "6 months"
+      ],
+      "expected_documents": [
+        "Modern Library"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A084",
+      "question": "How many books may administrative staff borrow from the library, and for how long?",
+      "answerable": true,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [
+        "3 books",
+        "1 month"
+      ],
+      "expected_documents": [
+        "Modern Library"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A085",
+      "question": "What is the daily fine for a book not returned on time?",
+      "answerable": true,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [
+        "20"
+      ],
+      "expected_documents": [
+        "Modern Library"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A086",
+      "question": "What is the daily fine for a CD or DVD-ROM not returned?",
+      "answerable": true,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [
+        "5"
+      ],
+      "expected_documents": [
+        "Modern Library"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A087",
+      "question": "What is the charge to replace a lost library card?",
+      "answerable": true,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [
+        "Library Card Replacement",
+        "100"
+      ],
+      "expected_documents": [
+        "Modern Library"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A088",
+      "question": "How many routes and stops does the university transport service run?",
+      "answerable": true,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [
+        "3 Routes",
+        "9 Stops"
+      ],
+      "expected_documents": [
+        "Transport Facility"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A089",
+      "question": "What facilities does the computer laboratory have?",
+      "answerable": true,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [
+        "latest hardware",
+        "software"
+      ],
+      "expected_documents": [
+        "computer-lab"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A090",
+      "question": "What is the emergency contact number of the medical centre?",
+      "answerable": true,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [
+        "01958-657249"
+      ],
+      "expected_documents": [
+        "Medical Center"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A091",
+      "question": "When is the medical centre open on Fridays?",
+      "answerable": true,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [
+        "1:00 PM"
+      ],
+      "expected_documents": [
+        "Medical Center"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A092",
+      "question": "What facilities does the sports complex offer?",
+      "answerable": true,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [
+        "Cricket ground",
+        "Football field",
+        "Basketball court"
+      ],
+      "expected_documents": [
+        "Sports complex"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A093",
+      "question": "What does the university cafeteria serve?",
+      "answerable": true,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [
+        "meals",
+        "snacks",
+        "beverages"
+      ],
+      "expected_documents": [
+        "Cafeteria"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A094",
+      "question": "What transport service does the university operate?",
+      "answerable": true,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [
+        "fleet of buses"
+      ],
+      "expected_documents": [
+        "Transport Service"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A095",
+      "question": "Which categories of information does the university say it publicly discloses?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Institutional Information",
+        "Student Enrollment"
+      ],
+      "expected_documents": [
+        "Disclosure"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A096",
+      "question": "Which blog post announces the Fall Admission Fest 2026?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Fall Admission Fest"
+      ],
+      "expected_documents": [
+        "Notices & Events"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A097",
+      "question": "What was the date of the holiday notice for Eid-e-Milad-un-Nabi?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "25 Aug, 2026"
+      ],
+      "expected_documents": [
+        "Notices & Events"
+      ],
+      "keyword_alternatives": {
+        "25 Aug, 2026": [
+          "25 Aug 2026",
+          "Aug 25, 2026"
+        ]
+      },
+      "notes": ""
+    },
+    {
+      "id": "A098",
+      "question": "What festivals does the university celebrate?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Pohela Boishakh",
+        "Rabindra",
+        "Nazrul"
+      ],
+      "expected_documents": [
+        "Annual Festivals"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A099",
+      "question": "Which faculties and schools does the university run?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Business",
+        "Engineering"
+      ],
+      "expected_documents": [
+        "Presidency University: Campus, Faculties, Admission and CSE Faculty"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A100",
+      "question": "Where is the Gulshan-2 campus of the university?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Road # 92",
+        "Dhaka-1212"
+      ],
+      "expected_documents": [
+        "Presidency University: Campus, Faculties, Admission and CSE Faculty"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A101",
+      "question": "Which CSE faculty member is noted as the Program Coordinator for the CSE weekend programme?",
+      "answerable": true,
+      "category": "faculty",
+      "language": "en",
+      "expected_keywords": [
+        "Minhazul Alam"
+      ],
+      "expected_documents": [
+        "Presidency University: Campus, Faculties, Admission and CSE Faculty"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A102",
+      "question": "How must candidates complete their admission formalities?",
+      "answerable": true,
+      "category": "admission",
+      "language": "en",
+      "expected_keywords": [
+        "Academic Calendar"
+      ],
+      "expected_documents": [
+        "Presidency University: Campus, Faculties, Admission and CSE Faculty"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A103",
+      "question": "How do students register for courses after admission?",
+      "answerable": true,
+      "category": "admission",
+      "language": "en",
+      "expected_keywords": [
+        "respective departments"
+      ],
+      "expected_documents": [
+        "Presidency University: Campus, Faculties, Admission and CSE Faculty"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A104",
+      "question": "প্রেসিডেন্সি ইউনিভার্সিটিতে কোন সালে এডমিশন ফেস্ট অনুষ্ঠিত হয়েছে?",
+      "answerable": true,
+      "category": "fees",
+      "language": "bn",
+      "expected_keywords": [
+        "এডমিশন ফেস্ট",
+        "২০২৬"
+      ],
+      "expected_documents": [
+        "Presidency University | UGC Approved Private University in Dhaka"
+      ],
+      "keyword_alternatives": {
+        "এডমিশন ফেস্ট": [
+          "Admission Fest"
+        ],
+        "২০২৬": [
+          "2026"
+        ]
+      },
+      "notes": ""
+    },
+    {
+      "id": "A105",
+      "question": "প্রেসিডেন্সি ইউনিভার্সিটিতে স্কলারশিপ কীভাবে পাওয়া যায়?",
+      "answerable": true,
+      "category": "fees",
+      "language": "bn",
+      "expected_keywords": [
+        "স্কলারশিপ"
+      ],
+      "expected_documents": [
+        "Presidency University | UGC Approved Private University in Dhaka"
+      ],
+      "keyword_alternatives": {
+        "স্কলারশিপ": [
+          "scholarship",
+          "Scholarship",
+          "100% scholarship"
+        ]
+      },
+      "notes": ""
+    },
+    {
+      "id": "A106",
+      "question": "ভর্তির জন্য কী কী শিক্ষাগত যোগ্যতা লাগে?",
+      "answerable": true,
+      "category": "admission",
+      "language": "bn",
+      "expected_keywords": [
+        "GPA"
+      ],
+      "expected_documents": [
+        "Admissions"
+      ],
+      "keyword_alternatives": {
+        "GPA": [
+          "CGPA",
+          "2.5"
+        ]
+      },
+      "notes": ""
+    },
+    {
+      "id": "A107",
+      "question": "প্রেসিডেন্সি ইউনিভার্সিটিতে শহীদ দিবস ও আন্তর্জাতিক মাতৃভাষা দিবস উপলক্ষ্যে কী আয়োজন করা হয়েছিল?",
+      "answerable": true,
+      "category": "general",
+      "language": "bn",
+      "expected_keywords": [
+        "আলোচনা সভা"
+      ],
+      "expected_documents": [
+        "Notice & Events - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {
+        "আলোচনা সভা": [
+          "discussion meeting"
+        ]
+      },
+      "notes": ""
+    },
+    {
+      "id": "A108",
+      "question": "মাতৃভাষার সম্মানে আলোচনা সভা কবে অনুষ্ঠিত হয়?",
+      "answerable": true,
+      "category": "general",
+      "language": "bn",
+      "expected_keywords": [
+        "২০২৬"
+      ],
+      "expected_documents": [
+        "Notice & Events - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {
+        "২০২৬": [
+          "2026"
+        ]
+      },
+      "notes": ""
+    },
+    {
+      "id": "A109",
+      "question": "What are the departmental notice categories shown on the CSE notices page?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Notice",
+        "Events"
+      ],
+      "expected_documents": [
+        "Notice & Events - Department of Computer Science & Engineering"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A110",
+      "question": "What does the university say about disclosure of information?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Disclosure",
+        "transparency"
+      ],
+      "expected_documents": [
+        "Disclosure"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A111",
+      "question": "What does the annual report section contain?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Academic Performance Report",
+        "Financial Statements"
+      ],
+      "expected_documents": [
+        "Annual Report"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A112",
+      "question": "What does the university rank page say about its standing?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "top private universities"
+      ],
+      "expected_documents": [
+        "University Ranking"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A113",
+      "question": "What is the message from the Chancellor about the university?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "dynamic centers of higher learning"
+      ],
+      "expected_documents": [
+        "Chancellor"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A114",
+      "question": "What does the Vice-Chancellor say about affordable education?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "accessible education",
+        "affordable"
+      ],
+      "expected_documents": [
+        "Vice Chancellor"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A115",
+      "question": "Which dean leads the School of Business?",
+      "answerable": true,
+      "category": "faculty",
+      "language": "en",
+      "expected_keywords": [
+        "Abul Kalam"
+      ],
+      "expected_documents": [
+        "Dean of Faculties"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A116",
+      "question": "Who leads the School of Law?",
+      "answerable": true,
+      "category": "faculty",
+      "language": "en",
+      "expected_keywords": [
+        "Azharul Islam"
+      ],
+      "expected_documents": [
+        "Dean of Faculties"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A117",
+      "question": "Who is the system administrator in the IT office?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Hanifur Rahman"
+      ],
+      "expected_documents": [
+        "IT Office"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A118",
+      "question": "Who is the Head of Human Resource Management?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Ziaul Amin"
+      ],
+      "expected_documents": [
+        "Human Resource Management (HRM)"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A119",
+      "question": "Who directs Admin and Logistics?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Afroza Helen"
+      ],
+      "expected_documents": [
+        "Admin & Logistics"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "A120",
+      "question": "Who is the medical officer listed under Admin and Logistics?",
+      "answerable": true,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [
+        "Mousihin Afroditi"
+      ],
+      "expected_documents": [
+        "Admin & Logistics"
+      ],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U001",
+      "question": "What is the hostel room rent per semester?",
+      "answerable": false,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U002",
+      "question": "How much does a meal cost in the university canteen?",
+      "answerable": false,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U003",
+      "question": "What is the Wi-Fi password for the campus network?",
+      "answerable": false,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U004",
+      "question": "Where can I find the CSE322 class timetable?",
+      "answerable": false,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U005",
+      "question": "Who teaches CSE322 this semester?",
+      "answerable": false,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U006",
+      "question": "What is the deadline for submitting the CSE322 assignment?",
+      "answerable": false,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U007",
+      "question": "How many students were admitted to CSE in the last intake?",
+      "answerable": false,
+      "category": "admission",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U008",
+      "question": "What is the passing mark for the CSE322 midterm?",
+      "answerable": false,
+      "category": "examination",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U009",
+      "question": "What is the tuition fee payment deadline for the fall semester?",
+      "answerable": false,
+      "category": "fees",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U010",
+      "question": "What is the refund policy if I drop a course after the add-drop deadline?",
+      "answerable": false,
+      "category": "fees",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U011",
+      "question": "When is the next CSE departmental advisory meeting?",
+      "answerable": false,
+      "category": "academics",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U012",
+      "question": "Which laboratory do I go to for CSE322 practical classes?",
+      "answerable": false,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U013",
+      "question": "What is the monthly stipend for a teaching assistant?",
+      "answerable": false,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U014",
+      "question": "What is the minimum CGPA required for semester registration?",
+      "answerable": false,
+      "category": "admission",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U015",
+      "question": "How much does one trip on the university bus cost?",
+      "answerable": false,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U016",
+      "question": "How many marks are allocated for the CSE322 mid-term examination?",
+      "answerable": false,
+      "category": "examination",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U017",
+      "question": "Where do I collect my transcript?",
+      "answerable": false,
+      "category": "admission",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U018",
+      "question": "What is the exam centre for the CSE semester final?",
+      "answerable": false,
+      "category": "examination",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U019",
+      "question": "How many lab classes are there per week in CSE322?",
+      "answerable": false,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U020",
+      "question": "What is the attendance requirement to sit for the final exam?",
+      "answerable": false,
+      "category": "examination",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U021",
+      "question": "Which professor supervises the final year project?",
+      "answerable": false,
+      "category": "faculty",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U022",
+      "question": "What is the deadline for the project proposal submission?",
+      "answerable": false,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U023",
+      "question": "How do I apply for a leave of absence?",
+      "answerable": false,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U024",
+      "question": "What time do the university buses depart from the campus?",
+      "answerable": false,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U025",
+      "question": "What is the dress code on campus?",
+      "answerable": false,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U026",
+      "question": "Which canteen outlet is open on Fridays?",
+      "answerable": false,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U027",
+      "question": "How do I get a new student ID card?",
+      "answerable": false,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U028",
+      "question": "How do I complain about a mark in a course?",
+      "answerable": false,
+      "category": "examination",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U029",
+      "question": "What is the maximum number of credits a student can take in a semester?",
+      "answerable": false,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U030",
+      "question": "Which courses are offered in the fifth semester of CSE?",
+      "answerable": false,
+      "category": "course",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U031",
+      "question": "What is the lab fee for CSE courses?",
+      "answerable": false,
+      "category": "fees",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U032",
+      "question": "How do I get my marksheet corrected?",
+      "answerable": false,
+      "category": "examination",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U033",
+      "question": "What is the tuition fee refund timeline?",
+      "answerable": false,
+      "category": "fees",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U034",
+      "question": "Which national test do I need to qualify for admission?",
+      "answerable": false,
+      "category": "admission",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U035",
+      "question": "How many seats are available in the CSE programme each year?",
+      "answerable": false,
+      "category": "admission",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U036",
+      "question": "What is the name of the university cafeteria vendor?",
+      "answerable": false,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U037",
+      "question": "How do I access the campus Wi-Fi as a guest?",
+      "answerable": false,
+      "category": "facilities",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U038",
+      "question": "Which room number is the CSE department office in?",
+      "answerable": false,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U039",
+      "question": "How many CSE students are in the final year right now?",
+      "answerable": false,
+      "category": "academics",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    },
+    {
+      "id": "U040",
+      "question": "What is the salary of a newly appointed CSE lecturer?",
+      "answerable": false,
+      "category": "general",
+      "language": "en",
+      "expected_keywords": [],
+      "expected_documents": [],
+      "keyword_alternatives": {},
+      "notes": ""
+    }
+  ]
+}

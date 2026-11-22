@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+
+<html lang="bn">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Masters Program ভর্তি — Presidency University</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+  :root{
+
+    --navy:#14467c;
+
+    --navy-deep:#0d2f57;
+
+    --red:#a01e21;
+
+    --orange:#dd5928;
+
+    --ink:#182430;
+
+    --paper:#ffffff;
+
+    --tint:#eaf0f7;
+
+    --tint-line:#d3dfec;
+
+    --muted:#5b6b7c;
+
+    --radius:2px;
+
+    --serif:'Tiro Bangla', Georgia, serif;
+
+    --sans:'Hind Siliguri', 'Segoe UI', sans-serif;
+
+  }
+
+  *{box-sizing:border-box;}
+
+  html{scroll-behavior:smooth;}
+
+  body{
+
+    margin:0; font-family:var(--sans); color:var(--ink); background:var(--paper);
+
+    line-height:1.6; -webkit-font-smoothing:antialiased;
+
+  }
+
+  h1,h2,h3{ font-family:var(--serif); font-weight:400; margin:0; color:var(--navy-deep); }
+
+  p{margin:0;}
+
+  img,svg{display:block; max-width:100%;}
+
+  a{color:inherit;}
+
+  .wrap{max-width:1120px; margin:0 auto; padding:0 24px;}
+
+  .btn{
+
+    display:inline-flex; align-items:center; gap:10px; padding:16px 30px;
+
+    background:var(--orange); color:#fff; font-family:var(--sans); font-weight:600;
+
+    font-size:17px; border:none; border-radius:var(--radius); cursor:pointer;
+
+    text-decoration:none; box-shadow:0 6px 18px rgba(221,89,40,.32);
+
+    transition:transform .15s ease, box-shadow .15s ease;
+
+  }
+
+  .btn:hover{ transform:translateY(-2px); box-shadow:0 10px 22px rgba(221,89,40,.4); }
+
+  .btn-outline{
+
+    background:transparent; color:var(--paper); border:1.5px solid rgba(255,255,255,.55);
+
+    box-shadow:none;
+
+  }
+
+  .btn-outline:hover{ background:rgba(255,255,255,.12); }
+
+  .eyebrow{ color:var(--red); font-weight:600; font-size:15px; letter-spacing:.02em; }
+
+  .hero .eyebrow{ color:#fff; }
+
+
+
+  /* ---------- top bar ---------- */
+
+  .topbar{ background:var(--navy-deep); color:#dfe8f2; font-size:14px; }
+
+  .topbar .wrap{ display:flex; justify-content:space-between; align-items:center; padding:9px 24px; }
+
+  .topbar a{ text-decoration:none; color:#dfe8f2; }
+
+  .topbar .links{ display:flex; gap:20px; }
+
+
+
+  /* ---------- hero ---------- */
+
+  .logo-bar{ background:#fff; border-bottom:1px solid var(--tint-line); }
+
+  .logo-bar .wrap{ display:flex; align-items:center; gap:12px; padding:12px 24px; }
+
+  .logo-bar img{ height:44px; width:auto; }
+
+  .logo-bar .name{ font-family:var(--serif); font-size:19px; color:var(--navy-deep); line-height:1.25; }
+
+  .logo-bar .name small{ display:block; font-family:var(--sans); font-size:12px; color:var(--muted); font-weight:500; }
+
+  .logo-bar .privacy-link{ margin-left:auto; font-size:14px; font-weight:500;
+
+    color:var(--navy); text-decoration:none; padding:8px 14px;
+
+    border:1px solid var(--tint-line); border-radius:var(--radius);
+
+    transition:background .15s, border-color .15s; white-space:nowrap; }
+
+  .logo-bar .privacy-link:hover{ background:var(--tint); border-color:var(--navy); }
+
+  @media (max-width:520px){ .logo-bar .privacy-link{ font-size:13px; padding:6px 10px; } }
+
+
+
+  .hero{
+
+    position:relative; background:var(--navy); color:#fff; overflow:hidden;
+
+    padding:64px 0 70px;
+
+  }
+
+  .hero::after{
+
+    content:""; position:absolute; right:-120px; top:-160px; width:520px; height:520px;
+
+    border-radius:50%; background:radial-gradient(circle at 35% 35%, rgba(255,255,255,.10), rgba(255,255,255,0) 65%);
+
+  }
+
+  .hero-grid{ display:grid; grid-template-columns:1.15fr .85fr; gap:48px; align-items:end; position:relative; }
+
+  .hero h1{ color:#fff; font-size:clamp(34px,4.4vw,54px); line-height:1.22; margin:18px 0 22px; }
+
+  .hero .lede{ font-size:18px; color:#cfdcec; max-width:46ch; margin-bottom:32px; }
+
+  .hero-cta-row{ display:flex; gap:14px; flex-wrap:wrap; margin-bottom:44px; }
+
+  .hero-stats{ display:flex; gap:0; border-top:1px solid rgba(255,255,255,.18); }
+
+  .hero-stats div{ flex:1; padding:22px 20px 26px; border-right:1px solid rgba(255,255,255,.18); }
+
+  .hero-stats div:last-child{ border-right:none; }
+
+  .hero-stats .num{ font-family:var(--serif); font-size:30px; color:#fff; }
+
+  .hero-stats .lbl{ font-size:13.5px; color:#a9bdd4; margin-top:2px; }
+
+
+
+  .hero-panel{
+
+    background:#fff; color:var(--ink); border-radius:var(--radius); padding:30px 26px 26px;
+
+    box-shadow:0 30px 60px rgba(0,0,0,.28); margin-bottom:-1px; position:relative;
+
+  }
+
+  .hero-panel h3{ font-size:21px; color:var(--navy-deep); margin-bottom:4px; }
+
+  .hero-panel .sub{ font-size:14px; color:var(--muted); margin-bottom:20px; }
+
+  .field{ margin-bottom:14px; }
+
+  .field label{ display:block; font-size:13.5px; color:var(--muted); margin-bottom:6px; }
+
+  .field input, .field select{
+
+    width:100%; padding:12px 14px; border:1.5px solid #dbe3ec; border-radius:var(--radius);
+
+    font-family:var(--sans); font-size:15px; background:#fbfcfe;
+
+  }
+
+  .field input:focus, .field select:focus{ outline:none; border-color:var(--navy); background:#fff; }
+
+  .hero-panel .btn{ width:100%; justify-content:center; margin-top:6px; }
+
+  .hero-panel .note{ font-size:12px; color:#8a97a5; text-align:center; margin-top:12px; }
+
+  .success-card{ display:none; text-align:center; padding:10px 6px 4px; }
+
+  .success-card .tick{
+
+    width:56px; height:56px; border-radius:50%; background:#e8f5ec; color:#1a7a3c;
+
+    display:flex; align-items:center; justify-content:center; margin:0 auto 16px; font-size:28px;
+
+  }
+
+  .success-card h4{ font-family:var(--serif); font-size:20px; color:var(--navy-deep); margin-bottom:8px; }
+
+  .success-card p{ font-size:14.5px; color:var(--muted); }
+
+
+
+  /* ---------- sections ---------- */
+
+  section{ padding:76px 0; }
+
+  .section-tint{ background:var(--tint); }
+
+  .head-block{ max-width:640px; margin-bottom:44px; }
+
+  .head-block h2{ font-size:clamp(26px,3vw,36px); margin-top:10px; }
+
+
+
+  /* why-list */
+
+  .why-list{ display:grid; grid-template-columns:repeat(2,1fr); gap:1px; background:var(--tint-line); border:1px solid var(--tint-line); }
+
+  .why-item{ background:#fff; padding:30px 32px; }
+
+  .why-item .k{ font-family:var(--serif); font-size:22px; color:var(--navy); margin-bottom:10px; }
+
+  .why-item p{ color:var(--muted); font-size:15.5px; }
+
+
+
+  /* program table */
+
+  .prog-table{ width:100%; border-collapse:collapse; font-size:15.5px; }
+
+  .prog-table th{
+
+    text-align:right; font-weight:600; color:var(--muted); font-size:13.5px;
+
+    padding:12px 18px; border-bottom:2px solid var(--navy);
+
+  }
+
+  .prog-table th:first-child, .prog-table td:first-child{ text-align:left; }
+
+  .prog-table td{ padding:16px 18px; border-bottom:1px solid var(--tint-line); }
+
+  .prog-table tr:last-child td{ border-bottom:none; }
+
+  .prog-table .dept{ font-family:var(--serif); font-size:18px; color:var(--navy-deep); }
+
+
+
+  /* steps */
+
+  .steps{ display:grid; grid-template-columns:repeat(4,1fr); gap:28px; counter-reset:step; }
+
+  .step{ position:relative; padding-top:8px; border-top:3px solid var(--orange); }
+
+  .step .n{ font-family:var(--serif); font-size:15px; color:var(--red); margin-bottom:10px; }
+
+  .step h3{ font-size:19px; margin-bottom:8px; }
+
+  .step p{ font-size:14.5px; color:var(--muted); }
+
+
+
+  /* faq */
+
+  .faq-item{ border-bottom:1px solid var(--tint-line); padding:22px 0; }
+
+  .faq-item summary{ cursor:pointer; font-size:17px; color:var(--navy-deep); font-weight:600; list-style:none; display:flex; justify-content:space-between; align-items:center; }
+
+  .faq-item summary::-webkit-details-marker{ display:none; }
+
+  .faq-item summary::after{ content:"+"; font-family:var(--serif); font-size:24px; color:var(--red); transition:transform .2s; }
+
+  .faq-item[open] summary::after{ transform:rotate(45deg); }
+
+  .faq-item p{ margin-top:14px; color:var(--muted); font-size:15.5px; max-width:64ch; }
+
+
+
+  /* final cta */
+
+  .final-cta{ background:var(--navy); color:#fff; text-align:center; padding:70px 0; }
+
+  .final-cta h2{ color:#fff; font-size:clamp(26px,3.2vw,38px); margin-bottom:16px; }
+
+  .final-cta p{ color:#cfdcec; margin-bottom:30px; font-size:16.5px; }
+
+
+
+  footer{ background:var(--navy-deep); color:#9fb4cc; font-size:13.5px; padding:30px 0; text-align:center; }
+
+
+
+  /* sticky mobile cta */
+
+  .mobile-cta{ display:none; }
+
+
+
+  @media (max-width: 880px){
+
+    .hero-grid{ grid-template-columns:1fr; }
+
+    .hero-panel{ margin-top:34px; }
+
+    .hero-stats{ flex-wrap:wrap; }
+
+    .hero-stats div{ flex:1 1 50%; border-right:none; border-bottom:1px solid rgba(255,255,255,.18); }
+
+    .why-list{ grid-template-columns:1fr; }
+
+    .steps{ grid-template-columns:1fr 1fr; }
+
+    .prog-table{ font-size:14px; }
+
+    .prog-table th, .prog-table td{ padding:12px 8px; }
+
+    .mobile-cta{
+
+      display:flex; position:fixed; bottom:0; left:0; right:0; z-index:40;
+
+      background:var(--navy); padding:14px 16px; box-shadow:0 -8px 24px rgba(0,0,0,.25);
+
+    }
+
+    .mobile-cta .btn{ width:100%; }
+
+    body{ padding-bottom:78px; }
+
+  }
+
+  @media (max-width: 560px){
+
+    .steps{ grid-template-columns:1fr; }
+
+    .topbar .links{ display:none; }
+
+  }
+
+</style>
+
+<meta name="csrf-token" content="Fsy3NM5JclLFpwKr4yDiVOIa9XPB55akNrRETZxP">
+
+
+
+<!-- Meta Pixel Code -->
+
+<script>
+
+!function(f,b,e,v,n,t,s)
+
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+
+n.queue=[];t=b.createElement(e);t.async=!0;
+
+t.src=v;s=b.getElementsByTagName(e)[0];
+
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+
+'https://connect.facebook.net/en_US/fbevents.js');
+
+fbq('init', '1047426831469615');
+
+fbq('track', 'PageView');
+
+</script>
+
+<noscript><img height="1" width="1" style="display:none"
+
+src="https://www.facebook.com/tr?id=1047426831469615&ev=PageView&noscript=1"
+
+/></noscript>
+
+<!-- End Meta Pixel Code -->
+
+</head>
+
+<body>
+
+
+
+<div class="topbar">
+
+  <div class="wrap">
+
+    <span>ভর্তি চলছে — Fall 2026</span>
+
+    <div class="links">
+
+      <a href="tel:+8801766554433">📞 হটলাইন: 01766-554433, 01958-041421</a>
+
+      <a href="https://wa.me/8801766554433">WhatsApp</a>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+
+<div class="logo-bar">
+
+  <div class="wrap">
+
+    <img src="data:image/png;base64,[inline image removed by CAMPUS.PU, 15748 chars]" alt="Presidency University Logo">
+
+    <div class="name">Presidency University<small>Bangladesh</small></div>
+
+    <a href="/privacy-policy" class="privacy-link">Privacy Policy</a>
+
+  </div>
+
+</div>
+
+
+
+<header class="hero">
+
+  <div class="wrap hero-grid">
+
+    <div>
+
+      <span class="eyebrow">কর্মজীবীদের জন্য</span>
+
+      <h1>ক্যারিয়ারে এগিয়ে যান — মাস্টার্স করুন</h1>
+
+      <p class="lede">চাকরির পাশাপাশি বা ফুলটাইম — Presidency University-তে মাস্টার্স প্রোগ্রামে ভর্তি চলছে। ফ্লেক্সিবল ক্লাস শিডিউল আর ইন্ডাস্ট্রি-রিলেভেন্ট কারিকুলাম নিয়ে এগিয়ে যান।</p>
+
+      <div class="hero-cta-row">
+
+        <a href="#apply" class="btn">এখনই আবেদন করুন</a>
+
+      </div>
+
+    </div>
+
+
+
+    <div class="hero-panel" id="apply">
+
+      <div id="formWrap">
+
+      <h3>ভর্তির ফর্ম পূরণ করুন</h3>
+
+      <p class="sub">আমাদের টিম ২৪ ঘণ্টার মধ্যে আপনাকে কল করবে</p>
+
+      <form id="leadForm">
+
+        <input type="hidden" name="_token" value="Fsy3NM5JclLFpwKr4yDiVOIa9XPB55akNrRETZxP" autocomplete="off">        <input type="hidden" name="campaign" value="masters">
+
+        <input type="hidden" name="fbclid" id="fbclid" value="">
+
+        <input type="hidden" name="fbp" id="fbp" value="">
+
+        <input type="hidden" name="event_id" id="event_id" value="">
+
+        <input type="hidden" name="utm_source" id="utm_source" value="">
+
+        <input type="hidden" name="utm_medium" id="utm_medium" value="">
+
+        <input type="hidden" name="utm_campaign" id="utm_campaign" value="">
+
+        <input type="hidden" name="utm_adset" id="utm_adset" value="">
+
+        <input type="hidden" name="utm_ad" id="utm_ad" value="">
+
+        <div class="field">
+
+          <label for="name">আপনার নাম</label>
+
+          <input type="text" id="name" name="name" placeholder="পূর্ণ নাম লিখুন" required>
+
+        </div>
+
+        <div class="field">
+
+          <label for="phone">মোবাইল নম্বর</label>
+
+          <input type="tel" id="phone" name="phone" placeholder="01XXXXXXXXX" inputmode="numeric" maxlength="11" pattern="01[3-9][0-9]{8}" title="১১ ডিজিটের সঠিক বাংলাদেশি মোবাইল নম্বর দিন, যেমন 01712345678" required>
+
+        </div>
+
+        <div class="field">
+
+          <label for="ssc_gpa">সর্বশেষ ডিগ্রি</label>
+
+          <input type="text" id="ssc_gpa" name="ssc_gpa" placeholder="যেমন: BBA, BSc in CSE" maxlength="50" required>
+
+        </div>
+
+        <div class="field">
+
+          <label for="hsc_gpa">CGPA / রেজাল্ট</label>
+
+          <input type="number" id="hsc_gpa" name="hsc_gpa" placeholder="যেমন: 3.50" inputmode="decimal" step="0.01" min="2.00" max="4.00" title="CGPA ২.০০ থেকে ৪.০০ এর মধ্যে দিন, যেমন 3.50" required>
+
+        </div>
+
+        <div class="field">
+
+          <label for="program">আগ্রহী বিভাগ</label>
+
+          <select id="program" name="program" required>
+
+            <option value="">প্রোগ্রাম বেছে নিন</option>
+
+            <option value="mba">MBA</option>
+
+            <option value="emba">EMBA</option>
+
+            <option value="ma-english">MA in English</option>
+
+            <option value="mss-economics">MSS in Economics</option>
+
+            <option value="llm">LLM</option>
+
+          </select>
+
+        </div>
+
+        <button type="submit" class="btn" id="submitBtn">আবেদন সাবমিট করুন</button>
+
+        <p class="note" id="formNote">সাবমিট করলে আপনি আমাদের টিমের কল পাওয়ার জন্য সম্মতি দিচ্ছেন</p>
+
+      </form>
+
+      <p class="note" id="formStatus" style="display:none; font-weight:600; font-size:14px;"></p>
+
+      </div>
+
+      <div class="success-card" id="successCard">
+
+        <div class="tick">✓</div>
+
+        <h4>আপনার আবেদন সফলভাবে জমা হয়েছে!</h4>
+
+        <p>খুব শীঘ্রই আমাদের টিম আপনার সাথে যোগাযোগ করবে।</p>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+
+
+
+</header>
+
+
+
+<section>
+
+  <div class="wrap">
+
+    <div class="head-block">
+
+      <span class="eyebrow">কেন Presidency University</span>
+
+      <h2>যা আপনার মাস্টার্স সিদ্ধান্তকে সহজ করবে</h2>
+
+    </div>
+
+    <div class="why-list">
+
+      <div class="why-item">
+
+        <div class="k">ইন্ডাস্ট্রি-রিলেভেন্ট কারিকুলাম</div>
+
+        <p>কর্পোরেট জগতের বর্তমান চাহিদা অনুযায়ী সাজানো কোর্স কারিকুলাম ও কেস স্টাডি।</p>
+
+      </div>
+
+      <div class="why-item">
+
+        <div class="k">ফ্লেক্সিবল ক্লাস শিডিউল</div>
+
+        <p>সন্ধ্যা/সাপ্তাহিক ছুটির ক্লাস শিডিউল, যাতে চাকরি চালিয়েও পড়াশোনা করা যায়।</p>
+
+      </div>
+
+      <div class="why-item">
+
+        <div class="k">অভিজ্ঞ ফ্যাকাল্টি</div>
+
+        <p>দেশ-বিদেশের স্বনামধন্য বিশ্ববিদ্যালয় থেকে পড়াশোনা করা শিক্ষকমণ্ডলী।</p>
+
+      </div>
+
+      <div class="why-item">
+
+        <div class="k">নেটওয়ার্কিং সুযোগ</div>
+
+        <p>বিভিন্ন ইন্ডাস্ট্রি থেকে আসা সহপাঠী ও অতিথি বক্তাদের সাথে নেটওয়ার্কিং সুযোগ।</p>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</section>
+
+
+
+<section>
+
+  <div class="wrap">
+
+    <div class="head-block">
+
+      <span class="eyebrow">ভর্তি প্রক্রিয়া</span>
+
+      <h2>মাত্র ৪টা ধাপে ভর্তি সম্পন্ন করুন</h2>
+
+    </div>
+
+    <div class="steps">
+
+      <div class="step"><div class="n">০১</div><h3>ফর্ম পূরণ</h3><p>উপরের ফর্মে আপনার তথ্য দিন, আমরা কল করব।</p></div>
+
+      <div class="step"><div class="n">০২</div><h3>কাউন্সেলিং</h3><p>বিভাগ ও ক্যারিয়ার নিয়ে পরামর্শ পাও।</p></div>
+
+      <div class="step"><div class="n">০৩</div><h3>ডকুমেন্ট জমা</h3><p>সার্টিফিকেট ও মার্কশিট জমা দিন।</p></div>
+
+      <div class="step"><div class="n">০৪</div><h3>ভর্তি নিশ্চিত</h3><p>টিউশন ফি জমা দিয়ে ক্লাস শুরু করুন।</p></div>
+
+    </div>
+
+  </div>
+
+</section>
+
+
+
+<section>
+
+  <div class="wrap">
+
+    <div class="head-block">
+
+      <span class="eyebrow">সাধারণ জিজ্ঞাসা</span>
+
+      <h2>আপনার মনে যা প্রশ্ন থাকতে পারে</h2>
+
+    </div>
+
+    <details class="faq-item" open>
+
+      <summary>ভর্তির জন্য ন্যূনতম যোগ্যতা কী?</summary>
+
+      <p>সংশ্লিষ্ট বিষয়ে স্নাতক (Bachelor) ডিগ্রি থাকতে হবে, ন্যূনতম CGPA প্রোগ্রামভেদে ভিন্ন হতে পারে — কাউন্সেলিং কলে বিস্তারিত জানানো হবে।</p>
+
+    </details>
+
+    <details class="faq-item">
+
+      <summary>স্কলারশিপ কীভাবে পাওয়া যায়?</summary>
+
+      <p>একাডেমিক রেজাল্ট ও প্রফেশনাল অভিজ্ঞতার ভিত্তিতে মেধাভিত্তিক স্কলারশিপ দেওয়া হয়। আবেদনের সময় যাচাই করে জানানো হবে।</p>
+
+    </details>
+
+    <details class="faq-item">
+
+      <summary>ভর্তি ফি কত এবং কীভাবে জমা দেব?</summary>
+
+      <p>বিভাগভেদে ফি ভিন্ন হয়। ফর্ম সাবমিট করার পর কাউন্সেলর আপনাকে সম্পূর্ণ ফি স্ট্রাকচার ও পেমেন্ট পদ্ধতি জানিয়ে দেবেন।</p>
+
+    </details>
+
+  </div>
+
+</section>
+
+
+
+<div class="final-cta">
+
+  <div class="wrap">
+
+    <h2>সিট সীমিত, দেরি না করে আজই আবেদন করুন</h2>
+
+    <p>ফর্ম পূরণ করতে মাত্র ১ মিনিট সময় লাগবে</p>
+
+    <a href="#apply" class="btn">এখনই আবেদন করুন</a>
+
+  </div>
+
+</div>
+
+
+
+<footer>
+
+  <div class="wrap">
+
+    Presidency University, Bangladesh · pu.edu.bd · সকল তথ্য পরিবর্তনসাপেক্ষ
+
+  </div>
+
+</footer>
+
+
+
+<div class="mobile-cta">
+
+  <a href="#apply" class="btn">এখনই আবেদন করুন</a>
+
+</div>
+
+
+
+<script>
+
+  // ---- generate/read tracking identifiers (for future Pixel/CAPI matching) ----
+
+  function uuidv4(){
+
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c){
+
+      var r = Math.random()*16|0, v = c === 'x' ? r : (r&0x3|0x8);
+
+      return v.toString(16);
+
+    });
+
+  }
+
+  function getCookie(name){
+
+    var m = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+
+    return m ? decodeURIComponent(m.pop()) : '';
+
+  }
+
+  document.getElementById('event_id').value = uuidv4();
+
+  document.getElementById('fbp').value = getCookie('_fbp');
+
+  var urlParams = new URLSearchParams(window.location.search);
+
+  document.getElementById('fbclid').value = urlParams.get('fbclid') || '';
+
+
+
+  // ---- form submit ----
+
+  document.getElementById('leadForm').addEventListener('submit', function(e){
+
+    e.preventDefault();
+
+
+
+    var form = e.target;
+
+    var btn = document.getElementById('submitBtn');
+
+    var status = document.getElementById('formStatus');
+
+    var note = document.getElementById('formNote');
+
+    var token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+
+
+    btn.disabled = true;
+
+    btn.textContent = 'পাঠানো হচ্ছে...';
+
+
+
+    var data = {
+
+      name: form.name.value,
+
+      phone: form.phone.value,
+
+      ssc_gpa: form.ssc_gpa.value,
+
+      hsc_gpa: form.hsc_gpa.value,
+
+      program: form.program.value,
+
+      campaign: form.campaign.value,
+
+      fbclid: form.fbclid.value,
+
+      fbp: form.fbp.value,
+
+      event_id: form.event_id.value,
+
+      utm_source: form.utm_source.value,
+
+      utm_medium: form.utm_medium.value,
+
+      utm_campaign: form.utm_campaign.value,
+
+      utm_adset: form.utm_adset.value,
+
+      utm_ad: form.utm_ad.value
+
+    };
+
+
+
+    fetch('https://pu.edu.bd/masters', {
+
+      method: 'POST',
+
+      headers: {
+
+        'Content-Type': 'application/json',
+
+        'Accept': 'application/json',
+
+        'X-CSRF-TOKEN': token
+
+      },
+
+      body: JSON.stringify(data)
+
+    })
+
+    .then(function(res){ return res.json().then(function(body){ return {ok: res.ok, body: body}; }); })
+
+    .then(function(result){
+
+      if (result.ok && result.body.success) {
+
+        // Pixel event — fires alongside the server-side CAPI call (matched by event_id)
+
+        if (typeof fbq === 'function') {
+
+          fbq('track', 'Lead', {}, { eventID: data.event_id });
+
+        }
+
+        form.closest('#formWrap').style.display = 'none';
+
+        document.getElementById('successCard').style.display = 'block';
+
+      } else {
+
+        btn.disabled = false;
+
+        btn.textContent = 'আবেদন সাবমিট করুন';
+
+        status.style.display = 'block';
+
+        status.style.color = 'var(--red)';
+
+        var firstError = result.body.errors ? Object.values(result.body.errors)[0][0] : null;
+
+        status.textContent = firstError || 'কিছু একটা ভুল হয়েছে, আবার চেষ্টা করুন।';
+
+      }
+
+    })
+
+    .catch(function(){
+
+      btn.disabled = false;
+
+      btn.textContent = 'আবেদন সাবমিট করুন';
+
+      status.style.display = 'block';
+
+      status.style.color = 'var(--red)';
+
+      status.textContent = 'নেটওয়ার্ক সমস্যা হয়েছে, আবার চেষ্টা করুন।';
+
+    });
+
+  });
+
+</script>
+
+
+
+</body>
+
+</html>

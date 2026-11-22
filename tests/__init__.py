@@ -1,0 +1,1 @@
+"""CAMPUS.PU test suite."""

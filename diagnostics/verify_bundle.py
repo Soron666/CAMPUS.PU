@@ -1,0 +1,437 @@
+"""Verify the packaged bundle from a clean extraction.
+
+A bundle that has not been unpacked and run is a hypothesis.  This script
+unpacks `CAMPUS.PU.zip` into a temporary directory and checks the things
+a supervisor would do in the first five minutes:
+
+    1. the project sees its own index, its own corpus and its own code;
+    2. the test suite passes;
+    3. the teaching loop works against the corpus that shipped;
+    4. the chat service starts and answers a real question.
+
+Nothing is taken from the working copy: the checks run inside the
+extracted directory, with the working copy out of the way.
+
+Usage:
+    python diagnostics/verify_bundle.py [path-to-zip]
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+import zipfile
+from pathlib import Path
+
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+#: The bundle, wherever it is.  The path is worked out from this file
+#: rather than written down, so the check runs on any machine.
+PROJECTS = Path(__file__).resolve().parents[2]
+DEFAULT_ZIP = Path(os.environ.get("CAMPUS_PU_BUNDLE", PROJECTS / "CAMPUS.PU.zip"))
+
+FAILURES: list[str] = []
+
+
+def check(label: str, ok: bool, detail: str = "") -> None:
+    print(f"  [{'PASS' if ok else 'FAIL'}] {label}" + (f"  -- {detail}" if detail else ""))
+    if not ok:
+        FAILURES.append(label)
+
+
+def run(cmd: list[str], cwd: Path, timeout: int = 900) -> tuple[int, str]:
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(cwd)
+    env["PYTHONIOENCODING"] = "utf-8"
+    try:
+        result = subprocess.run(
+            cmd,
+            cwd=str(cwd),
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        return 1, "timed out"
+    return result.returncode, (result.stdout or "") + (result.stderr or "")
+
+
+def main() -> int:
+    archive = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_ZIP
+    if not archive.exists():
+        print(f"{archive} not found")
+        return 1
+
+    print(f"bundle: {archive}  ({archive.stat().st_size / 1_048_576:.1f} MB)")
+
+    with tempfile.TemporaryDirectory(prefix="campuspu-verify-") as folder:
+        root = Path(folder)
+        with zipfile.ZipFile(archive) as zf:
+            names = zf.namelist()
+            zf.extractall(root)
+        project = root / "CAMPUS.PU"
+        if not project.is_dir():
+            print("the archive does not contain CAMPUS.PU/")
+            return 1
+        print(f"extracted {len(names)} entries to {project}\n")
+
+        print("-- the project sees itself --")
+        code, out = run(
+            [sys.executable, "-m", "campus_pu", "doctor"],
+            project,
+        )
+        check("doctor passes", code == 0, out.strip().splitlines()[-1] if out.strip() else "")
+        check(
+            "the index is in the bundle",
+            (project / "index" / "manifest.json").exists(),
+            "index/manifest.json",
+        )
+        manifest = {}
+        if (project / "index" / "manifest.json").exists():
+            manifest = json.loads(
+                (project / "index" / "manifest.json").read_text(encoding="utf-8")
+            )
+        check(
+            "the bundle carries an index",
+            manifest.get("chunks", 0) > 0,
+            f"{manifest.get('documents')} documents, {manifest.get('chunks')} chunks",
+        )
+        check(
+            "the proposal is in the bundle",
+            any(n.endswith("CAMPUS.PU_Capstone_Proposal.pdf") for n in names),
+        )
+
+        # The student accounts must not travel with the bundle.  The
+        # encrypted SIMS passwords are useless without the key, but the
+        # key must not be in the same archive as the ciphertext either.
+        secrets_in_bundle = [
+            n for n in names if Path(n).name in ("master.key", "accounts.db")
+        ]
+        check(
+            "no student account or key is in the bundle",
+            not secrets_in_bundle,
+            ", ".join(secrets_in_bundle),
+        )
+        check(
+            "no accounts directory is in the bundle",
+            not any("/data/" in n.replace("\\", "/") for n in names),
+        )
+
+        print("\n-- the tests --")
+        code, out = run([sys.executable, "run_tests.py"], project)
+        tail = [line for line in out.splitlines() if "tests," in line or "failed" in line]
+        check("the test suite passes", code == 0, tail[-1].strip() if tail else out[-200:])
+
+        print("\n-- the teaching loop --")
+        code, out = run(
+            [sys.executable, str(Path("diagnostics") / "verify_teach_loop.py")], project
+        )
+        tail = [line for line in out.splitlines() if line.strip()][-3:]
+        check("the teaching loop works", code == 0, " | ".join(t.strip() for t in tail))
+
+        print("\n-- the chat service --")
+        port = 8123
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(project)
+        env["PYTHONIOENCODING"] = "utf-8"
+        server = subprocess.Popen(
+            [sys.executable, "-m", "campus_pu", "web", "--host", "127.0.0.1", "--port", str(port)],
+            cwd=str(project),
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        try:
+            base = f"http://127.0.0.1:{port}"
+            payload = None
+            for _ in range(60):
+                try:
+                    with urllib.request.urlopen(base + "/health", timeout=5) as response:
+                        payload = json.loads(response.read().decode("utf-8"))
+                    break
+                except (urllib.error.URLError, OSError):
+                    time.sleep(1.0)
+            check("the service starts", payload is not None, base)
+            if payload:
+                check(
+                    "the service reports the shipped index",
+                    payload.get("indexed") is True,
+                    f"{payload.get('corpus', {}).get('documents')} documents, "
+                    f"{payload.get('corpus', {}).get('chunks')} chunks",
+                )
+                check(
+                    "the service says which backend answers",
+                    bool(payload.get("provider")),
+                    f"{payload.get('provider')} / {payload.get('model')}",
+                )
+
+            body = json.dumps(
+                {"question": "What is the tuition fee for the BSc in CSE programme?"}
+            ).encode("utf-8")
+            request = urllib.request.Request(
+                base + "/ask", data=body, headers={"Content-Type": "application/json"}
+            )
+            answer = {}
+            try:
+                with urllib.request.urlopen(request, timeout=300) as response:
+                    answer = json.loads(response.read().decode("utf-8"))
+            except Exception as error:  # noqa: BLE001 - reported, not raised
+                answer = {"error": str(error)}
+            text = str(answer.get("answer") or "")
+            check("the service answers a real question", bool(text), text[:120])
+            names_fee = "4,700" in text or "4700" in text
+            has_labels = "Total Fee" in text or "Credit" in text or "|" in text
+            check(
+                "the answer names the fee",
+                names_fee,
+                "" if names_fee else "no per-credit figure in the answer",
+            )
+            check(
+                "the answer is not a bare list of numbers",
+                has_labels,
+                "" if has_labels else "no labels in the answer",
+            )
+            check(
+                "the answer carries a source",
+                bool(answer.get("sources")),
+                f"{len(answer.get('sources') or [])} sources",
+            )
+
+            # -- the door for files ---------------------------------------
+            #
+            # The upload door is new, and a door that works in the
+            # working copy and not in the bundle is a door that does not
+            # work.  The file is posted as multipart -- the same way the
+            # browser posts it -- and the reply must say it was saved.
+            print("\n-- the door for files --")
+            boundary = "----campus-pu-bundle-verify"
+            body = b""
+            for name, value in (
+                ("title", "Bundle check upload"),
+                ("source", "the bundle verification"),
+            ):
+                body += (
+                    f"--{boundary}\r\n"
+                    f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
+                    f"{value}\r\n"
+                ).encode("utf-8")
+            body += (
+                f"--{boundary}\r\n"
+                'Content-Disposition: form-data; name="file"; filename="notice.txt"\r\n'
+                "Content-Type: text/plain\r\n\r\n"
+            ).encode("utf-8")
+            body += b"The CSE322 laboratory registration code is CSE-LAB-441."
+            body += f"\r\n--{boundary}--\r\n".encode("utf-8")
+
+            request = urllib.request.Request(
+                base + "/knowledge/upload",
+                data=body,
+                headers={
+                    "Content-Type": f"multipart/form-data; boundary={boundary}"
+                },
+            )
+            uploaded = {}
+            try:
+                with urllib.request.urlopen(request, timeout=300) as response:
+                    uploaded = json.loads(response.read().decode("utf-8"))
+            except Exception as error:  # noqa: BLE001 - reported, not raised
+                uploaded = {"error": str(error)}
+
+            check(
+                "a file can be uploaded",
+                bool(uploaded.get("saved")),
+                str(uploaded.get("message") or uploaded.get("error"))[:160],
+            )
+            check(
+                "the uploaded file is labelled as the student's",
+                (uploaded.get("item") or {}).get("authority") == "supplied",
+                str((uploaded.get("item") or {}).get("authority")),
+            )
+
+            # The file must have landed inside the *extracted* copy, not
+            # in the working copy the bundle was built from.
+            landed = list((project / "corpus" / "manual").rglob("*bundle-check-upload*"))
+            check(
+                "the uploaded file is in the extracted corpus",
+                bool(landed),
+                ", ".join(str(p.relative_to(project)) for p in landed[:3]),
+            )
+
+            # And a format that cannot be read must be refused by name.
+            body = b""
+            body += (
+                f"--{boundary}\r\n"
+                'Content-Disposition: form-data; name="file"; filename="notes.doc"\r\n'
+                "Content-Type: application/msword\r\n\r\n"
+            ).encode("utf-8")
+            body += b"legacy word bytes"
+            body += f"\r\n--{boundary}--\r\n".encode("utf-8")
+            request = urllib.request.Request(
+                base + "/knowledge/upload",
+                data=body,
+                headers={
+                    "Content-Type": f"multipart/form-data; boundary={boundary}"
+                },
+            )
+            refused = {}
+            try:
+                with urllib.request.urlopen(request, timeout=60) as response:
+                    refused = json.loads(response.read().decode("utf-8"))
+                    status = 200
+            except urllib.error.HTTPError as error:
+                status = error.code
+                refused = json.loads(error.read().decode("utf-8"))
+            except Exception as error:  # noqa: BLE001 - reported, not raised
+                refused = {"error": str(error)}
+                status = 0
+            check(
+                "an unreadable format is refused by name",
+                status == 400 and ".doc" in str(refused.get("detail", "")),
+                str(refused.get("detail") or refused.get("error"))[:120],
+            )
+
+            # -- the personal layer ---------------------------------------
+            #
+            # A bundle that cannot make an account is a bundle of the
+            # old product.  These checks are made against the extracted
+            # copy, so the account database is created inside the
+            # temporary folder and nothing is left behind.
+            print("\n-- the personal layer --")
+
+            def call(path: str, body=None, opener=None):
+                """A request that keeps the session cookie.
+
+                ``build_opener`` returns an OpenerDirector, which has
+                ``open`` and not ``urlopen``.
+                """
+
+                data = json.dumps(body).encode("utf-8") if body is not None else None
+                request = urllib.request.Request(
+                    base + path,
+                    data=data,
+                    headers={"Content-Type": "application/json"},
+                )
+                if opener is not None:
+                    return opener.open(request, timeout=120)
+                return urllib.request.urlopen(request, timeout=120)
+
+            jar = opener = urllib.request.build_opener(
+                urllib.request.HTTPCookieProcessor()
+            )
+
+            signed_up = {}
+            try:
+                with call(
+                    "/signup",
+                    {
+                        "name": "Bundle Check",
+                        "email": "bundle-check@pu.edu.bd",
+                        "password": "hunter2hunter2",
+                    },
+                    opener,
+                ) as response:
+                    signed_up = json.loads(response.read().decode("utf-8"))
+            except Exception as error:  # noqa: BLE001 - reported, not raised
+                signed_up = {"error": str(error)}
+
+            check(
+                "an account can be created",
+                bool(signed_up.get("user", {}).get("email")),
+                str(signed_up)[:160],
+            )
+
+            try:
+                with call("/me", opener=opener) as response:
+                    me = json.loads(response.read().decode("utf-8"))
+            except Exception as error:  # noqa: BLE001 - reported, not raised
+                me = {"error": str(error)}
+            check(
+                "the session is signed in",
+                me.get("signed_in") is True,
+                str(me)[:160],
+            )
+
+            try:
+                with call("/me/connectors", opener=opener) as response:
+                    connectors = json.loads(response.read().decode("utf-8"))
+            except Exception as error:  # noqa: BLE001 - reported, not raised
+                connectors = {"error": str(error)}
+            connector_map = connectors.get("connectors") or {}
+            check(
+                "the connectors are reported as not connected",
+                bool(connector_map)
+                and all(not entry.get("connected") for entry in connector_map.values()),
+                str(connectors)[:160],
+            )
+
+            try:
+                with call("/personal/summary", opener=opener) as response:
+                    summary = json.loads(response.read().decode("utf-8"))
+            except Exception as error:  # noqa: BLE001 - reported, not raised
+                summary = {"error": str(error)}
+            check(
+                "the personal summary is served",
+                "sims" in summary and "connectors" in summary,
+                str(summary)[:160],
+            )
+
+            # A personal question with no connection must say so, and
+            # must not be answered from somebody else's record.
+            body = json.dumps({"question": "What is my attendance?"}).encode("utf-8")
+            request = urllib.request.Request(
+                base + "/ask", data=body, headers={"Content-Type": "application/json"}
+            )
+            personal = {}
+            try:
+                with opener.open(request, timeout=300) as response:
+                    personal = json.loads(response.read().decode("utf-8"))
+            except Exception as error:  # noqa: BLE001 - reported, not raised
+                personal = {"error": str(error)}
+            check(
+                "a personal question with no connection is answered honestly",
+                any(
+                    "SIMS is not connected" in note
+                    for note in (personal.get("personal_notes") or [])
+                ),
+                str(personal.get("personal_notes"))[:200],
+            )
+
+            try:
+                with call("/personal/share", {"text": "hello"}, opener) as response:
+                    share = json.loads(response.read().decode("utf-8"))
+            except Exception as error:  # noqa: BLE001 - reported, not raised
+                share = {"error": str(error)}
+            check(
+                "the WhatsApp link works with no configuration",
+                str(share.get("url", "")).startswith("https://wa.me/"),
+                str(share.get("url"))[:120],
+            )
+        finally:
+            server.terminate()
+            try:
+                server.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                server.kill()
+
+    print()
+    if FAILURES:
+        print(f"FAILED: {len(FAILURES)} check(s): {FAILURES}")
+        return 1
+    print("The bundle works from a clean extraction.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

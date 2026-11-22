@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  CAMPUS.PU mark.
+
+  This is an original mark, drawn for this project.  It is inspired by
+  the university: the deep blue and the warm orange are the colours of
+  the Presidency University website, and it borrows the shape of an
+  academic crest, which is a shape every university uses and none of
+  them owns.  It is not a copy of the university's trademark, and it
+  does not pretend to be the university's crest: it is the mark of an
+  assistant built for that university, and it says so in the wordmark
+  beside it.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128"
+     role="img" aria-label="CAMPUS.PU">
+  <title>CAMPUS.PU</title>
+  <defs>
+    <linearGradient id="campuspu-blue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b5aa0"/>
+      <stop offset="1" stop-color="#14467c"/>
+    </linearGradient>
+  </defs>
+
+  <!-- the shield -->
+  <path d="M64 5 8 22v44c0 30 24 51 56 57 32-6 56-27 56-57V22L64 5z"
+        fill="url(#campuspu-blue)"/>
+  <path d="M64 5 8 22v44c0 30 24 51 56 57 32-6 56-27 56-57V22L64 5z"
+        fill="none" stroke="#dd5928" stroke-width="4"/>
+
+  <!-- the lamp of knowledge -->
+  <circle cx="64" cy="33" r="11" fill="#dd5928"/>
+  <path d="M64 22v-8M53 33a11 11 0 0 1 22 0z" fill="#f4a261" opacity="0.55"/>
+
+  <!-- the open book -->
+  <path d="M26 60c12-5 25-5 36 2v40c-11-7-24-7-36-2V60z" fill="#ffffff"/>
+  <path d="M102 60c-12-5-25-5-36 2v40c11-7 24-7 36-2V60z" fill="#e8eef6"/>
+  <path d="M62 62v40" stroke="#14467c" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- the lines of writing -->
+  <g stroke="#9db4d2" stroke-width="2.5" stroke-linecap="round">
+    <path d="M34 70h20M34 78h20M34 86h14"/>
+    <path d="M74 70h20M74 78h20M74 86h14"/>
+  </g>
+
+  <!-- the base -->
+  <path d="M40 108h48" stroke="#dd5928" stroke-width="5" stroke-linecap="round"/>
+</svg>

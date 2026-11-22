@@ -1,0 +1,33 @@
+# Runtime dependencies for CAMPUS.PU
+#
+# Everything runs locally.  There is no API key and no cloud service in
+# the default path.
+#
+#   python -m venv .venv
+#   .venv\Scripts\pip install -r requirements.txt
+#
+# fastembed pulls in onnxruntime, which is why the download is large the
+# first time; after that the embedding model (~67 MB) is cached locally
+# and the whole system runs offline.
+
+fastapi>=0.110
+uvicorn>=0.27
+pydantic>=2.6
+numpy>=1.26
+pdfplumber>=0.11
+pypdfium2>=4.25
+fastembed>=0.3
+
+# Uploading a file through the browser needs the multipart parser, and
+# reading a spreadsheet needs the reader for the modern Excel format.
+# Both are optional in the sense that the assistant still runs without
+# them -- the upload door is simply not offered -- but with them the
+# "teach it" panel takes a PDF, an Excel sheet or a photograph.
+python-multipart>=0.0.9
+openpyxl>=3.1
+
+# Pillow reads what a picture says about itself -- its size, its format
+# and the date it was taken, which is often in the file and not on the
+# notice.  Without it the picture is still read by the vision model; it
+# just arrives without that information.
+pillow>=10.0

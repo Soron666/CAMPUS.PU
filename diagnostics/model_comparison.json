@@ -1,0 +1,78 @@
+{
+  "gemma3:1b": [
+    {
+      "wall_ms": 6737.016099999892,
+      "prompt_tokens": 1333,
+      "prefill_ms": 212.049,
+      "answer_tokens": 111,
+      "gen_ms": 6229.236,
+      "text": "[S1] Bachelor of Science in Computer Science & Engineering provides a 140-credit program covering algorithms, data structures, networking, AI, software engineering, and emerging technologies.\n\n[S2] Undergraduate Programs lists the BSc in Computer Science and Engineering (CSE) program as a 140-credit program with a total of 134+6 credits, with a total of 134+6 total credits, duration 4 years, 12 semesters, and a total of 12 faculty.",
+      "question": "What is the credit distribution of the BSc in CSE programme?"
+    },
+    {
+      "wall_ms": 7185.1550999999745,
+      "prompt_tokens": 1034,
+      "prefill_ms": 150.636,
+      "answer_tokens": 111,
+      "gen_ms": 6843.695,
+      "text": "[S1]  The program requires a bachelor\u2019s degree with a minimum CGPA of 2.5 or second division, and offers programs including a Bachelor of Science in Computer Engineering [S2].\n\n[S2]  The program offers undergraduate BSc in CSE Undergraduate, undergraduate honours degree in any other discipline, and programs offering under graduate BSc in Computer Engineering [S3].\n\n[S3]  The program offers 3 semesters a year for Day batch: Spring and Fall, starting in January and July respectively [S4].",
+      "question": "What are the admission requirements for undergraduate programmes?"
+    },
+    {
+      "wall_ms": 4355.502200000046,
+      "prompt_tokens": 821,
+      "prefill_ms": 850.006,
+      "answer_tokens": 20,
+      "gen_ms": 1325.303,
+      "text": "The chairman of the Department of Computer Science and Engineering is Dean Mir Mohammad Azad [S1].",
+      "question": "Who is the chairman of the Department of Computer Science and Engineering?"
+    },
+    {
+      "wall_ms": 7499.425100002554,
+      "prompt_tokens": 906,
+      "prefill_ms": 210.13,
+      "answer_tokens": 106,
+      "gen_ms": 6898.972,
+      "text": "[S1] \u2013 The fine for late books is Tk. 20/- per day.\n\n[S2] \u2013 Membership is eligible for library members, including students in good standing, and is issued within 7 working days.\n\n[S3] \u2013 Silence is to be strictly maintained in the Library.\n\n[S4] \u2013 Library materials must be returned during working hours at the circulation desk.\n\n[S5] \u2013 Access thousands of books, journals, and digital resources 24/7.",
+      "question": "What is the library fine for a late book?"
+    }
+  ],
+  "qwen2.5:0.5b": [
+    {
+      "wall_ms": 12505.651999999827,
+      "prompt_tokens": 1365,
+      "prefill_ms": 11585.224,
+      "answer_tokens": 19,
+      "gen_ms": 646.262,
+      "text": "Credit distribution of the BSc in CSE programme: 140 credit hours.",
+      "question": "What is the credit distribution of the BSc in CSE programme?"
+    },
+    {
+      "wall_ms": 8687.977099994896,
+      "prompt_tokens": 1008,
+      "prefill_ms": 5442.211,
+      "answer_tokens": 93,
+      "gen_ms": 3177.504,
+      "text": "Admission Requirements for MSS in Economics Program\n\nApplicants must have completed a bachelor's degree with a minimum CGPA of 2.5 or second division. The following categories are eligible for admission:\n\n- Four-year BSS (Honours) in Economics;\n- Four-year honours degree in any other discipline (with or without work experience in economics or related fields);\n- Bachelor's degree with a minimum CGPA of 2.5 or second division.",
+      "question": "What are the admission requirements for undergraduate programmes?"
+    },
+    {
+      "wall_ms": 4520.154300000286,
+      "prompt_tokens": 813,
+      "prefill_ms": 4073.108,
+      "answer_tokens": 13,
+      "gen_ms": 407.062,
+      "text": "Dean, School of Engineering & Chairman, Department of CSE",
+      "question": "Who is the chairman of the Department of Computer Science and Engineering?"
+    },
+    {
+      "wall_ms": 4983.8481999977375,
+      "prompt_tokens": 895,
+      "prefill_ms": 4522.777,
+      "answer_tokens": 16,
+      "gen_ms": 407.816,
+      "text": "Library fine for a late book: Tk. 20/- per day",
+      "question": "What is the library fine for a late book?"
+    }
+  ]
+}

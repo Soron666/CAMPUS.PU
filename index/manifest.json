@@ -1,0 +1,16 @@
+{
+  "built_at": "2026-11-21T18:42:03+00:00",
+  "documents": 84,
+  "chunks": 490,
+  "embedding_backend": "fastembed",
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "embedding_dim": 384,
+  "authority": {
+    "official": 84
+  },
+  "boilerplate": {
+    "removed": 423,
+    "kept": 1546,
+    "distinct_blocks": 1293
+  }
+}

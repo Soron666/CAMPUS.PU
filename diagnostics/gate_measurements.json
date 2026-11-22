@@ -1,0 +1,1122 @@
+[
+ {
+  "id": "A001",
+  "answerable": true,
+  "confidence": 0.8679066300392151,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A002",
+  "answerable": true,
+  "confidence": 0.7863987386226654,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A003",
+  "answerable": true,
+  "confidence": 0.835019588470459,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A004",
+  "answerable": true,
+  "confidence": 0.8825892806053162,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A005",
+  "answerable": true,
+  "confidence": 0.8940029740333557,
+  "lexical": 1.0,
+  "coverage": 0.7142857142857143
+ },
+ {
+  "id": "A006",
+  "answerable": true,
+  "confidence": 0.8236487209796906,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A007",
+  "answerable": true,
+  "confidence": 0.8607771992683411,
+  "lexical": 1.0,
+  "coverage": 0.6666666666666666
+ },
+ {
+  "id": "A008",
+  "answerable": true,
+  "confidence": 0.8373936414718628,
+  "lexical": 1.0,
+  "coverage": 0.8
+ },
+ {
+  "id": "A009",
+  "answerable": true,
+  "confidence": 0.8300926089286804,
+  "lexical": 1.0,
+  "coverage": 0.8333333333333334
+ },
+ {
+  "id": "A010",
+  "answerable": true,
+  "confidence": 0.8371366858482361,
+  "lexical": 1.0,
+  "coverage": 0.8333333333333334
+ },
+ {
+  "id": "A011",
+  "answerable": true,
+  "confidence": 0.8602160215377808,
+  "lexical": 1.0,
+  "coverage": 0.6
+ },
+ {
+  "id": "A012",
+  "answerable": true,
+  "confidence": 0.8505567908287048,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A013",
+  "answerable": true,
+  "confidence": 0.8852459788322449,
+  "lexical": 1.0,
+  "coverage": 0.6666666666666666
+ },
+ {
+  "id": "A014",
+  "answerable": true,
+  "confidence": 0.9464946389198303,
+  "lexical": 1.0,
+  "coverage": 0.5714285714285714
+ },
+ {
+  "id": "A015",
+  "answerable": true,
+  "confidence": 0.9343539476394653,
+  "lexical": 1.0,
+  "coverage": 0.5
+ },
+ {
+  "id": "A016",
+  "answerable": true,
+  "confidence": 0.8134448230266571,
+  "lexical": 1.0,
+  "coverage": 0.5
+ },
+ {
+  "id": "A017",
+  "answerable": true,
+  "confidence": 0.6609002649784088,
+  "lexical": 1.0,
+  "coverage": 0.6666666666666666
+ },
+ {
+  "id": "A018",
+  "answerable": true,
+  "confidence": 0.828006386756897,
+  "lexical": 1.0,
+  "coverage": 0.8333333333333334
+ },
+ {
+  "id": "A019",
+  "answerable": true,
+  "confidence": 0.9081332683563232,
+  "lexical": 1.0,
+  "coverage": 0.8
+ },
+ {
+  "id": "A020",
+  "answerable": true,
+  "confidence": 0.8382671773433685,
+  "lexical": 1.0,
+  "coverage": 0.8
+ },
+ {
+  "id": "A021",
+  "answerable": true,
+  "confidence": 0.9113558530807495,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A022",
+  "answerable": true,
+  "confidence": 0.9009718298912048,
+  "lexical": 1.0,
+  "coverage": 0.8
+ },
+ {
+  "id": "A023",
+  "answerable": true,
+  "confidence": 0.9046350717544556,
+  "lexical": 1.0,
+  "coverage": 0.8
+ },
+ {
+  "id": "A024",
+  "answerable": true,
+  "confidence": 0.9003731310367584,
+  "lexical": 1.0,
+  "coverage": 0.6666666666666666
+ },
+ {
+  "id": "A025",
+  "answerable": true,
+  "confidence": 0.8866877853870392,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A026",
+  "answerable": true,
+  "confidence": 0.8762497305870056,
+  "lexical": 1.0,
+  "coverage": 0.8571428571428571
+ },
+ {
+  "id": "A027",
+  "answerable": true,
+  "confidence": 0.8990380167961121,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A028",
+  "answerable": true,
+  "confidence": 0.8101814389228821,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A029",
+  "answerable": true,
+  "confidence": 0.9039498567581177,
+  "lexical": 1.0,
+  "coverage": 0.8
+ },
+ {
+  "id": "A030",
+  "answerable": true,
+  "confidence": 0.8737174868583679,
+  "lexical": 1.0,
+  "coverage": 0.8
+ },
+ {
+  "id": "A031",
+  "answerable": true,
+  "confidence": 0.8700978755950928,
+  "lexical": 1.0,
+  "coverage": 0.875
+ },
+ {
+  "id": "A032",
+  "answerable": true,
+  "confidence": 0.8899382054805756,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A033",
+  "answerable": true,
+  "confidence": 0.8909041285514832,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A034",
+  "answerable": true,
+  "confidence": 0.8646448850631714,
+  "lexical": 1.0,
+  "coverage": 0.75
+ },
+ {
+  "id": "A035",
+  "answerable": true,
+  "confidence": 0.8823192119598389,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A036",
+  "answerable": true,
+  "confidence": 0.9047746956348419,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A037",
+  "answerable": true,
+  "confidence": 0.8962201774120331,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A038",
+  "answerable": true,
+  "confidence": 0.9105194211006165,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A039",
+  "answerable": true,
+  "confidence": 0.8989368379116058,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A040",
+  "answerable": true,
+  "confidence": 0.9307401478290558,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A041",
+  "answerable": true,
+  "confidence": 0.8987978398799896,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A042",
+  "answerable": true,
+  "confidence": 0.8298408091068268,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A043",
+  "answerable": true,
+  "confidence": 0.891512006521225,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A044",
+  "answerable": true,
+  "confidence": 0.9131680727005005,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A045",
+  "answerable": true,
+  "confidence": 0.9015756845474243,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A046",
+  "answerable": true,
+  "confidence": 0.8906171321868896,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A047",
+  "answerable": true,
+  "confidence": 0.8555907607078552,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A048",
+  "answerable": true,
+  "confidence": 0.8365086019039154,
+  "lexical": 1.0,
+  "coverage": 0.8571428571428571
+ },
+ {
+  "id": "A049",
+  "answerable": true,
+  "confidence": 0.6806585490703583,
+  "lexical": 1.0,
+  "coverage": 0.75
+ },
+ {
+  "id": "A050",
+  "answerable": true,
+  "confidence": 0.8676334321498871,
+  "lexical": 1.0,
+  "coverage": 0.7777777777777778
+ },
+ {
+  "id": "A051",
+  "answerable": true,
+  "confidence": 0.8914466500282288,
+  "lexical": 1.0,
+  "coverage": 0.7142857142857143
+ },
+ {
+  "id": "A052",
+  "answerable": true,
+  "confidence": 0.8486893773078918,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A053",
+  "answerable": true,
+  "confidence": 0.5918590426445007,
+  "lexical": 1.0,
+  "coverage": 0.6666666666666666
+ },
+ {
+  "id": "A054",
+  "answerable": true,
+  "confidence": 0.6901309192180634,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A055",
+  "answerable": true,
+  "confidence": 0.8088920712471008,
+  "lexical": 1.0,
+  "coverage": 0.75
+ },
+ {
+  "id": "A056",
+  "answerable": true,
+  "confidence": 0.6930553615093231,
+  "lexical": 1.0,
+  "coverage": 0.8571428571428571
+ },
+ {
+  "id": "A057",
+  "answerable": true,
+  "confidence": 0.889586865901947,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A058",
+  "answerable": true,
+  "confidence": 0.9267538785934448,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A059",
+  "answerable": true,
+  "confidence": 0.900922566652298,
+  "lexical": 1.0,
+  "coverage": 0.6
+ },
+ {
+  "id": "A060",
+  "answerable": true,
+  "confidence": 0.8048953413963318,
+  "lexical": 1.0,
+  "coverage": 0.6
+ },
+ {
+  "id": "A061",
+  "answerable": true,
+  "confidence": 0.822605162858963,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A062",
+  "answerable": true,
+  "confidence": 0.8467435836791992,
+  "lexical": 1.0,
+  "coverage": 0.6
+ },
+ {
+  "id": "A063",
+  "answerable": true,
+  "confidence": 0.8748881220817566,
+  "lexical": 1.0,
+  "coverage": 0.75
+ },
+ {
+  "id": "A064",
+  "answerable": true,
+  "confidence": 0.933820366859436,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A065",
+  "answerable": true,
+  "confidence": 0.876388669013977,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A066",
+  "answerable": true,
+  "confidence": 0.8473827242851257,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A067",
+  "answerable": true,
+  "confidence": 0.6997368931770325,
+  "lexical": 1.0,
+  "coverage": 0.8333333333333334
+ },
+ {
+  "id": "A068",
+  "answerable": true,
+  "confidence": 0.9408632218837738,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A069",
+  "answerable": true,
+  "confidence": 0.8535652756690979,
+  "lexical": 1.0,
+  "coverage": 0.8
+ },
+ {
+  "id": "A070",
+  "answerable": true,
+  "confidence": 0.8994436860084534,
+  "lexical": 1.0,
+  "coverage": 0.8
+ },
+ {
+  "id": "A071",
+  "answerable": true,
+  "confidence": 0.6348738819360733,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A072",
+  "answerable": true,
+  "confidence": 0.8953664004802704,
+  "lexical": 1.0,
+  "coverage": 0.75
+ },
+ {
+  "id": "A073",
+  "answerable": true,
+  "confidence": 0.681624174118042,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A074",
+  "answerable": true,
+  "confidence": 0.6410274058580399,
+  "lexical": 1.0,
+  "coverage": 0.75
+ },
+ {
+  "id": "A075",
+  "answerable": true,
+  "confidence": 0.8539381325244904,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A076",
+  "answerable": true,
+  "confidence": 0.8857372403144836,
+  "lexical": 1.0,
+  "coverage": 0.8
+ },
+ {
+  "id": "A077",
+  "answerable": true,
+  "confidence": 0.7413845360279083,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A078",
+  "answerable": true,
+  "confidence": 0.8875440657138824,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A079",
+  "answerable": true,
+  "confidence": 0.8655115962028503,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A080",
+  "answerable": true,
+  "confidence": 0.8009735643863678,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A081",
+  "answerable": true,
+  "confidence": 0.9335061609745026,
+  "lexical": 1.0,
+  "coverage": 0.75
+ },
+ {
+  "id": "A082",
+  "answerable": true,
+  "confidence": 0.8556512296199799,
+  "lexical": 1.0,
+  "coverage": 0.8
+ },
+ {
+  "id": "A083",
+  "answerable": true,
+  "confidence": 0.7450601756572723,
+  "lexical": 1.0,
+  "coverage": 0.8571428571428571
+ },
+ {
+  "id": "A084",
+  "answerable": true,
+  "confidence": 0.8338290452957153,
+  "lexical": 1.0,
+  "coverage": 0.8333333333333334
+ },
+ {
+  "id": "A085",
+  "answerable": true,
+  "confidence": 0.8999993205070496,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A086",
+  "answerable": true,
+  "confidence": 0.8983100354671478,
+  "lexical": 1.0,
+  "coverage": 0.6666666666666666
+ },
+ {
+  "id": "A087",
+  "answerable": true,
+  "confidence": 0.8953236639499664,
+  "lexical": 1.0,
+  "coverage": 0.8
+ },
+ {
+  "id": "A088",
+  "answerable": true,
+  "confidence": 0.924098551273346,
+  "lexical": 1.0,
+  "coverage": 0.8333333333333334
+ },
+ {
+  "id": "A089",
+  "answerable": true,
+  "confidence": 0.8458048403263092,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A090",
+  "answerable": true,
+  "confidence": 0.7426987588405609,
+  "lexical": 1.0,
+  "coverage": 0.6
+ },
+ {
+  "id": "A091",
+  "answerable": true,
+  "confidence": 0.7766149342060089,
+  "lexical": 1.0,
+  "coverage": 0.5
+ },
+ {
+  "id": "A092",
+  "answerable": true,
+  "confidence": 0.908480316400528,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A093",
+  "answerable": true,
+  "confidence": 0.9176629781723022,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A094",
+  "answerable": true,
+  "confidence": 0.9648053348064423,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A095",
+  "answerable": true,
+  "confidence": 0.8944900631904602,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A096",
+  "answerable": true,
+  "confidence": 0.8451270461082458,
+  "lexical": 1.0,
+  "coverage": 0.7142857142857143
+ },
+ {
+  "id": "A097",
+  "answerable": true,
+  "confidence": 0.8591738343238831,
+  "lexical": 1.0,
+  "coverage": 0.8571428571428571
+ },
+ {
+  "id": "A098",
+  "answerable": true,
+  "confidence": 0.9247077107429504,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A099",
+  "answerable": true,
+  "confidence": 0.8593848049640656,
+  "lexical": 1.0,
+  "coverage": 0.75
+ },
+ {
+  "id": "A100",
+  "answerable": true,
+  "confidence": 0.8355480134487152,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A101",
+  "answerable": true,
+  "confidence": 0.8015421628952026,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A102",
+  "answerable": true,
+  "confidence": 0.8937053978443146,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A103",
+  "answerable": true,
+  "confidence": 0.8660882413387299,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A104",
+  "answerable": true,
+  "confidence": 1.0,
+  "lexical": 1.0,
+  "coverage": 0.8333333333333334
+ },
+ {
+  "id": "A105",
+  "answerable": true,
+  "confidence": 1.0,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A106",
+  "answerable": true,
+  "confidence": 1.0,
+  "lexical": 1.0,
+  "coverage": 0.6666666666666666
+ },
+ {
+  "id": "A107",
+  "answerable": true,
+  "confidence": 1.0,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A108",
+  "answerable": true,
+  "confidence": 1.0,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A109",
+  "answerable": true,
+  "confidence": 0.7676096558570862,
+  "lexical": 1.0,
+  "coverage": 0.16666666666666666
+ },
+ {
+  "id": "A110",
+  "answerable": true,
+  "confidence": 0.9227795898914337,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A111",
+  "answerable": true,
+  "confidence": 0.9012002050876617,
+  "lexical": 1.0,
+  "coverage": 0.5
+ },
+ {
+  "id": "A112",
+  "answerable": true,
+  "confidence": 0.8759612739086151,
+  "lexical": 1.0,
+  "coverage": 0.75
+ },
+ {
+  "id": "A113",
+  "answerable": true,
+  "confidence": 0.9445197582244873,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A114",
+  "answerable": true,
+  "confidence": 0.8517369031906128,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A115",
+  "answerable": true,
+  "confidence": 0.8463662266731262,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A116",
+  "answerable": true,
+  "confidence": 0.8588831424713135,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A117",
+  "answerable": true,
+  "confidence": 0.855312168598175,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A118",
+  "answerable": true,
+  "confidence": 0.8842734098434448,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A119",
+  "answerable": true,
+  "confidence": 0.8697750568389893,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "A120",
+  "answerable": true,
+  "confidence": 0.8740942180156708,
+  "lexical": 1.0,
+  "coverage": 0.8
+ },
+ {
+  "id": "U001",
+  "answerable": false,
+  "confidence": 0.7711868584156036,
+  "lexical": 1.0,
+  "coverage": 0.6
+ },
+ {
+  "id": "U002",
+  "answerable": false,
+  "confidence": 0.8743978440761566,
+  "lexical": 1.0,
+  "coverage": 0.75
+ },
+ {
+  "id": "U003",
+  "answerable": false,
+  "confidence": 0.7487148940563202,
+  "lexical": 1.0,
+  "coverage": 0.8
+ },
+ {
+  "id": "U004",
+  "answerable": false,
+  "confidence": 0.6160792708396912,
+  "lexical": 1.0,
+  "coverage": 0.25
+ },
+ {
+  "id": "U005",
+  "answerable": false,
+  "confidence": 0.6968791484832764,
+  "lexical": 1.0,
+  "coverage": 0.3333333333333333
+ },
+ {
+  "id": "U006",
+  "answerable": false,
+  "confidence": 0.8102016150951385,
+  "lexical": 1.0,
+  "coverage": 0.5
+ },
+ {
+  "id": "U007",
+  "answerable": false,
+  "confidence": 0.742311954498291,
+  "lexical": 1.0,
+  "coverage": 0.4
+ },
+ {
+  "id": "U008",
+  "answerable": false,
+  "confidence": 0.8271754384040833,
+  "lexical": 1.0,
+  "coverage": 0.5
+ },
+ {
+  "id": "U009",
+  "answerable": false,
+  "confidence": 0.8323087990283966,
+  "lexical": 1.0,
+  "coverage": 0.5
+ },
+ {
+  "id": "U010",
+  "answerable": false,
+  "confidence": 0.5987162888050079,
+  "lexical": 1.0,
+  "coverage": 0.3333333333333333
+ },
+ {
+  "id": "U011",
+  "answerable": false,
+  "confidence": 0.801535040140152,
+  "lexical": 1.0,
+  "coverage": 0.4
+ },
+ {
+  "id": "U012",
+  "answerable": false,
+  "confidence": 0.7843497395515442,
+  "lexical": 1.0,
+  "coverage": 0.4
+ },
+ {
+  "id": "U013",
+  "answerable": false,
+  "confidence": 0.8018856942653656,
+  "lexical": 1.0,
+  "coverage": 0.75
+ },
+ {
+  "id": "U014",
+  "answerable": false,
+  "confidence": 0.6545614898204803,
+  "lexical": 1.0,
+  "coverage": 0.8
+ },
+ {
+  "id": "U015",
+  "answerable": false,
+  "confidence": 0.8453707098960876,
+  "lexical": 1.0,
+  "coverage": 0.6
+ },
+ {
+  "id": "U016",
+  "answerable": false,
+  "confidence": 0.8154676854610443,
+  "lexical": 1.0,
+  "coverage": 0.16666666666666666
+ },
+ {
+  "id": "U017",
+  "answerable": false,
+  "confidence": 0.829876184463501,
+  "lexical": 1.0,
+  "coverage": 0.5
+ },
+ {
+  "id": "U018",
+  "answerable": false,
+  "confidence": 0.7353973090648651,
+  "lexical": 1.0,
+  "coverage": 0.4
+ },
+ {
+  "id": "U019",
+  "answerable": false,
+  "confidence": 0.8246822953224182,
+  "lexical": 1.0,
+  "coverage": 0.6
+ },
+ {
+  "id": "U020",
+  "answerable": false,
+  "confidence": 0.82696732878685,
+  "lexical": 1.0,
+  "coverage": 0.2
+ },
+ {
+  "id": "U021",
+  "answerable": false,
+  "confidence": 0.7511102855205536,
+  "lexical": 1.0,
+  "coverage": 0.6
+ },
+ {
+  "id": "U022",
+  "answerable": false,
+  "confidence": 0.6878740191459656,
+  "lexical": 1.0,
+  "coverage": 0.5
+ },
+ {
+  "id": "U023",
+  "answerable": false,
+  "confidence": 0.7928149700164795,
+  "lexical": 1.0,
+  "coverage": 0.6666666666666666
+ },
+ {
+  "id": "U024",
+  "answerable": false,
+  "confidence": 0.8448269963264465,
+  "lexical": 1.0,
+  "coverage": 0.8
+ },
+ {
+  "id": "U025",
+  "answerable": false,
+  "confidence": 0.7712821960449219,
+  "lexical": 1.0,
+  "coverage": 0.6666666666666666
+ },
+ {
+  "id": "U026",
+  "answerable": false,
+  "confidence": 0.6745646595954895,
+  "lexical": 1.0,
+  "coverage": 0.5
+ },
+ {
+  "id": "U027",
+  "answerable": false,
+  "confidence": 0.8581293821334839,
+  "lexical": 1.0,
+  "coverage": 1.0
+ },
+ {
+  "id": "U028",
+  "answerable": false,
+  "confidence": 0.735450029373169,
+  "lexical": 1.0,
+  "coverage": 0.3333333333333333
+ },
+ {
+  "id": "U029",
+  "answerable": false,
+  "confidence": 0.8816859424114227,
+  "lexical": 1.0,
+  "coverage": 0.8333333333333334
+ },
+ {
+  "id": "U030",
+  "answerable": false,
+  "confidence": 0.7958968281745911,
+  "lexical": 1.0,
+  "coverage": 0.8
+ },
+ {
+  "id": "U031",
+  "answerable": false,
+  "confidence": 0.7362848818302155,
+  "lexical": 1.0,
+  "coverage": 0.5
+ },
+ {
+  "id": "U032",
+  "answerable": false,
+  "confidence": 0.27100151777267456,
+  "lexical": 0.0,
+  "coverage": 0.0
+ },
+ {
+  "id": "U033",
+  "answerable": false,
+  "confidence": 0.8676415681838989,
+  "lexical": 1.0,
+  "coverage": 0.5
+ },
+ {
+  "id": "U034",
+  "answerable": false,
+  "confidence": 0.6793507933616638,
+  "lexical": 1.0,
+  "coverage": 0.6
+ },
+ {
+  "id": "U035",
+  "answerable": false,
+  "confidence": 0.6657833456993103,
+  "lexical": 1.0,
+  "coverage": 0.6
+ },
+ {
+  "id": "U036",
+  "answerable": false,
+  "confidence": 0.8757418692111969,
+  "lexical": 1.0,
+  "coverage": 0.6666666666666666
+ },
+ {
+  "id": "U037",
+  "answerable": false,
+  "confidence": 0.4723959267139435,
+  "lexical": 1.0,
+  "coverage": 0.8
+ },
+ {
+  "id": "U038",
+  "answerable": false,
+  "confidence": 0.76405069231987,
+  "lexical": 1.0,
+  "coverage": 0.8
+ },
+ {
+  "id": "U039",
+  "answerable": false,
+  "confidence": 0.7845472991466522,
+  "lexical": 1.0,
+  "coverage": 0.8333333333333334
+ },
+ {
+  "id": "U040",
+  "answerable": false,
+  "confidence": 0.664362907409668,
+  "lexical": 1.0,
+  "coverage": 0.4
+ }
+]

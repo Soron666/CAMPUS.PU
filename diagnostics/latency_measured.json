@@ -1,0 +1,79 @@
+{
+  "cold": {
+    "n": 1,
+    "mean_wall_ms": 32031.3,
+    "median_wall_ms": 32031.3,
+    "worst_wall_ms": 32031.3,
+    "mean_first_token_ms": 25156.2,
+    "refused": 0
+  },
+  "warm": {
+    "n": 8,
+    "mean_wall_ms": 16341.9,
+    "median_wall_ms": 13075.4,
+    "worst_wall_ms": 37160.4,
+    "mean_first_token_ms": 12236.9,
+    "refused": 1
+  },
+  "model": "gemma3:1b",
+  "keep_alive": "10m",
+  "max_tokens": 400,
+  "rows": [
+    {
+      "question": "What is the credit distribution of the BSc in CSE programme?",
+      "wall_ms": 9090.79109999584,
+      "first_token_ms": 1032.1908999976586,
+      "refused": false,
+      "answer_tokens": 58
+    },
+    {
+      "question": "What are the admission requirements for undergraduate programmes?",
+      "wall_ms": 26093.95560000121,
+      "first_token_ms": 15111.717100000533,
+      "refused": false,
+      "answer_tokens": 83
+    },
+    {
+      "question": "What is the tuition fee for the BSc in CSE programme?",
+      "wall_ms": 37160.42610000295,
+      "first_token_ms": 25068.013700001757,
+      "refused": false,
+      "answer_tokens": 88
+    },
+    {
+      "question": "Who is the chairman of the Department of Computer Science and Engineering?",
+      "wall_ms": 11916.01229999651,
+      "first_token_ms": 10378.904199998942,
+      "refused": false,
+      "answer_tokens": 16
+    },
+    {
+      "question": "What is the library fine for a late book?",
+      "wall_ms": 20301.97639999824,
+      "first_token_ms": 12835.177199995087,
+      "refused": false,
+      "answer_tokens": 68
+    },
+    {
+      "question": "How many faculty members are there in the CSE department?",
+      "wall_ms": 13635.797499999171,
+      "first_token_ms": 12120.543999997608,
+      "refused": false,
+      "answer_tokens": 11
+    },
+    {
+      "question": "What is the Wi-Fi password on campus?",
+      "wall_ms": 12515.000699997472,
+      "first_token_ms": 9111.956000000646,
+      "refused": false,
+      "answer_tokens": 37
+    },
+    {
+      "question": "What is the deadline for the semester fee payment?",
+      "wall_ms": 21.575700004177634,
+      "first_token_ms": 0.0,
+      "refused": true,
+      "answer_tokens": 70
+    }
+  ]
+}
