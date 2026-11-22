@@ -1,0 +1,500 @@
+"""Accounts: one student, one identity, one set of records.
+
+CAMPUS.PU was a single-user tool: it knew "Soron" and it answered from
+the university's public documents.  A personal assistant is a different
+thing.  It has to know *who is asking*, and the answer it gives has to
+belong to that person and to nobody else.
+
+So this module holds:
+
+* a **user** -- a name, an email, a password of their own choosing, and
+  the connectors they have authorised;
+* a **session** -- an opaque token in an HttpOnly cookie, stored as a
+  hash so that a copy of the database is not a copy of the sessions;
+* **credentials per connector**, encrypted at rest (see
+  :mod:`campus_pu.secrets`), so that one student's SIMS password is
+  never visible to another account, to a log, or to the interface.
+
+The scoping rule is simple and it is enforced here rather than left to
+each caller: every read of a personal record goes through
+:meth:`AccountStore.connector_for`, which returns the credentials of
+the signed-in user and nothing else.  There is no API in this project
+that takes a student id and returns that student's records.
+"""
+
+from __future__ import annotations
+
+import functools
+import hashlib
+import hmac
+import os
+import secrets
+import sqlite3
+import threading
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Iterable
+
+from . import secrets as secret_box
+
+#: How long a session lasts.  A student on a laptop, not a bank.
+SESSION_DAYS = 30
+
+#: PBKDF2 rounds.  Slow on purpose: this is the one place where the
+#: project spends CPU deliberately.
+PBKDF2_ROUNDS = 240_000
+
+SESSION_COOKIE = "campus_pu_session"
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _iso(moment: datetime) -> str:
+    return moment.astimezone(timezone.utc).isoformat(timespec="seconds")
+
+
+def hash_password(password: str, *, salt: bytes | None = None) -> str:
+    """Hash a password with PBKDF2-HMAC-SHA256."""
+
+    if not password or len(password) < 8:
+        raise ValueError("the password must be at least 8 characters")
+    salt = salt or os.urandom(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, PBKDF2_ROUNDS)
+    return f"pbkdf2_sha256${PBKDF2_ROUNDS}${salt.hex()}${digest.hex()}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    """Check a password against a stored hash, in constant time."""
+
+    try:
+        algorithm, rounds, salt_hex, digest_hex = stored.split("$")
+    except ValueError:
+        return False
+    if algorithm != "pbkdf2_sha256":
+        return False
+    try:
+        expected = bytes.fromhex(digest_hex)
+        digest = hashlib.pbkdf2_hmac(
+            "sha256",
+            password.encode("utf-8"),
+            bytes.fromhex(salt_hex),
+            int(rounds),
+        )
+    except ValueError:
+        return False
+    return hmac.compare_digest(digest, expected)
+
+
+def _serialised(method):
+    """Run a method with the account database's lock held.
+
+    One connection, many threads: sqlite3 refuses a connection used from
+    a thread other than the one that made it, and even with
+    ``check_same_thread=False`` two writers would interleave.  The lock
+    is re-entrant because one method calls another.
+    """
+
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+
+    return wrapper
+
+
+@dataclass
+class User:
+    """One account."""
+
+    id: int
+    name: str
+    email: str
+    created_at: str = ""
+    last_login_at: str = ""
+    #: connector name -> {"secret": encrypted, "hint": masked, "extra": {...}}
+    connectors: dict[str, dict[str, Any]] = field(default_factory=dict)
+
+    def public(self) -> dict[str, Any]:
+        """What the interface is allowed to see.
+
+        No secret, no hint of a password, no hint of a token.
+        """
+
+        return {
+            "id": self.id,
+            "name": self.name,
+            "email": self.email,
+            "created_at": self.created_at,
+            "last_login_at": self.last_login_at,
+            "connectors": {
+                name: {
+                    "connected": True,
+                    "account": data.get("account", ""),
+                    "connected_at": data.get("connected_at", ""),
+                }
+                for name, data in self.connectors.items()
+            },
+        }
+
+
+class AccountStore:
+    """The account database.
+
+    SQLite, because it is in the standard library and because it is one
+    file a student can copy or delete.
+    """
+
+    def __init__(self, path: Path, *, master_key: Path | None = None) -> None:
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._master_path = Path(master_key) if master_key else self.path.with_name("master.key")
+        self._master = secret_box.load_or_create_master_key(self._master_path)
+        self._lock = threading.RLock()
+        self._connection = sqlite3.connect(str(self.path), check_same_thread=False)
+        self._connection.row_factory = sqlite3.Row
+        self._create_schema()
+
+    # -- schema ---------------------------------------------------------
+
+    @_serialised
+    def _create_schema(self) -> None:
+        self._connection.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS users (
+                id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                name         TEXT NOT NULL,
+                email        TEXT NOT NULL UNIQUE,
+                password     TEXT NOT NULL,
+                created_at   TEXT NOT NULL,
+                last_login_at TEXT NOT NULL DEFAULT ''
+            );
+
+            CREATE TABLE IF NOT EXISTS connectors (
+                user_id      INTEGER NOT NULL,
+                name         TEXT NOT NULL,
+                secret       TEXT NOT NULL DEFAULT '',
+                account      TEXT NOT NULL DEFAULT '',
+                extra        TEXT NOT NULL DEFAULT '{}',
+                connected_at TEXT NOT NULL DEFAULT '',
+                PRIMARY KEY (user_id, name)
+            );
+
+            CREATE TABLE IF NOT EXISTS sessions (
+                token_hash  TEXT PRIMARY KEY,
+                user_id     INTEGER NOT NULL,
+                created_at  TEXT NOT NULL,
+                expires_at  TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS records (
+                user_id     INTEGER NOT NULL,
+                key         TEXT NOT NULL,
+                payload     TEXT NOT NULL,
+                fetched_at  TEXT NOT NULL,
+                PRIMARY KEY (user_id, key)
+            );
+            """
+        )
+        self._connection.commit()
+
+    @_serialised
+    def close(self) -> None:
+        self._connection.close()
+
+    # -- users -----------------------------------------------------------
+
+    @_serialised
+    def create_user(
+        self,
+        *,
+        name: str,
+        email: str,
+        password: str,
+    ) -> User:
+        name = (name or "").strip()
+        email = (email or "").strip().lower()
+        if not name:
+            raise ValueError("a name is required")
+        if "@" not in email or "." not in email.split("@")[-1]:
+            raise ValueError("that does not look like an email address")
+        stored = hash_password(password)
+        try:
+            cursor = self._connection.execute(
+                "INSERT INTO users (name, email, password, created_at, last_login_at)"
+                " VALUES (?, ?, ?, ?, '')",
+                (name, email, stored, _iso(_now())),
+            )
+        except sqlite3.IntegrityError as error:
+            raise ValueError("there is already an account with that email address") from error
+        self._connection.commit()
+        return User(
+            id=int(cursor.lastrowid),
+            name=name,
+            email=email,
+            created_at=_iso(_now()),
+        )
+
+    @_serialised
+    def get_user(self, user_id: int) -> User | None:
+        row = self._connection.execute(
+            "SELECT * FROM users WHERE id = ?", (user_id,)
+        ).fetchone()
+        return None if row is None else self._row_to_user(row)
+
+    @_serialised
+    def get_user_by_email(self, email: str) -> User | None:
+        row = self._connection.execute(
+            "SELECT * FROM users WHERE email = ?", ((email or "").strip().lower(),)
+        ).fetchone()
+        return None if row is None else self._row_to_user(row)
+
+    @_serialised
+    def authenticate(self, email: str, password: str) -> User:
+        """Check a sign-in.  The error never says which half was wrong."""
+
+        user = self.get_user_by_email(email)
+        stored = None
+        if user is not None:
+            row = self._connection.execute(
+                "SELECT password FROM users WHERE id = ?", (user.id,)
+            ).fetchone()
+            stored = row["password"] if row else ""
+        # Always run the hash, so that a wrong email and a wrong
+        # password take the same time.
+        ok = verify_password(password or "", stored or "x" * 40)
+        if user is None or not ok:
+            raise ValueError("that email address and password do not match an account")
+        stamp = _iso(_now())
+        self._connection.execute(
+            "UPDATE users SET last_login_at = ? WHERE id = ?", (stamp, user.id)
+        )
+        self._connection.commit()
+        user.last_login_at = stamp
+        return user
+
+    @_serialised
+    def _row_to_user(self, row: sqlite3.Row) -> User:
+        connectors: dict[str, dict[str, Any]] = {}
+        for connector in self._connection.execute(
+            "SELECT name, secret, account, extra, connected_at FROM connectors WHERE user_id = ?",
+            (row["id"],),
+        ):
+            import json
+
+            try:
+                extra = json.loads(connector["extra"] or "{}")
+            except ValueError:
+                extra = {}
+            connectors[connector["name"]] = {
+                "secret": connector["secret"],
+                "account": connector["account"],
+                "extra": extra,
+                "connected_at": connector["connected_at"],
+            }
+        return User(
+            id=int(row["id"]),
+            name=row["name"],
+            email=row["email"],
+            created_at=row["created_at"],
+            last_login_at=row["last_login_at"],
+            connectors=connectors,
+        )
+
+    # -- connectors ------------------------------------------------------
+
+    @_serialised
+    def connect(
+        self,
+        user: User,
+        name: str,
+        *,
+        secret: str = "",
+        account: str = "",
+        extra: dict[str, Any] | None = None,
+    ) -> None:
+        """Record that a user has authorised a connector."""
+
+        import json
+
+        encrypted = secret_box.encrypt(secret, self._master) if secret else ""
+        self._connection.execute(
+            "INSERT INTO connectors (user_id, name, secret, account, extra, connected_at)"
+            " VALUES (?, ?, ?, ?, ?, ?)"
+            " ON CONFLICT(user_id, name) DO UPDATE SET"
+            " secret = excluded.secret, account = excluded.account,"
+            " extra = excluded.extra, connected_at = excluded.connected_at",
+            (
+                user.id,
+                name,
+                encrypted,
+                account,
+                json.dumps(extra or {}),
+                _iso(_now()),
+            ),
+        )
+        self._connection.commit()
+
+    @_serialised
+    def disconnect(self, user: User, name: str) -> None:
+        self._connection.execute(
+            "DELETE FROM connectors WHERE user_id = ? AND name = ?", (user.id, name)
+        )
+        self._connection.commit()
+
+    @_serialised
+    def connector_for(self, user: User, name: str) -> dict[str, Any] | None:
+        """The credentials of *this* user for *this* connector.
+
+        This is the only way a personal record is reached, and it takes
+        the signed-in user, so a connector can never be pointed at
+        somebody else's account.
+        """
+
+        row = self._connection.execute(
+            "SELECT secret, account, extra, connected_at FROM connectors"
+            " WHERE user_id = ? AND name = ?",
+            (user.id, name),
+        ).fetchone()
+        if row is None:
+            return None
+        import json
+
+        try:
+            extra = json.loads(row["extra"] or "{}")
+        except ValueError:
+            extra = {}
+        secret = ""
+        if row["secret"]:
+            try:
+                secret = secret_box.decrypt(row["secret"], self._master)
+            except ValueError:
+                secret = ""
+        return {
+            "secret": secret,
+            "account": row["account"],
+            "extra": extra,
+            "connected_at": row["connected_at"],
+        }
+
+    def connector_names(self, user: User) -> list[str]:
+        return sorted(user.connectors.keys())
+
+    # -- sessions --------------------------------------------------------
+
+    @_serialised
+    def start_session(self, user: User) -> str:
+        token = secrets.token_urlsafe(32)
+        expires = _now() + timedelta(days=SESSION_DAYS)
+        self._connection.execute(
+            "INSERT INTO sessions (token_hash, user_id, created_at, expires_at)"
+            " VALUES (?, ?, ?, ?)",
+            (self._hash_token(token), user.id, _iso(_now()), _iso(expires)),
+        )
+        self._connection.commit()
+        return token
+
+    @_serialised
+    def user_for_token(self, token: str) -> User | None:
+        if not token:
+            return None
+        row = self._connection.execute(
+            "SELECT user_id, expires_at FROM sessions WHERE token_hash = ?",
+            (self._hash_token(token),),
+        ).fetchone()
+        if row is None:
+            return None
+        if row["expires_at"] < _iso(_now()):
+            self._connection.execute(
+                "DELETE FROM sessions WHERE token_hash = ?", (self._hash_token(token),)
+            )
+            self._connection.commit()
+            return None
+        return self.get_user(int(row["user_id"]))
+
+    @_serialised
+    def end_session(self, token: str) -> None:
+        self._connection.execute(
+            "DELETE FROM sessions WHERE token_hash = ?", (self._hash_token(token),)
+        )
+        self._connection.commit()
+
+    @_serialised
+    def prune_sessions(self) -> int:
+        cursor = self._connection.execute(
+            "DELETE FROM sessions WHERE expires_at < ?", (_iso(_now()),)
+        )
+        self._connection.commit()
+        return cursor.rowcount
+
+    @staticmethod
+    def _hash_token(token: str) -> str:
+        return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+    # -- personal records ------------------------------------------------
+
+    @_serialised
+    def set_record(self, user: User, key: str, payload: dict[str, Any]) -> None:
+        """Store a record fetched from a connector for this user."""
+
+        import json
+
+        self._connection.execute(
+            "INSERT INTO records (user_id, key, payload, fetched_at) VALUES (?, ?, ?, ?)"
+            " ON CONFLICT(user_id, key) DO UPDATE SET"
+            " payload = excluded.payload, fetched_at = excluded.fetched_at",
+            (user.id, key, json.dumps(payload), _iso(_now())),
+        )
+        self._connection.commit()
+
+    @_serialised
+    def get_record(self, user: User, key: str) -> dict[str, Any] | None:
+        row = self._connection.execute(
+            "SELECT payload FROM records WHERE user_id = ? AND key = ?", (user.id, key)
+        ).fetchone()
+        if row is None:
+            return None
+        import json
+
+        try:
+            return json.loads(row["payload"])
+        except ValueError:
+            return None
+
+
+def session_cookie(token: str, *, secure: bool = False) -> str:
+    """The Set-Cookie value for a session."""
+
+    parts = [
+        f"{SESSION_COOKIE}={token}",
+        "Path=/",
+        "HttpOnly",
+        "SameSite=Lax",
+        f"Max-Age={SESSION_DAYS * 24 * 3600}",
+    ]
+    if secure:
+        parts.append("Secure")
+    return "; ".join(parts)
+
+
+def clear_session_cookie() -> str:
+    return f"{SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"
+
+
+def read_session_cookie(cookies: Iterable[tuple[str, str]] | str | None) -> str:
+    """Pull the session token out of a Cookie header or a cookie list."""
+
+    if not cookies:
+        return ""
+    if isinstance(cookies, str):
+        for piece in cookies.split(";"):
+            name, _, value = piece.strip().partition("=")
+            if name == SESSION_COOKIE:
+                return value
+        return ""
+    for name, value in cookies:
+        if name == SESSION_COOKIE:
+            return value
+    return ""

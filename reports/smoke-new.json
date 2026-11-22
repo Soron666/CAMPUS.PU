@@ -1,0 +1,159 @@
+{
+  "provider": "ollama",
+  "model": "gemma3:1b",
+  "started_at": "2026-11-15T00:55:03",
+  "duration_s": 64.27,
+  "corpus": {},
+  "metrics": {
+    "answerable": {
+      "total": 3,
+      "answered": 3,
+      "answer_rate": 1.0,
+      "mean_keyword_recall": 0.6667,
+      "mean_citation_accuracy": 0.6667,
+      "fully_cited_rate": 0.3333,
+      "cited_answer_rate": 0.6667,
+      "retrieval_hit_rate": 1.0
+    },
+    "unanswerable": {
+      "total": 0,
+      "correct_refusals": 0,
+      "refusal_accuracy": 0.0,
+      "hallucinations": 0,
+      "hallucination_rate": 0.0
+    },
+    "errors": {
+      "count": 0,
+      "rate": 0.0,
+      "question_ids": []
+    },
+    "timing": {
+      "total_ms": 64262.5,
+      "mean_latency_ms": 21420.8
+    },
+    "extra": {}
+  },
+  "benchmark_defects": [],
+  "misses": [
+    {
+      "id": "A001",
+      "question": "How many faculty members does the CSE department have?",
+      "answerable": true,
+      "category": "faculty",
+      "refused": false,
+      "refusal_reason": "",
+      "error": "",
+      "failed": false,
+      "keyword_recall": 0.0,
+      "citation_total": 1,
+      "citation_supported": 1,
+      "citation_accuracy": 1.0,
+      "fully_cited": true,
+      "retrieval_hit": true,
+      "top_source": "Department of Computer Science & Engineering",
+      "confidence": 0.8526,
+      "latency_ms": 21269.8,
+      "answer_excerpt": "The CSE department has 12 faculty members. [S2]",
+      "warnings": [],
+      "notes": ""
+    },
+    {
+      "id": "A002",
+      "question": "What does the CSE department say it is committed to?",
+      "answerable": true,
+      "category": "academics",
+      "refused": false,
+      "refusal_reason": "",
+      "error": "",
+      "failed": false,
+      "keyword_recall": 1.0,
+      "citation_total": 0,
+      "citation_supported": 0,
+      "citation_accuracy": 0.0,
+      "fully_cited": false,
+      "retrieval_hit": true,
+      "top_source": "Department of Computer Science & Engineering",
+      "confidence": 0.8388,
+      "latency_ms": 24775.3,
+      "answer_excerpt": "The Department of Computer Science and Engineering is committed to: * academic excellence, research advancement, and industry-aligned innovation. * preparing students to become skilled engineers and...",
+      "warnings": [
+        "11 sentence(s) carried no citation.",
+        "The answer contained no citation at all, so it cannot be traced to a source document."
+      ],
+      "notes": ""
+    }
+  ],
+  "results": [
+    {
+      "id": "A001",
+      "question": "How many faculty members does the CSE department have?",
+      "answerable": true,
+      "category": "faculty",
+      "refused": false,
+      "refusal_reason": "",
+      "error": "",
+      "failed": false,
+      "keyword_recall": 0.0,
+      "citation_total": 1,
+      "citation_supported": 1,
+      "citation_accuracy": 1.0,
+      "fully_cited": true,
+      "retrieval_hit": true,
+      "top_source": "Department of Computer Science & Engineering",
+      "confidence": 0.8526,
+      "latency_ms": 21269.8,
+      "answer_excerpt": "The CSE department has 12 faculty members. [S2]",
+      "warnings": [],
+      "notes": ""
+    },
+    {
+      "id": "A002",
+      "question": "What does the CSE department say it is committed to?",
+      "answerable": true,
+      "category": "academics",
+      "refused": false,
+      "refusal_reason": "",
+      "error": "",
+      "failed": false,
+      "keyword_recall": 1.0,
+      "citation_total": 0,
+      "citation_supported": 0,
+      "citation_accuracy": 0.0,
+      "fully_cited": false,
+      "retrieval_hit": true,
+      "top_source": "Department of Computer Science & Engineering",
+      "confidence": 0.8388,
+      "latency_ms": 24775.3,
+      "answer_excerpt": "The Department of Computer Science and Engineering is committed to: * academic excellence, research advancement, and industry-aligned innovation. * preparing students to become skilled engineers and...",
+      "warnings": [
+        "11 sentence(s) carried no citation.",
+        "The answer contained no citation at all, so it cannot be traced to a source document."
+      ],
+      "notes": ""
+    },
+    {
+      "id": "A003",
+      "question": "When was the CSE department established?",
+      "answerable": true,
+      "category": "academics",
+      "refused": false,
+      "refusal_reason": "",
+      "error": "",
+      "failed": false,
+      "keyword_recall": 1.0,
+      "citation_total": 7,
+      "citation_supported": 7,
+      "citation_accuracy": 1.0,
+      "fully_cited": false,
+      "retrieval_hit": true,
+      "top_source": "Department of Civil Engineering",
+      "confidence": 0.8271,
+      "latency_ms": 18217.4,
+      "answer_excerpt": "The Department of Computer Science and Engineering (CSE) at Presidency University was established in 2003 [S2]. [S1] also states that the Department of Civil Engineering at Presidency University (PU)...",
+      "warnings": [
+        "1 sentence(s) carried no citation."
+      ],
+      "notes": ""
+    }
+  ]
+}

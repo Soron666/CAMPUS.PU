@@ -1,0 +1,15 @@
+# The Windows launcher must arrive with Windows line endings, or cmd.exe
+# will not run it.  The POSIX launcher must arrive with Unix endings.
+*.bat text eol=crlf
+*.sh  text eol=lf
+
+# Python and Markdown are normalised to LF in the repository.
+*.py  text eol=lf
+*.md  text eol=lf
+*.txt text eol=lf
+
+# The corpus and the shipped index are data.  Their bytes are the bytes
+# the document checksums were computed from, so nothing may rewrite them.
+corpus/**      -text
+index/chunks.jsonl   -text
+index/embeddings.npy binary

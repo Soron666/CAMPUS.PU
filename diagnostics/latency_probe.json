@@ -1,0 +1,62 @@
+[
+  {
+    "prompt_tokens": 1108,
+    "prompt_ms": 9681.769,
+    "answer_tokens": 53,
+    "answer_ms": 2960.936,
+    "total_ms": 15610.1191,
+    "retrieval_ms": 3495.974899997236,
+    "question": "What is the credit distribution of the BSc in CSE programme?",
+    "refused": false
+  },
+  {
+    "prompt_tokens": 809,
+    "prompt_ms": 7087.634,
+    "answer_tokens": 176,
+    "answer_ms": 8659.232,
+    "total_ms": 15803.9674,
+    "retrieval_ms": 14.564600001904182,
+    "question": "What are the admission requirements for undergraduate programmes?",
+    "refused": false
+  },
+  {
+    "prompt_tokens": 1575,
+    "prompt_ms": 12906.583,
+    "answer_tokens": 900,
+    "answer_ms": 47099.458,
+    "total_ms": 60082.2454,
+    "retrieval_ms": 19.115999995847233,
+    "question": "What is the tuition fee for the BSc in CSE programme?",
+    "refused": false
+  },
+  {
+    "prompt_tokens": 596,
+    "prompt_ms": 5668.342,
+    "answer_tokens": 52,
+    "answer_ms": 2810.034,
+    "total_ms": 8512.559,
+    "retrieval_ms": 15.92489999893587,
+    "question": "Who is the chairman of the Department of Computer Science and Engineering?",
+    "refused": false
+  },
+  {
+    "prompt_tokens": 681,
+    "prompt_ms": 6736.105,
+    "answer_tokens": 84,
+    "answer_ms": 4182.191,
+    "total_ms": 11013.6602,
+    "retrieval_ms": 19.58359999844106,
+    "question": "What is the library fine for a late book?",
+    "refused": false
+  },
+  {
+    "prompt_tokens": 470,
+    "prompt_ms": 4573.404,
+    "answer_tokens": 163,
+    "answer_ms": 7637.539,
+    "total_ms": 12242.2082,
+    "retrieval_ms": 12.959600004251115,
+    "question": "What is the Wi-Fi password on campus?",
+    "refused": false
+  }
+]

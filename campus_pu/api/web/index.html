@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>CAMPUS.PU — Presidency University, CSE</title>
+<link rel="icon" type="image/svg+xml" href="/static/logo.svg" />
+<link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- ── sidebar ─────────────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <div class="brand">
+        <img class="brand-mark" src="/static/logo.svg" alt="CAMPUS.PU" width="36" height="36" />
+        <div class="brand-text">
+          <strong>CAMPUS.PU</strong>
+          <span>Presidency University · CSE</span>
+        </div>
+      </div>
+      <button class="icon-btn sidebar-close" id="sidebarClose" title="Close menu" aria-label="Close menu">&#10005;</button>
+    </div>
+
+    <button class="new-chat" id="newChat">
+      <span class="plus">+</span> New chat
+    </button>
+
+    <div class="history" id="history" aria-label="Conversation"></div>
+
+    <div class="sidebar-foot">
+      <div class="corpus-stat" id="corpusStat">checking the corpus…</div>
+      <button class="account-chip" id="sidebarAccount">
+        <span class="account-avatar" id="sidebarAvatar">?</span>
+        <span class="account-chip-text">
+          <strong id="sidebarName">Sign in</strong>
+          <small id="sidebarRole">to use your own record</small>
+        </span>
+      </button>
+      <div class="disclaimer">
+        Answers come only from Presidency University documents, and each one
+        names its source. When the corpus is silent, it says so.
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── main ────────────────────────────────────────────────── -->
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" title="Menu" aria-label="Open menu">&#9776;</button>
+      <div class="topbar-title">
+        <strong>CAMPUS.PU</strong>
+        <span id="modeLabel">local &middot; offline</span>
+      </div>
+      <div class="topbar-right">
+        <button class="mini-btn" id="teachItBtn" title="Teach it something it does not know">Teach it</button>
+        <button class="mini-btn" id="teachBtn" title="Everything you have taught it">What I taught it</button>
+        <button class="mini-btn primary" id="accountBtn" title="Your account and your connections">Sign in</button>
+        <span class="pill" id="statusPill" hidden></span>
+      </div>
+    </header>
+
+    <div class="thread" id="thread">
+      <!-- empty state -->
+      <section class="welcome" id="welcome">
+        <img class="welcome-mark" src="/static/logo.svg" alt="" width="72" height="72" />
+        <h1>Ask anything about Presidency University</h1>
+        <p class="welcome-sub">
+          Admissions, curriculum, credit distribution, fees, examinations,
+          library, hostels &mdash; answered from the university&rsquo;s own
+          documents, with the source attached.
+        </p>
+
+        <div class="personal-strip" id="personalStrip" hidden>
+          <span class="personal-strip-head">Your own record</span>
+          <div class="personal-chips" id="personalChips"></div>
+        </div>
+
+        <div class="suggestions" id="suggestions">
+          <button class="suggestion" data-q="What is the credit distribution of the BSc in CSE programme?">
+            <span class="s-title">Credit distribution</span>
+            <span class="s-sub">How the CSE degree is structured</span>
+          </button>
+          <button class="suggestion" data-q="What are the admission requirements for undergraduate programmes?">
+            <span class="s-title">Admission requirements</span>
+            <span class="s-sub">What to bring, and what the criteria are</span>
+          </button>
+          <button class="suggestion" data-q="What is the tuition fee for the BSc in CSE programme?">
+            <span class="s-title">Tuition fees</span>
+            <span class="s-sub">Per credit, and the total</span>
+          </button>
+          <button class="suggestion" data-q="Who is the chairman of the Department of Computer Science and Engineering?">
+            <span class="s-title">The department</span>
+            <span class="s-sub">Who leads the CSE department</span>
+          </button>
+          <button class="suggestion" data-q="What is the library fine for a late book?">
+            <span class="s-title">Library rules</span>
+            <span class="s-sub">Borrowing, and what it costs to be late</span>
+          </button>
+          <button class="suggestion" data-q="What is the Wi-Fi password on campus?">
+            <span class="s-title">Try a question it cannot answer</span>
+            <span class="s-sub">See the refusal for yourself</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ── composer ──────────────────────────────────────────── -->
+    <div class="composer-wrap">
+      <form class="composer" id="composer">
+        <textarea id="input" rows="1" placeholder="Ask about Presidency University…" autocomplete="off"></textarea>
+        <button class="send" id="send" type="submit" title="Send" aria-label="Send">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M12 4l7 7-1.4 1.4L13 7.8V20h-2V7.8L6.4 12.4 5 11z" fill="currentColor"/>
+          </svg>
+        </button>
+      </form>
+      <div class="composer-note">
+        CAMPUS.PU answers only from its own corpus of official documents.
+        It refuses when the corpus does not cover a question.
+      </div>
+    </div>
+  </main>
+
+  <!-- ── source drawer ──────────────────────────────────────── -->
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <div class="drawer-kicker" id="drawerKicker">Source</div>
+        <div class="drawer-title" id="drawerTitle"></div>
+      </div>
+      <button class="icon-btn" id="drawerClose" title="Close" aria-label="Close">&times;</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

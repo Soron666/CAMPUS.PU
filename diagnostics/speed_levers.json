@@ -1,0 +1,281 @@
+{
+  "as shipped": [
+    {
+      "wall_ms": 5932.123000005959,
+      "prompt_tokens": 1333,
+      "answer_tokens": 69,
+      "prefill_ms": 188.616,
+      "gen_ms": 5346.747,
+      "question": "What is the credit distribution of the BSc in CSE programme?"
+    },
+    {
+      "wall_ms": 22364.35429999983,
+      "prompt_tokens": 1034,
+      "answer_tokens": 200,
+      "prefill_ms": 6741.265,
+      "gen_ms": 15428.614,
+      "question": "What are the admission requirements for undergraduate programmes?"
+    },
+    {
+      "wall_ms": 11766.585999997915,
+      "prompt_tokens": 1800,
+      "answer_tokens": 154,
+      "prefill_ms": 162.168,
+      "gen_ms": 11398.124,
+      "question": "What is the tuition fee for the BSc in CSE programme?"
+    },
+    {
+      "wall_ms": 1632.9342999961227,
+      "prompt_tokens": 821,
+      "answer_tokens": 20,
+      "prefill_ms": 156.012,
+      "gen_ms": 1331.659,
+      "question": "Who is the chairman of the Department of Computer Science and Engineering?"
+    },
+    {
+      "wall_ms": 31067.992099997355,
+      "prompt_tokens": 906,
+      "answer_tokens": 397,
+      "prefill_ms": 171.048,
+      "gen_ms": 30723.436,
+      "question": "What is the library fine for a late book?"
+    }
+  ],
+  "keep_alive 10m": [
+    {
+      "wall_ms": 7287.230299996736,
+      "prompt_tokens": 1333,
+      "answer_tokens": 91,
+      "prefill_ms": 120.915,
+      "gen_ms": 7069.259,
+      "question": "What is the credit distribution of the BSc in CSE programme?"
+    },
+    {
+      "wall_ms": 14058.042099997692,
+      "prompt_tokens": 1034,
+      "answer_tokens": 176,
+      "prefill_ms": 296.989,
+      "gen_ms": 13661.071,
+      "question": "What are the admission requirements for undergraduate programmes?"
+    },
+    {
+      "wall_ms": 10873.557300001266,
+      "prompt_tokens": 1800,
+      "answer_tokens": 155,
+      "prefill_ms": 133.118,
+      "gen_ms": 10649.622,
+      "question": "What is the tuition fee for the BSc in CSE programme?"
+    },
+    {
+      "wall_ms": 1459.5215000008466,
+      "prompt_tokens": 821,
+      "answer_tokens": 20,
+      "prefill_ms": 119.122,
+      "gen_ms": 1283.118,
+      "question": "Who is the chairman of the Department of Computer Science and Engineering?"
+    },
+    {
+      "wall_ms": 8918.478999999934,
+      "prompt_tokens": 906,
+      "answer_tokens": 105,
+      "prefill_ms": 110.379,
+      "gen_ms": 8728.213,
+      "question": "What is the library fine for a late book?"
+    }
+  ],
+  "keep_alive + num_ctx 2048": [
+    {
+      "wall_ms": 26981.533600002876,
+      "prompt_tokens": 1333,
+      "answer_tokens": 68,
+      "prefill_ms": 17215.682,
+      "gen_ms": 5980.877,
+      "question": "What is the credit distribution of the BSc in CSE programme?"
+    },
+    {
+      "wall_ms": 27672.699399998237,
+      "prompt_tokens": 1034,
+      "answer_tokens": 186,
+      "prefill_ms": 12618.311,
+      "gen_ms": 14966.999,
+      "question": "What are the admission requirements for undergraduate programmes?"
+    },
+    {
+      "wall_ms": 35301.211999998486,
+      "prompt_tokens": 1800,
+      "answer_tokens": 155,
+      "prefill_ms": 24373.234,
+      "gen_ms": 10860.769,
+      "question": "What is the tuition fee for the BSc in CSE programme?"
+    },
+    {
+      "wall_ms": 11214.976700000989,
+      "prompt_tokens": 821,
+      "answer_tokens": 20,
+      "prefill_ms": 9895.914,
+      "gen_ms": 1265.989,
+      "question": "Who is the chairman of the Department of Computer Science and Engineering?"
+    },
+    {
+      "wall_ms": 22203.06630000414,
+      "prompt_tokens": 906,
+      "answer_tokens": 106,
+      "prefill_ms": 12323.232,
+      "gen_ms": 9808.591,
+      "question": "What is the library fine for a late book?"
+    }
+  ],
+  "keep_alive + answer cap 320": [
+    {
+      "wall_ms": 29654.07349999441,
+      "prompt_tokens": 1333,
+      "answer_tokens": 86,
+      "prefill_ms": 19514.497,
+      "gen_ms": 6470.414,
+      "question": "What is the credit distribution of the BSc in CSE programme?"
+    },
+    {
+      "wall_ms": 24440.554599997995,
+      "prompt_tokens": 1034,
+      "answer_tokens": 144,
+      "prefill_ms": 14973.631,
+      "gen_ms": 9119.081,
+      "question": "What are the admission requirements for undergraduate programmes?"
+    },
+    {
+      "wall_ms": 32559.158899995964,
+      "prompt_tokens": 1800,
+      "answer_tokens": 155,
+      "prefill_ms": 22406.595,
+      "gen_ms": 10070.944,
+      "question": "What is the tuition fee for the BSc in CSE programme?"
+    },
+    {
+      "wall_ms": 11589.459299997543,
+      "prompt_tokens": 821,
+      "answer_tokens": 20,
+      "prefill_ms": 10195.854,
+      "gen_ms": 1317.34,
+      "question": "Who is the chairman of the Department of Computer Science and Engineering?"
+    },
+    {
+      "wall_ms": 20566.529000003356,
+      "prompt_tokens": 906,
+      "answer_tokens": 121,
+      "prefill_ms": 12078.773,
+      "gen_ms": 8412.889999,
+      "question": "What is the library fine for a late book?"
+    }
+  ],
+  "trimmed to 200 words": [
+    {
+      "wall_ms": 6542.25199999928,
+      "prompt_tokens": 1333,
+      "answer_tokens": 95,
+      "prefill_ms": 174.982,
+      "gen_ms": 6291.81
+    },
+    {
+      "wall_ms": 13065.615899999102,
+      "prompt_tokens": 1034,
+      "answer_tokens": 197,
+      "prefill_ms": 172.283,
+      "gen_ms": 12825.592
+    },
+    {
+      "wall_ms": 10735.235599997395,
+      "prompt_tokens": 1800,
+      "answer_tokens": 155,
+      "prefill_ms": 198.278,
+      "gen_ms": 10466.372
+    },
+    {
+      "wall_ms": 1353.6007000002428,
+      "prompt_tokens": 821,
+      "answer_tokens": 20,
+      "prefill_ms": 153.615,
+      "gen_ms": 1149.841
+    },
+    {
+      "wall_ms": 6901.640999996744,
+      "prompt_tokens": 906,
+      "answer_tokens": 106,
+      "prefill_ms": 164.546,
+      "gen_ms": 6673.899
+    }
+  ],
+  "trimmed to 120 words": [
+    {
+      "wall_ms": 4935.1301999995485,
+      "prompt_tokens": 1333,
+      "answer_tokens": 80,
+      "prefill_ms": 167.3,
+      "gen_ms": 4703.151
+    },
+    {
+      "wall_ms": 10865.92149999342,
+      "prompt_tokens": 1034,
+      "answer_tokens": 182,
+      "prefill_ms": 164.793,
+      "gen_ms": 10630.939
+    },
+    {
+      "wall_ms": 11061.418599994795,
+      "prompt_tokens": 1800,
+      "answer_tokens": 155,
+      "prefill_ms": 161.421,
+      "gen_ms": 10839.544
+    },
+    {
+      "wall_ms": 1538.0842000013217,
+      "prompt_tokens": 821,
+      "answer_tokens": 20,
+      "prefill_ms": 183.17,
+      "gen_ms": 1297.718
+    },
+    {
+      "wall_ms": 8440.792699999292,
+      "prompt_tokens": 906,
+      "answer_tokens": 114,
+      "prefill_ms": 178.39,
+      "gen_ms": 8185.349
+    }
+  ],
+  "trimmed to 80 words": [
+    {
+      "wall_ms": 7253.486800000246,
+      "prompt_tokens": 1333,
+      "answer_tokens": 95,
+      "prefill_ms": 173.533,
+      "gen_ms": 7012.181
+    },
+    {
+      "wall_ms": 12286.475300003076,
+      "prompt_tokens": 1034,
+      "answer_tokens": 192,
+      "prefill_ms": 281.838,
+      "gen_ms": 11918.562
+    },
+    {
+      "wall_ms": 10971.90610000689,
+      "prompt_tokens": 1800,
+      "answer_tokens": 155,
+      "prefill_ms": 164.048,
+      "gen_ms": 10743.052
+    },
+    {
+      "wall_ms": 1598.6879999982193,
+      "prompt_tokens": 821,
+      "answer_tokens": 20,
+      "prefill_ms": 189.952,
+      "gen_ms": 1350.424
+    },
+    {
+      "wall_ms": 8300.814700000046,
+      "prompt_tokens": 906,
+      "answer_tokens": 114,
+      "prefill_ms": 187.214,
+      "gen_ms": 8048.789
+    }
+  ]
+}

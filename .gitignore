@@ -1,0 +1,36 @@
+# Per-machine secrets and state: the encrypted accounts database and the
+# master key that decrypts it. These are created fresh on every machine and
+# must never be in a repository.
+data/
+*.key
+*.db
+
+# Model and embedding caches. Rebuilt on the first run; hundreds of
+# megabytes that no one needs in git history.
+.cache/
+.venv/
+venv/
+env/
+
+# Python bytecode and build noise.
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Server and benchmark logs. The evaluation *results* (the JSON files in
+# reports/) are the evidence and are kept; the raw logs are not.
+*.log
+*.err
+
+# Scratch output from the diagnostics scripts.
+diagnostics/*.txt
+diagnostics/_*.md
+
+# Editor and OS noise.
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

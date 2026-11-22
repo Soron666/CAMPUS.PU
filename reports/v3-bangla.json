@@ -1,0 +1,302 @@
+{
+  "provider": "ollama",
+  "model": "gemma3:1b",
+  "started_at": "2026-11-15T15:40:37",
+  "duration_s": 61.64,
+  "corpus": {},
+  "metrics": {
+    "answerable": {
+      "total": 5,
+      "answered": 4,
+      "answer_rate": 0.8,
+      "mean_keyword_recall": 0.6,
+      "mean_citation_accuracy": 0.4375,
+      "fully_cited_rate": 0.5,
+      "cited_answer_rate": 1.0,
+      "retrieval_hit_rate": 0.8
+    },
+    "unanswerable": {
+      "total": 0,
+      "correct_refusals": 0,
+      "refusal_accuracy": 0.0,
+      "hallucinations": 0,
+      "hallucination_rate": 0.0
+    },
+    "errors": {
+      "count": 0,
+      "rate": 0.0,
+      "question_ids": []
+    },
+    "timing": {
+      "total_ms": 111386.2,
+      "mean_latency_ms": 22277.2
+    },
+    "extra": {}
+  },
+  "benchmark_defects": [],
+  "misses": [
+    {
+      "id": "A104",
+      "question": "প্রেসিডেন্সি ইউনিভার্সিটিতে কোন সালে এডমিশন ফেস্ট অনুষ্ঠিত হয়েছে?",
+      "answerable": true,
+      "category": "fees",
+      "refused": false,
+      "refusal_reason": "",
+      "error": "",
+      "failed": false,
+      "keyword_recall": 1.0,
+      "citation_total": 3,
+      "citation_supported": 0,
+      "citation_accuracy": 0.0,
+      "fully_cited": true,
+      "retrieval_hit": true,
+      "top_source": "Presidency University | UGC Approved Private University in Dhaka",
+      "confidence": 1.0,
+      "latency_ms": 37733.7,
+      "answer_excerpt": "The admission fest was held in 2026 by the Presidency University [S1]. [S2] indicates that the admission fest was held in August 2026 [S1].",
+      "answer_text": "The admission fest was held in 2026 by the Presidency University [S1]. [S2] indicates that the admission fest was held in August 2026 [S1].",
+      "retrieved_chunk_ids": [
+        "presidency-university-ugc-approved-private-university-in-dha-c83f12#0001",
+        "notice-events-department-of-computer-science-engineering-559048#0001",
+        "department-of-business-administration-a9dfb8#0005",
+        "notice-events-department-of-electrical-electronic-engineerin-a9544e#0001",
+        "department-of-civil-engineering-82adc0#0006",
+        "notice-events-department-of-computer-science-engineering-559048#0000"
+      ],
+      "warnings": [
+        "3 citation(s) pointed at a passage that does not strongly support the sentence."
+      ],
+      "notes": ""
+    },
+    {
+      "id": "A106",
+      "question": "ভর্তির জন্য কী কী শিক্ষাগত যোগ্যতা লাগে?",
+      "answerable": true,
+      "category": "admission",
+      "refused": true,
+      "refusal_reason": "The corpus passages do not cover the key terms of the question (যোগ্যত, শিক্ষাগত).",
+      "error": "",
+      "failed": false,
+      "keyword_recall": 0.0,
+      "citation_total": 0,
+      "citation_supported": 0,
+      "citation_accuracy": 0.0,
+      "fully_cited": false,
+      "retrieval_hit": false,
+      "top_source": "Presidency University | UGC Approved Private University in Dhaka",
+      "confidence": 1.0,
+      "latency_ms": 45.3,
+      "answer_excerpt": "I could not find that in the Presidency University documents I have. This assistant only answers from its own corpus of official documents, and it will not guess. For this kind of question, please...",
+      "answer_text": "I could not find that in the Presidency University documents I have.\n\nThis assistant only answers from its own corpus of official documents, and it will not guess. For this kind of question, please contact the office that owns the information -- the Academic Office for registration, examination and course matters, the Controller's Office for fees and financial matters, or the Department of CSE office for course and lab matters.",
+      "retrieved_chunk_ids": [
+        "presidency-university-ugc-approved-private-university-in-dha-c83f12#0001",
+        "presidency-university-campus-faculties-admission-and-cse-fac-6cf8c6#0000",
+        "accreditation-ef3577#0001",
+        "accreditation-ef3577#0000",
+        "administration-7bf412#0001",
+        "annual-report-8173e2#0000"
+      ],
+      "warnings": [],
+      "notes": ""
+    },
+    {
+      "id": "A107",
+      "question": "প্রেসিডেন্সি ইউনিভার্সিটিতে শহীদ দিবস ও আন্তর্জাতিক মাতৃভাষা দিবস উপলক্ষ্যে কী আয়োজন করা হয়েছিল?",
+      "answerable": true,
+      "category": "general",
+      "refused": false,
+      "refusal_reason": "",
+      "error": "",
+      "failed": false,
+      "keyword_recall": 0.0,
+      "citation_total": 2,
+      "citation_supported": 0,
+      "citation_accuracy": 0.0,
+      "fully_cited": false,
+      "retrieval_hit": true,
+      "top_source": "Notice & Events - Department of Computer Science & Engineering",
+      "confidence": 1.0,
+      "latency_ms": 7888.4,
+      "answer_excerpt": "Here’s the answer to your question, based solely on the provided sources: The Presidency University organized a seminar titled “Freedom of Association and Worker Representation in Bangladesh’s RSM...",
+      "answer_text": "Here’s the answer to your question, based solely on the provided sources:\n\nThe Presidency University organized a seminar titled “Freedom of Association and Worker Representation in Bangladesh’s RSM sector” on March 03, 2026, and on July 15, 2025. [S1] and [S2] detail the event.",
+      "retrieved_chunk_ids": [
+        "notice-events-department-of-computer-science-engineering-559048#0001",
+        "notice-events-department-of-electrical-electronic-engineerin-a9544e#0001",
+        "presidency-university-ugc-approved-private-university-in-dha-c83f12#0001",
+        "department-of-business-administration-a9dfb8#0005",
+        "department-of-civil-engineering-82adc0#0006",
+        "notices-events-626e70#0001"
+      ],
+      "warnings": [
+        "1 sentence(s) carried no citation.",
+        "2 citation(s) pointed at a passage that does not strongly support the sentence."
+      ],
+      "notes": ""
+    }
+  ],
+  "results": [
+    {
+      "id": "A104",
+      "question": "প্রেসিডেন্সি ইউনিভার্সিটিতে কোন সালে এডমিশন ফেস্ট অনুষ্ঠিত হয়েছে?",
+      "answerable": true,
+      "category": "fees",
+      "refused": false,
+      "refusal_reason": "",
+      "error": "",
+      "failed": false,
+      "keyword_recall": 1.0,
+      "citation_total": 3,
+      "citation_supported": 0,
+      "citation_accuracy": 0.0,
+      "fully_cited": true,
+      "retrieval_hit": true,
+      "top_source": "Presidency University | UGC Approved Private University in Dhaka",
+      "confidence": 1.0,
+      "latency_ms": 37733.7,
+      "answer_excerpt": "The admission fest was held in 2026 by the Presidency University [S1]. [S2] indicates that the admission fest was held in August 2026 [S1].",
+      "answer_text": "The admission fest was held in 2026 by the Presidency University [S1]. [S2] indicates that the admission fest was held in August 2026 [S1].",
+      "retrieved_chunk_ids": [
+        "presidency-university-ugc-approved-private-university-in-dha-c83f12#0001",
+        "notice-events-department-of-computer-science-engineering-559048#0001",
+        "department-of-business-administration-a9dfb8#0005",
+        "notice-events-department-of-electrical-electronic-engineerin-a9544e#0001",
+        "department-of-civil-engineering-82adc0#0006",
+        "notice-events-department-of-computer-science-engineering-559048#0000"
+      ],
+      "warnings": [
+        "3 citation(s) pointed at a passage that does not strongly support the sentence."
+      ],
+      "notes": ""
+    },
+    {
+      "id": "A105",
+      "question": "প্রেসিডেন্সি ইউনিভার্সিটিতে স্কলারশিপ কীভাবে পাওয়া যায়?",
+      "answerable": true,
+      "category": "fees",
+      "refused": false,
+      "refusal_reason": "",
+      "error": "",
+      "failed": false,
+      "keyword_recall": 1.0,
+      "citation_total": 4,
+      "citation_supported": 3,
+      "citation_accuracy": 0.75,
+      "fully_cited": false,
+      "retrieval_hit": true,
+      "top_source": "Presidency University | UGC Approved Private University in Dhaka",
+      "confidence": 1.0,
+      "latency_ms": 61580.6,
+      "answer_excerpt": "Here’s the answer to your question, based solely on the provided sources: To obtain Fulbright Foreign Student Programs scholarships, the process involves: * **Call for Application:** Visit the...",
+      "answer_text": "Here’s the answer to your question, based solely on the provided sources:\n\nTo obtain Fulbright Foreign Student Programs scholarships, the process involves:\n\n*   **Call for Application:** Visit the website [S1] and apply for the call for application for 2027-28 Fulbright Foreign Student Programs.\n*   **Holiday Notice:** Holiday Notice: Regarding Tobacco Control (Amendment) Act, 2026 Notice: Summer Vacation and Janmashtami Holiday Notice: Eid-e-Milad-un-Nabi প্রেসিডেন্সি ইউনিভার্সিটিতে শুরু হলো \"এডমিশন ফেস্ট, ফল–২০২৬\" — ভর্তিতে ৭৫% ছাড়সহ ১০০% পর্যন্ত স্কলারশিপ.\n*   **Event Mar 03, 2026 Read More →**\n*   **Event Jul 15, 2025 Read More →**\n*   **Event Jul 21, 2025 Read More →**\n*   **Notice: Regarding Tobacco Control (Amendment) Act, 2026**\n*   **Event Mar 03, 2026 Read More →**\n*   **Event Jul 15, 2025 Read More →**\n*   **Event Jul 21, 2025 Read More →**\n*   **Notice & Events View All Notice**\n\n[S3] and [S4] provide details on Holiday Notice- জাতীয় বিপ্লব ও সংহতি দিবস Read More → 16 Oct Durga Puja Holiday Notice Read More → 07 Sep\n\n[S5] provides details on Notice & Events View All News Events 06 Nov",
+      "retrieved_chunk_ids": [
+        "presidency-university-ugc-approved-private-university-in-dha-c83f12#0001",
+        "notice-events-department-of-computer-science-engineering-559048#0001",
+        "department-of-business-administration-a9dfb8#0005",
+        "notice-events-department-of-electrical-electronic-engineerin-a9544e#0001",
+        "department-of-civil-engineering-82adc0#0006",
+        "notice-events-department-of-computer-science-engineering-559048#0000"
+      ],
+      "warnings": [
+        "2 sentence(s) carried no citation.",
+        "1 citation(s) pointed at a passage that does not strongly support the sentence."
+      ],
+      "notes": ""
+    },
+    {
+      "id": "A106",
+      "question": "ভর্তির জন্য কী কী শিক্ষাগত যোগ্যতা লাগে?",
+      "answerable": true,
+      "category": "admission",
+      "refused": true,
+      "refusal_reason": "The corpus passages do not cover the key terms of the question (যোগ্যত, শিক্ষাগত).",
+      "error": "",
+      "failed": false,
+      "keyword_recall": 0.0,
+      "citation_total": 0,
+      "citation_supported": 0,
+      "citation_accuracy": 0.0,
+      "fully_cited": false,
+      "retrieval_hit": false,
+      "top_source": "Presidency University | UGC Approved Private University in Dhaka",
+      "confidence": 1.0,
+      "latency_ms": 45.3,
+      "answer_excerpt": "I could not find that in the Presidency University documents I have. This assistant only answers from its own corpus of official documents, and it will not guess. For this kind of question, please...",
+      "answer_text": "I could not find that in the Presidency University documents I have.\n\nThis assistant only answers from its own corpus of official documents, and it will not guess. For this kind of question, please contact the office that owns the information -- the Academic Office for registration, examination and course matters, the Controller's Office for fees and financial matters, or the Department of CSE office for course and lab matters.",
+      "retrieved_chunk_ids": [
+        "presidency-university-ugc-approved-private-university-in-dha-c83f12#0001",
+        "presidency-university-campus-faculties-admission-and-cse-fac-6cf8c6#0000",
+        "accreditation-ef3577#0001",
+        "accreditation-ef3577#0000",
+        "administration-7bf412#0001",
+        "annual-report-8173e2#0000"
+      ],
+      "warnings": [],
+      "notes": ""
+    },
+    {
+      "id": "A107",
+      "question": "প্রেসিডেন্সি ইউনিভার্সিটিতে শহীদ দিবস ও আন্তর্জাতিক মাতৃভাষা দিবস উপলক্ষ্যে কী আয়োজন করা হয়েছিল?",
+      "answerable": true,
+      "category": "general",
+      "refused": false,
+      "refusal_reason": "",
+      "error": "",
+      "failed": false,
+      "keyword_recall": 0.0,
+      "citation_total": 2,
+      "citation_supported": 0,
+      "citation_accuracy": 0.0,
+      "fully_cited": false,
+      "retrieval_hit": true,
+      "top_source": "Notice & Events - Department of Computer Science & Engineering",
+      "confidence": 1.0,
+      "latency_ms": 7888.4,
+      "answer_excerpt": "Here’s the answer to your question, based solely on the provided sources: The Presidency University organized a seminar titled “Freedom of Association and Worker Representation in Bangladesh’s RSM...",
+      "answer_text": "Here’s the answer to your question, based solely on the provided sources:\n\nThe Presidency University organized a seminar titled “Freedom of Association and Worker Representation in Bangladesh’s RSM sector” on March 03, 2026, and on July 15, 2025. [S1] and [S2] detail the event.",
+      "retrieved_chunk_ids": [
+        "notice-events-department-of-computer-science-engineering-559048#0001",
+        "notice-events-department-of-electrical-electronic-engineerin-a9544e#0001",
+        "presidency-university-ugc-approved-private-university-in-dha-c83f12#0001",
+        "department-of-business-administration-a9dfb8#0005",
+        "department-of-civil-engineering-82adc0#0006",
+        "notices-events-626e70#0001"
+      ],
+      "warnings": [
+        "1 sentence(s) carried no citation.",
+        "2 citation(s) pointed at a passage that does not strongly support the sentence."
+      ],
+      "notes": ""
+    },
+    {
+      "id": "A108",
+      "question": "মাতৃভাষার সম্মানে আলোচনা সভা কবে অনুষ্ঠিত হয়?",
+      "answerable": true,
+      "category": "general",
+      "refused": false,
+      "refusal_reason": "",
+      "error": "",
+      "failed": false,
+      "keyword_recall": 1.0,
+      "citation_total": 1,
+      "citation_supported": 1,
+      "citation_accuracy": 1.0,
+      "fully_cited": true,
+      "retrieval_hit": true,
+      "top_source": "Department of Business Administration",
+      "confidence": 1.0,
+      "latency_ms": 4138.1,
+      "answer_excerpt": "The event ‘মাতৃভাষার সম্মানে আলোচনা সভা ২০২৬ প্রেসিডেন্সি ইউনিভার্সিটি’ was held on 15 July 2025. [S3]",
+      "answer_text": "The event ‘মাতৃভাষার সম্মানে আলোচনা সভা ২০২৬ প্রেসিডেন্সি ইউনিভার্সিটি’ was held on 15 July 2025. [S3]",
+      "retrieved_chunk_ids": [
+        "department-of-business-administration-a9dfb8#0005",
+        "notice-events-department-of-computer-science-engineering-559048#0001",
+        "department-of-civil-engineering-82adc0#0006",
+        "notice-events-department-of-computer-science-engineering-559048#0000",
+        "administration-7bf412#0001",
+        "annual-report-8173e2#0000"
+      ],
+      "warnings": [],
+      "notes": ""
+    }
+  ]
+}

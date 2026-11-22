@@ -1,0 +1,225 @@
+"""Citation parsing and verification.
+
+A citation is only worth something if it points at the passage that
+actually supports the sentence it is attached to.  This module extracts
+the citations from a generated answer, checks that each label exists in
+the sources that were offered, and measures how much of the sentence is
+actually present in the cited passage.
+
+The measurement is containment of the sentence's content words inside the
+cited passage's content words.  Containment, not Jaccard: a short factual
+sentence ("The credit is 3.0.") quoted from a long passage should be judged
+fully supported, and Jaccard would punish it for the passage's length.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from typing import Any
+
+from ..textproc import content_tokens, sentences
+
+#: A citation marker.  ``S`` is a passage from the Presidency corpus and
+#: ``P`` is a piece of the signed-in student's own record (their SIMS
+#: record, their Classroom coursework, their calendar).  Both are real
+#: sources, so both have to be recognised -- a citation to ``[P1]`` that
+#: the verifier does not know about would be reported as an invalid
+#: label, and the student would be told their own record was made up.
+CITATION_RE = re.compile(r"\[(S\d+|P\d+)\]")
+
+# A sentence must share at least this fraction of its content words with the
+# cited passage to be counted as supported.
+SUPPORT_THRESHOLD = 0.35
+
+
+@dataclass
+class Citation:
+    """One ``[S1]`` marker found in the answer."""
+
+    label: str
+    valid: bool
+    support: float = 0.0
+    sentence: str = ""
+    reason: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "label": self.label,
+            "valid": self.valid,
+            "support": round(self.support, 4),
+            "sentence": self.sentence,
+            "reason": self.reason,
+        }
+
+
+@dataclass
+class CitationReport:
+    """The outcome of verifying every citation in an answer."""
+
+    citations: list[Citation] = field(default_factory=list)
+    uncited_sentences: list[str] = field(default_factory=list)
+    invalid_labels: list[str] = field(default_factory=list)
+    unsupported: list[Citation] = field(default_factory=list)
+    cited_labels: list[str] = field(default_factory=list)
+
+    @property
+    def total(self) -> int:
+        return len(self.citations)
+
+    @property
+    def valid(self) -> int:
+        return sum(1 for c in self.citations if c.valid)
+
+    @property
+    def supported(self) -> int:
+        return sum(1 for c in self.citations if c.valid and c.support >= SUPPORT_THRESHOLD)
+
+    @property
+    def accuracy(self) -> float:
+        """Share of citations that point at a real, supporting passage."""
+
+        if not self.citations:
+            return 0.0
+        return self.supported / len(self.citations)
+
+    @property
+    def is_fully_cited(self) -> bool:
+        """True when every content sentence carries a citation."""
+
+        return not self.uncited_sentences
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "total": self.total,
+            "valid": self.valid,
+            "supported": self.supported,
+            "accuracy": round(self.accuracy, 4),
+            "cited_labels": self.cited_labels,
+            "invalid_labels": self.invalid_labels,
+            "uncited_sentences": self.uncited_sentences,
+            "unsupported": [c.to_dict() for c in self.unsupported],
+            "citations": [c.to_dict() for c in self.citations],
+        }
+
+
+def extract_labels(text: str) -> list[str]:
+    """All citation labels in ``text``, in order, without duplicates."""
+
+    seen: list[str] = []
+    for label in CITATION_RE.findall(text or ""):
+        if label not in seen:
+            seen.append(label)
+    return seen
+
+
+def _is_content_sentence(sentence: str) -> bool:
+    """Whether a sentence carries information worth citing."""
+
+    stripped = sentence.strip()
+    if len(stripped) < 12:
+        return False
+    if stripped.endswith(":"):
+        return False
+    if CITATION_RE.sub("", stripped).strip() in {"", "-", "*"}:
+        return False
+    # A line that is only a list marker or a heading is not a claim.
+    if stripped.startswith("#"):
+        return False
+    return len(content_tokens(stripped)) >= 2
+
+
+def containment(sentence: str, passage: str) -> float:
+    """Fraction of the sentence's content words present in the passage."""
+
+    sentence_words = set(content_tokens(sentence))
+    if not sentence_words:
+        return 0.0
+    passage_words = set(content_tokens(passage))
+    if not passage_words:
+        return 0.0
+    return len(sentence_words & passage_words) / len(sentence_words)
+
+
+def _is_citation_fragment(text: str) -> bool:
+    """Whether a fragment consists only of citation markers."""
+
+    stripped = CITATION_RE.sub("", text or "").strip(" \t\r\n.,;:()[]")
+    return stripped == "" and bool(CITATION_RE.search(text or ""))
+
+
+def sentences_with_citations(text: str) -> list[str]:
+    """Split into sentences, keeping citation markers with their sentence.
+
+    A model often writes its citation after the full stop -- "The fee is
+    3,500 BDT. [S1]" -- which a naive sentence split turns into two
+    fragments, with the citation orphaned from the claim it supports.
+    That orphan would make the sentence look uncited and the citation
+    look unsupported, both of which are wrong.  Here the citation is
+    pulled back onto the sentence it belongs to.
+    """
+
+    raw = sentences(text or "")
+    merged: list[str] = []
+    for fragment in raw:
+        if _is_citation_fragment(fragment) and merged:
+            merged[-1] = f"{merged[-1].rstrip()} {fragment.strip()}"
+        else:
+            merged.append(fragment)
+    return merged
+
+
+def verify_citations(answer: str, sources: dict[str, str]) -> CitationReport:
+    """Check every citation in ``answer`` against ``sources``.
+
+    ``sources`` maps a label (``"S1"``) to the passage text that was
+    offered to the model under that label.
+    """
+
+    report = CitationReport()
+    if not answer:
+        return report
+
+    for sentence in sentences_with_citations(answer):
+        labels = CITATION_RE.findall(sentence)
+        if not labels:
+            if _is_content_sentence(sentence):
+                report.uncited_sentences.append(sentence.strip())
+            continue
+
+        for label in labels:
+            passage = sources.get(label)
+            if passage is None:
+                citation = Citation(
+                    label=label,
+                    valid=False,
+                    support=0.0,
+                    sentence=sentence.strip(),
+                    reason="The label does not correspond to any source that was offered.",
+                )
+                report.citations.append(citation)
+                report.invalid_labels.append(label)
+                report.unsupported.append(citation)
+                continue
+
+            support = containment(sentence, passage)
+            valid = True
+            reason = ""
+            if support < SUPPORT_THRESHOLD:
+                reason = (
+                    f"Only {support:.0%} of the sentence's key words appear in "
+                    f"{label}."
+                )
+            citation = Citation(
+                label=label,
+                valid=valid,
+                support=support,
+                sentence=sentence.strip(),
+                reason=reason,
+            )
+            report.citations.append(citation)
+            if support < SUPPORT_THRESHOLD:
+                report.unsupported.append(citation)
+
+    report.cited_labels = extract_labels(answer)
+    return report

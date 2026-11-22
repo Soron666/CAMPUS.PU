@@ -1,0 +1,36 @@
+CAMPUS.PU — a local, offline, university-specialised assistant for CSE
+
+The implementation of the Capstone Project 1 proposal.
+
+The model is not trained on the university. It is given documents at answer
+time: a hybrid retriever (BM25 + dense vectors, fused with RRF) finds the
+passages, a refusal gate decides whether the evidence is strong enough to
+ask the model at all, and a citation checker verifies every sentence of the
+answer against the passage behind it. When the corpus is silent, the
+assistant says so and points at the office that would know.
+
+What is in the repository
+
+- the corpus: 84 documents, 490 chunks, all official sources, with the
+  URL and the retrieval time of each one
+- the shipped index, whose document paths are relative to the project and
+  whose document ids are derived from those paths — so a clone on any
+  machine produces the same ids, and a citation points at the same document
+  everywhere
+- the 160-question benchmark and every evaluation run, including the
+  rejected ones
+- 304 tests that need no network, no model and no GPU
+- the launchers: run_campus_pu.bat for Windows, run_campus_pu.sh for
+  macOS and Linux, both of which find a Python, build their own
+  environment and pull the model if it is not there
+
+Measured on an i5-1135G7 with gemma3:1b on CPU (the v12 run)
+
+  109 of 120 answerable questions answered, 27 of 40 unanswerable
+  questions refused, retrieval hit rate 0.958, median 17.1 s per
+  question, worst question 56.4 s, zero errors
+
+The build report in docs/ explains how each of those numbers was arrived
+at, including the speed lever that was measured and rejected.
+
+Install instructions are in the README.

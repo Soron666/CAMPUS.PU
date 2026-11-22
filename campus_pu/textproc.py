@@ -1,0 +1,389 @@
+"""Tokenisation, normalisation and light stemming for English and Bangla.
+
+The corpus is bilingual: official notices are in English, Bangla notices and
+student questions are in Bangla.  A retrieval layer that only understands
+English will fail on half the corpus, so the tokenizer handles both scripts.
+
+Design notes
+------------
+* Stemming is deliberately conservative.  Aggressive stemming on a small
+  university corpus hurts more than it helps, because the corpus contains
+  many domain terms ("registration", "semester", "credit") whose stems are
+  not what a general-purpose stemmer assumes.
+* Numbers are kept.  "241000001" and "CSE322" are exactly the tokens a
+  student query will contain, so they must survive into the index.
+* A word longer than 40 characters is almost always a base64 blob or a
+  corrupted PDF extraction, and it is dropped rather than indexed.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from typing import Iterable, Iterator
+
+# ----------------------------------------------------------------------
+# Script detection
+# ----------------------------------------------------------------------
+
+BANGLA_BLOCK = re.compile(r"[\u0980-\u09FF]")
+BANGLA_CHARS = re.compile(r"[\u0980-\u09FF]+")
+
+# Latin/alphanumeric words and codes, and Bangla runs.
+# A code like "CSE322" has to survive as one token: a student asks about
+# it in exactly that form, and a course code split in half matches
+# nothing.
+#
+# "+" is deliberately not a joiner.  "134+6" in a credit table means
+# "134 and 6", and joining it would make the number unfindable by a
+# keyword that says "134".
+_TOKEN_RE = re.compile(
+    r"[A-Za-z0-9]+(?:[./][A-Za-z0-9]+)*"
+    r"|[\u0980-\u09FF]+"
+)
+
+# "3,500" and "3,500" must be the same token, or a fee written with a
+# thousands separator will not match the same fee written without one.
+_THOUSANDS_COMMA = re.compile(r"(?<=\d),(?=\d{3}\b)")
+
+_MAX_WORD = 40
+
+# ----------------------------------------------------------------------
+# Stop words
+# ----------------------------------------------------------------------
+
+ENGLISH_STOPWORDS = frozenset(
+    """
+    a an the and or but if then than that this these those there here
+    is are was were be been being am do does did doing done
+    have has had having will would shall should can could may might must
+    of in on at by for with about against between into through during
+    before after above below to from up down out off over under again
+    further once it its it's as such no nor not only own same so too very
+    what which who whom whose when where why how all any both each few
+    more most other some such
+    i me my we our you your he him his she her they them their
+    many much give tell please name say says said get gets got
+    """.split()
+)
+
+BANGLISH_STOPWORDS = frozenset(
+    """
+    এই ও এবং কিন্তু যদি তাহলে যে যা যার যাদের সেই এটা এটি এর ওটা
+    সেটা আমি আমার আমরা আমাদের তুমি তোমার তোমরা সে তার তারা তাদের
+    হয় হয়েছে হবে করা করে করেন করেছে থেকে দিয়ে জন্য সঙ্গে সাথে
+    এবং কি কী না নাই নয় ছিল ছিলেন নেই আছে আছে থাকে থাকেন হবে
+    একটি একটা একটা একজন অনেক কিছু সব সকল প্রতি মধ্যে উপর নিচে
+    কোন কোনটি কবে কেন কিভাবে কীভাবে কোথায় কীভাবে লাগে লাগেন লাগবে
+    হয়েছিল হয়েছে হচ্ছে থাকবে করতে করেন চায় চান চাই চেয়ে দিয়েছে
+    """.split()
+)
+
+STOPWORDS = ENGLISH_STOPWORDS | BANGLISH_STOPWORDS
+
+# ----------------------------------------------------------------------
+# Suffix tables
+# ----------------------------------------------------------------------
+
+# English stemming follows the shape of Porter's algorithm, step 1 only.
+# Step 1 is where the plural and the verb endings live, and it is the
+# part that decides whether "courses" and "course" land on the same
+# index term.  Later Porter steps are deliberately not applied: they
+# strip derivational endings ("ational", "ization") that turn a course
+# name into a form no other document in a university corpus uses.
+_VOWELS = frozenset("aeiou")
+
+# Step 1a, in order.  The first match wins.
+_STEP_1A = (
+    ("sses", "ss"),
+    ("ies", "i"),
+    ("ss", "ss"),
+    ("s", ""),
+)
+
+# Step 1b, in order.
+_STEP_1B = (
+    ("eed", "ee"),
+    ("ed", ""),
+    ("ing", ""),
+)
+
+# Step 4, in order -- derivational suffixes that are safe to remove.
+_STEP_4 = (
+    ("ational", "ate"),
+    ("tional", "tion"),
+    ("ization", "ize"),
+    ("ation", "ate"),
+    ("alism", "al"),
+    ("iveness", "ive"),
+    ("fulness", "ful"),
+    ("ousness", "ous"),
+    ("aliti", "al"),
+    ("iviti", "ive"),
+    ("biliti", "ble"),
+    ("logi", "log"),
+)
+
+# Bangla suffixes, longest first.  These are the nominal endings that
+# pluralise or case-mark a word: গুলো (plural), র (genitive), তে
+# (locative), কে (accusative) and so on.
+_BN_SUFFIXES = (
+    "গুলো", "গুলি", "দের", "রা", "টি", "কে", "তে", "ের", "ে", "া", "ি",
+    "ী", "ু", "ূ", "না", "তা", "টা", "য়", "ও", "র", "এর",
+)
+
+_MIN_STEM_EN = 3
+_MIN_STEM_BN = 2
+
+
+def _has_vowel(stem: str) -> bool:
+    return any(ch in _VOWELS for ch in stem)
+
+
+def _measure(stem: str) -> int:
+    """Porter's m: the number of vowel-consonant sequences in a stem.
+
+    This is what decides whether a trailing silent "e" carries meaning.
+    "nine" has m = 1, so the "e" stays and the token is still "nine".
+    "regist" has m = 2, so the "e" goes and "register" and "registering"
+    become the same index term.
+    """
+
+    count = 0
+    index = 0
+    length = len(stem)
+
+    while index < length and stem[index] not in _VOWELS:
+        index += 1
+    while index < length:
+        while index < length and stem[index] in _VOWELS:
+            index += 1
+        if index >= length:
+            break
+        while index < length and stem[index] not in _VOWELS:
+            index += 1
+        count += 1
+    return count
+
+
+def _strip_english_suffix(word: str) -> str:
+    if len(word) <= _MIN_STEM_EN:
+        return word
+
+    # Step 1a -- plurals.
+    for suffix, replacement in _STEP_1A:
+        if word.endswith(suffix):
+            stem = word[: -len(suffix)] + replacement
+            if suffix == "s" and word.endswith(("us", "is")):
+                # "campus", "analysis" keep their final s.
+                return word
+            if suffix == "ss":
+                return word
+            if len(stem) < _MIN_STEM_EN:
+                return word
+            word = stem
+            break
+
+    # Step 1b -- verb endings.
+
+    # British "-mme" endings.  Porter's step 5a removes the final "e" of
+    # "programme" and leaves "program" alone, so the two forms never
+    # meet -- and the university corpus uses both.  Dropping the "me"
+    # puts them together.  This runs after the plural has been removed,
+    # so "programmes" and "programme" both arrive here.
+    if word.endswith("mme") and len(word) > 4:
+        word = word[:-2]
+
+    for suffix, replacement in _STEP_1B:
+        if word.endswith(suffix):
+            stem = word[: -len(suffix)]
+            if suffix == "eed":
+                if len(stem) > _MIN_STEM_EN:
+                    word = stem + replacement
+                break
+            if _has_vowel(stem) and len(stem) >= _MIN_STEM_EN:
+                word = stem
+            break
+
+    # Step 4 -- a small, safe subset of the derivational suffixes.
+    for suffix, replacement in _STEP_4:
+        if word.endswith(suffix):
+            stem = word[: -len(suffix)] + replacement
+            if len(stem) >= _MIN_STEM_EN:
+                word = stem
+            break
+
+    # Step 5a -- a final silent "e" carries no information in an index
+    # term.  Porter's rule removes it only when the stem before it has a
+    # measure greater than one, which is what keeps "nine" intact while
+    # "register" and "registering" agree.
+    if (
+        len(word) > _MIN_STEM_EN
+        and word.endswith("e")
+        and not word.endswith(("ee", "ie"))
+        and _measure(word[:-1]) > 1
+    ):
+        word = word[:-1]
+
+    return word
+
+
+def _strip_bangla_suffix(word: str) -> str:
+    if len(word) <= _MIN_STEM_BN:
+        return word
+    for suffix in _BN_SUFFIXES:
+        if word.endswith(suffix):
+            stem = word[: -len(suffix)]
+            if len(stem) >= _MIN_STEM_BN:
+                return stem
+    return word
+
+
+def normalize(text: str) -> str:
+    """NFKC-normalise, lowercase, and collapse whitespace."""
+
+    if not text:
+        return []
+    text = unicodedata.normalize("NFKC", text)
+    text = text.lower()
+    # Bangla has a "danda" (।) used as full stop; treat it as whitespace so
+    # it does not glue two words together.
+    text = text.replace("।", " ").replace("০", "0")
+    # "3,500" and "3500" are the same number and must be the same token.
+    text = _THOUSANDS_COMMA.sub("", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def strip_accents(text: str) -> str:
+    """Remove Latin diacritics so 'résumé' matches 'resume'.
+
+    Only *Latin* diacritics are removed.  Bangla vowel signs are Unicode
+    combining marks too, and stripping them destroys the script:
+    'হয়েছে' becomes 'হয়েছ', which then matches no stop word and stems
+    like a different word.  The Bangla half of the system was quietly
+    degraded by this until the tokeniser was checked against it.
+    """
+
+    decomposed = unicodedata.normalize("NFD", text)
+    out: list[str] = []
+    for ch in decomposed:
+        if unicodedata.category(ch) == "Mn" and out and _is_latin_base(out[-1]):
+            continue
+        out.append(ch)
+    return "".join(out)
+
+
+def _is_latin_base(ch: str) -> bool:
+    """Is this character a Latin letter that could carry a diacritic?"""
+
+    if "a" <= ch <= "z":
+        return True
+    code = ord(ch)
+    return 0x00C0 <= code <= 0x024F
+
+
+def stem(word: str) -> str:
+    """Light, script-aware stemming."""
+
+    if BANGLA_BLOCK.search(word):
+        return _strip_bangla_suffix(word)
+    return _strip_english_suffix(word)
+
+
+def tokenize(text: str, *, stem_words: bool = True, drop_stopwords: bool = False) -> list[str]:
+    """Split ``text`` into normalised tokens.
+
+    Parameters
+    ----------
+    stem_words:
+        Apply the light stemmer.  Off when you need the surface form.
+    drop_stopwords:
+        Remove English and Bangla stop words.
+    """
+
+    if not text:
+        return []
+    text = normalize(strip_accents(text))
+    out: list[str] = []
+    for raw in _TOKEN_RE.findall(text):
+        if len(raw) > _MAX_WORD:
+            continue
+        if raw.isdigit() and len(raw) > 12:
+            # Very long digit runs are noise, but student ids and codes are
+            # short, so they are kept.
+            continue
+        # Stop words are matched on the surface form, before stemming.
+        # Stemming first turns "does" into "doe", which no stop-word list
+        # would recognise, and the word then survives into the index.
+        if drop_stopwords and raw in STOPWORDS:
+            continue
+        token = stem(raw) if stem_words else raw
+        if not token:
+            continue
+        if drop_stopwords and token in STOPWORDS:
+            continue
+        out.append(token)
+    return out
+
+
+def content_tokens(text: str) -> list[str]:
+    """Tokens that carry meaning: no stop words, no single characters."""
+
+    return [t for t in tokenize(text, drop_stopwords=True) if len(t) > 1]
+
+
+def sentences(text: str) -> list[str]:
+    """Split into sentences, handling English and Bangla terminators."""
+
+    if not text:
+        return []
+    protected = text.replace("।", "<BANGLA_DANDA>")
+    # Split after an English terminator, after a Bangla danda, or on a
+    # blank line.  The danda needs its own alternative because it is not
+    # followed by a space in the usual way.
+    parts = re.split(
+        r"(?<=[.!?])\s+|(?<=<BANGLA_DANDA>)\s+|\n{2,}",
+        protected,
+    )
+    out: list[str] = []
+    for part in parts:
+        cleaned = part.replace("<BANGLA_DANDA>", "।").strip()
+        if cleaned:
+            out.append(cleaned)
+    return out
+
+
+def is_bangla(text: str) -> bool:
+    """True when the text contains a meaningful amount of Bangla script."""
+
+    if not text:
+        return False
+    bangla = len(BANGLA_CHARS.findall(text))
+    latin = len(re.findall(r"[A-Za-z]+", text))
+    if bangla == 0:
+        return False
+    return bangla >= 2 or bangla * 2 >= latin
+
+
+def snippet(text: str, limit: int = 220) -> str:
+    """Trim ``text`` to ``limit`` characters on a word boundary."""
+
+    text = re.sub(r"\s+", " ", text or "").strip()
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    space = cut.rfind(" ")
+    if space > limit * 0.6:
+        cut = cut[:space]
+    return cut.rstrip(" ,;:.।") + "..."
+
+
+def ngrams(tokens: Iterable[str], n: int) -> Iterator[tuple[str, ...]]:
+    """Yield contiguous n-grams from a token stream."""
+
+    window: list[str] = []
+    for token in tokens:
+        window.append(token)
+        if len(window) == n:
+            yield tuple(window)
+            window.pop(0)
