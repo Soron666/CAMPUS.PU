@@ -79,7 +79,15 @@ class TestTheCarriedPose(unittest.TestCase):
         self.assertIn(".pupa.is-held .pupa-arm-back", self.css)
 
     def test_her_head_is_cocked_over(self):
-        self.assertIn(".pupa.is-held .pupa-head { transform: rotate(", self.css)
+        """The cocking is inside her animation now.
+
+        The head used to be turned over and left there.  It is turned
+        over and then it turns away to look back over her shoulder, so
+        the cocking is the first thing the animation does.
+        """
+        self.assertIn(".pupa.is-held .pupa-head { animation: pupa-carried-head", self.css)
+        self.assertIn("@keyframes pupa-carried-head", self.css)
+        self.assertIn("rotate(-14deg)", self.css)
 
     def test_the_paw_over_her_face_is_not_the_colour_of_her_face(self):
         """A paw in the colour of the face is not a paw over the face."""
@@ -190,6 +198,69 @@ class TestSheSleepsWhenYouLeave(unittest.TestCase):
 
     def test_she_stretches_when_you_come_back(self):
         self.assertIn("I was dozing", self.js)
+
+
+class TestSheIsRelentlessWhenSheIsCarried(unittest.TestCase):
+    """A cat that is being carried wants to get out, and never stops."""
+
+    def setUp(self):
+        self.css = _read("styles.css")
+        self.js = _read("app.js")
+
+    def test_the_body_wriggles(self):
+        self.assertIn("pupa-carried-writhe", self.css)
+        self.assertIn(".pupa.is-held .pupa-torso { animation: pupa-carried-writhe", self.css)
+
+    def test_the_legs_kick_and_the_two_of_them_are_out_of_phase(self):
+        """A cat's back legs do not kick in time with each other."""
+        self.assertIn("pupa-carried-leg-kick", self.css)
+        self.assertIn("pupa-carried-leg-kick-b", self.css)
+
+    def test_the_head_turns_and_looks_back_over_her_shoulder(self):
+        self.assertIn("pupa-carried-head", self.css)
+        self.assertIn(".pupa.is-held .pupa-head { animation: pupa-carried-head", self.css)
+
+    def test_the_arm_paws_and_the_paw_slides_off_her_eye(self):
+        self.assertIn("pupa-carried-reach", self.css)
+        self.assertIn("pupa-carried-paw", self.css)
+
+    def test_the_tail_lashes_and_the_ears_go_flat(self):
+        self.assertIn("pupa-carried-tail", self.css)
+        self.assertIn("pupa-carried-ears", self.css)
+
+    def test_the_struggle_is_fast(self):
+        """A cat that wants out does not wriggle politely."""
+        for name in (
+            "pupa-carried-writhe",
+            "pupa-carried-leg-kick",
+            "pupa-carried-reach",
+            "pupa-carried-paw",
+            "pupa-carried-head",
+        ):
+            found = re.search(
+                r"animation:\s*" + re.escape(name) + r"\s+([0-9.]+)s", self.css
+            )
+            self.assertIsNotNone(found, name + " has no duration")
+            self.assertLess(
+                float(found.group(1)),
+                1.2,
+                name + " is too slow to read as a struggle",
+            )
+
+    def test_she_keeps_saying_she_wants_down(self):
+        self.assertIn("nagAboutBeingHeld", self.js)
+        self.assertIn("Put me down.", self.js)
+        self.assertIn("I want down.", self.js)
+        self.assertIn("setInterval", self.js)
+
+    def test_the_nagging_stops_when_she_is_put_down(self):
+        self.assertIn("stopNag", self.js)
+        found = re.search(r'name !== "held" && this\.heldTimer', self.js)
+        self.assertIsNotNone(found, "the nagging does not stop on its own")
+
+    def test_the_nagging_starts_when_she_is_picked_up(self):
+        found = re.search(r'setState\("held"\);\s*self\.nagAboutBeingHeld\(\)', self.js)
+        self.assertIsNotNone(found, "being picked up does not start the nagging")
 
 
 class TestTheCarriedPoseIsDrawn(unittest.TestCase):

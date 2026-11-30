@@ -1402,6 +1402,15 @@ behaviour, update the docstring -- these are quoted in the report.
     panel that makes a reading of its own says "sign in again" as soon
     as the session has gone old, while the answer, read in a browser,
     works. The record drawer shows the record the answering path keeps.
+125. **A carried cat wants out, and says so.** The motion of the
+    carried pose is a struggle and not a sway: the body wriggles, the
+    legs kick out of phase with each other, the arm paws at the air,
+    the paw slides off her eye, the head turns to look back over her
+    shoulder, the ears go flat and the tail lashes. **Each of those
+    animations is under a second**, because a cat that wants out does
+    not wriggle politely. She says so as well, and keeps saying it: the
+    nagging is an interval, and `setState` stops it the moment the
+    state is not "held", so it can never outlive the carrying.
 
 ## Things that are known to be awkward
 

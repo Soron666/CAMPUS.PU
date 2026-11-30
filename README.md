@@ -707,6 +707,14 @@ stays where you put her.
 * **She says hello when you click her.** *Hello, I am PUPA. How can I help
   you?* -- the same line every time, because a cat that greets you
   differently each time is not greeting you.
+* **She wants to get out.** She is not patient about being carried. The
+  body wriggles, the legs kick out of phase with each other, the arm
+  paws at the air for the floor, the paw slides off her eye and
+  scrabbles, the head turns away to look back over her shoulder, the
+  ears go flat and the tail lashes -- and she **says so, over and
+  over**, in the bubble: *"I am being carried. Say nothing."*, then
+  *"Put me down."*, *"Put me down."*, *"I want down."* A cat that wants
+  down says it once and then says it again.
 * **She is carried the way a cat is carried.** Pick her up and she does
   not hang limply: one arm goes straight out to the side, the other paw
   comes up over her face, and her head is cocked over towards that paw.
