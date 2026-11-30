@@ -1611,9 +1611,6 @@ button:focus-visible, textarea:focus-visible {
   --cat-eye: #33251a;
   --cat-nose: #e98b96;
   --cat-cheek: rgba(233, 139, 150, .45);
-  /* The hand that is carrying her. */
-  --cat-hand: #d59a70;
-  --cat-hand-dark: #a2704c;
 
   position: absolute;
   /* Where she stands before the script has measured the page.  It is
@@ -2363,22 +2360,23 @@ button:focus-visible, textarea:focus-visible {
  * this: one arm straight out to the side, the other paw up over her
  * face, and the head cocked over towards the paw.  The parts are
  * drawn on the cat all the time and shown only while she is held,
- * the way the loaf is drawn and shown only while she sleeps. */
+ * the way the loaf is drawn and shown only while she sleeps.
+ *
+ * **The somebody who is carrying her is not part of the cat.**  The
+ * hand that was drawn round her chest read as a second creature
+ * grabbing her, and it is gone; what is left is the cat. */
 .pupa-carried-arm-out,
-.pupa-carried-paw-up,
-.pupa-carried-hand { display: none; }
+.pupa-carried-paw-up { display: none; }
 .pupa.is-held .pupa-carried-arm-out,
-.pupa.is-held .pupa-carried-paw-up,
-.pupa.is-held .pupa-carried-hand { display: block; }
+.pupa.is-held .pupa-carried-paw-up { display: block; }
 
 /* The head goes over towards the paw that is covering her eye. */
 .pupa.is-held .pupa-head { transform: rotate(-14deg); }
 
-/* The arm out to the side does not hold still, the paw over her face
- * moves a little, and the hand on her chest shifts its grip. */
+/* The arm out to the side does not hold still, and the paw over her
+ * face moves a little. */
 .pupa.is-held .pupa-carried-arm-out { animation: pupa-carried-reach 2.3s ease-in-out infinite alternate; }
 .pupa.is-held .pupa-carried-paw-up { animation: pupa-carried-paw 1.9s ease-in-out infinite alternate; }
-.pupa.is-held .pupa-carried-hand { animation: pupa-carried-grip 2.6s ease-in-out infinite alternate; }
 
 /* The joints of the new parts are written down in her own
  * coordinates, like the joints of the rest of her. */
@@ -2419,8 +2417,7 @@ button:focus-visible, textarea:focus-visible {
 }
 
 /* The arm that goes out to the side reaches a little further and comes
- * back.  It had an animation asked for it and no keyframes to answer
- * it, so it used to sit perfectly still while the rest of her moved. */
+ * back. */
 @keyframes pupa-carried-reach {
   0%   { transform: rotate(-7deg); }
   50%  { transform: rotate(0deg); }
@@ -2433,13 +2430,6 @@ button:focus-visible, textarea:focus-visible {
   0%   { transform: rotate(-7deg) translateY(0); }
   50%  { transform: rotate(-1deg) translateY(-1.6px); }
   100% { transform: rotate(4deg) translateY(0); }
-}
-/* The hand on her chest shifts its grip.  It is a small thing, and
- * it is the thing that makes the hand look like a hand. */
-@keyframes pupa-carried-grip {
-  0%   { transform: translate(0, 0); }
-  50%  { transform: translate(-0.7px, 0.9px); }
-  100% { transform: translate(0.7px, -0.5px); }
 }
 @keyframes pupa-dangle-leg {
   from { transform: rotate(-6deg); }
@@ -2479,16 +2469,6 @@ button:focus-visible, textarea:focus-visible {
   100% { transform: rotate(0deg); }
 }
 
-/* ── the hand that is carrying her ─────────────────────────────── */
-
-.cat-hand-arm {
-  fill: none;
-  stroke: var(--cat-hand);
-  stroke-width: 8;
-  stroke-linecap: round;
-}
-.cat-hand-palm { fill: var(--cat-hand); }
-
 /* The arm that goes out to the side is slimmer than the arm that
  * hangs: a cat reaching out is not the same shape as a cat standing. */
 .cat-limb-slim { stroke-width: 7; }
@@ -2501,45 +2481,10 @@ button:focus-visible, textarea:focus-visible {
   stroke-width: 0.9;
 }
 
-/* The fingers of the hand that is carrying her, wrapped round her
- * chest, and the thumb on the near side. */
-.cat-hand-finger {
-  fill: none;
-  stroke: var(--cat-hand);
-  stroke-width: 4.4;
-  stroke-linecap: round;
-}
-/* The dark edge under each finger.  Without it the four of them run
- * together into one striped blob, which is what a hand looks like when
- * it is drawn as a shape with lines on it. */
-.cat-hand-finger-edge {
-  fill: none;
-  stroke: var(--cat-hand-dark);
-  stroke-width: 6.4;
-  stroke-linecap: round;
-}
-.cat-hand-thumb {
-  fill: var(--cat-hand);
-  stroke: var(--cat-hand-dark);
-  stroke-width: 1;
-}
-.cat-hand-palm {
-  stroke: var(--cat-hand-dark);
-  stroke-width: 1;
-}
-
 /* A paw that is in front of her face has to be in front of it.  The
  * shadow is what says so: without it the paw is a patch of the same
  * colour lying on her eye. */
 .pupa-carried-paw-face { filter: drop-shadow(0.6px 1px 0.7px rgba(96, 54, 20, .5)); }
-.pupa-carried-hand { filter: drop-shadow(0.8px 1.2px 1px rgba(96, 54, 20, .35)); }
-.cat-hand-line {
-  fill: none;
-  stroke: var(--cat-hand-dark);
-  stroke-width: 1.2;
-  stroke-linecap: round;
-  opacity: .7;
-}
 
 /* ── the gaze ─────────────────────────────────────────────────── */
 

@@ -177,6 +177,30 @@ class TestTheAnswerTellsTheTruth(unittest.TestCase):
         )
 
 
+class TestThePanelShowsTheAnsweringPathsReading(unittest.TestCase):
+    """The panel and the answer must not make readings of their own.
+
+    A password session cannot renew itself over plain HTTP, so a plain
+    reading of one fails as soon as the session has gone old -- and the
+    panel used to make exactly that reading, and so told the student to
+    sign in again while the answer worked.
+    """
+
+    def setUp(self):
+        self.source = (ROOT / "campus_pu" / "api" / "accounts.py").read_bytes().decode("utf-8")
+
+    def test_the_summary_does_not_read_google_over_plain_http(self):
+        self.assertNotIn("google_session_api.classroom_courses(session)", self.source)
+        self.assertNotIn("google_session_api.calendar_events(session)", self.source)
+
+    def test_the_summary_shows_the_record_the_answering_path_keeps(self):
+        self.assertIn('get_record(user, "classroom")', self.source)
+        self.assertIn('get_record(user, "calendar")', self.source)
+
+    def test_it_says_so_when_there_is_no_reading_yet(self):
+        self.assertIn("Google Classroom is connected but has not been read yet", self.source)
+
+
 class TestOnlyTheStudentCanTakeItApart(unittest.TestCase):
     """The machine never drops the connection by itself."""
 

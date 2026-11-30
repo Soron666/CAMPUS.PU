@@ -35,28 +35,41 @@ class TestTheCarriedPose(unittest.TestCase):
         self.js = _read("app.js")
 
     def test_the_arm_that_goes_out_to_the_side_is_drawn(self):
+        """One arm straight out to the side, the way the picture shows it.
+
+        This arm is PUPA's own.  It was taken away once by mistake --
+        the arm that reads as grabbing is the human one.
+        """
         self.assertIn("pupa-carried-arm-out", self.html)
         self.assertIn("pupa-carried-paw-out", self.html)
+        self.assertIn("pupa-carried-reach", self.css)
+
+    def test_there_is_no_human_arm_round_her(self):
+        """The hand that was carrying her read as a second creature.
+
+        It was drawn as a forearm coming in from the edge of the
+        picture with four fingers round her ribs, and it looked like
+        something else was grabbing her.  The somebody who is carrying
+        her is not part of the cat.
+        """
+        self.assertNotIn("pupa-carried-hand", self.html)
+        self.assertNotIn("cat-hand", self.html)
+        self.assertNotIn("cat-hand", self.css)
+        self.assertNotIn("pupa-carried-grip", self.css)
 
     def test_the_paw_over_her_face_is_drawn(self):
         self.assertIn("pupa-carried-paw-up", self.html)
         self.assertIn("pupa-carried-paw-face", self.html)
 
-    def test_the_hand_that_is_carrying_her_is_drawn(self):
-        self.assertIn("pupa-carried-hand", self.html)
-        self.assertIn("cat-hand-palm", self.html)
-        self.assertIn("--cat-hand", self.css)
-
     def test_the_pose_is_shown_only_while_she_is_carried(self):
         self.assertIn(".pupa.is-held .pupa-carried-arm-out", self.css)
         self.assertIn(".pupa.is-held .pupa-carried-paw-up", self.css)
-        self.assertIn(".pupa.is-held .pupa-carried-hand", self.css)
         # The parts are put away the rest of the time.  The rule is
         # looked for with a pattern, because the file's own line
         # endings are not the ones in this file.
         hidden = re.search(
-            r"\.pupa-carried-arm-out,\s*\.pupa-carried-paw-up,\s*"
-            r"\.pupa-carried-hand \{ display: none; \}",
+            r"\.pupa-carried-arm-out,\s*"
+            r"\.pupa-carried-paw-up \{ display: none; \}",
             self.css,
         )
         self.assertIsNotNone(hidden, "the carried pose is never put away")
@@ -208,14 +221,6 @@ class TestTheCarriedPoseIsDrawn(unittest.TestCase):
     def test_the_dangling_legs_are_shown_only_while_she_is_carried(self):
         self.assertIn(".pupa-carried-leg { display: none; }", self.css)
         self.assertIn(".pupa.is-held .pupa-carried-leg { display: block; }", self.css)
-
-    def test_the_hand_has_four_fingers_and_a_thumb(self):
-        self.assertEqual(self.html.count("cat-hand-finger\""), 4)
-        self.assertIn("cat-hand-thumb", self.html)
-        # Each finger has a dark edge under it, or the four of them run
-        # together into one striped blob.
-        self.assertEqual(self.html.count("cat-hand-finger-edge\""), 4)
-        self.assertIn(".cat-hand-finger-edge", self.css)
 
     def test_the_paw_over_her_face_has_an_outline(self):
         """A paw in the colour of the face is not a paw over the face."""
