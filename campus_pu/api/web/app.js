@@ -302,6 +302,13 @@
         clearTimeout(this.moodTimer);
         this.moodTimer = null;
       }
+      // The nagging stops the moment she is not being carried, whichever
+      // way that came about -- put down, put down by somebody else, or
+      // a state that is not being carried at all.
+      if (name !== "held" && this.heldTimer) {
+        clearInterval(this.heldTimer);
+        this.heldTimer = null;
+      }
       // A happy cat does not stay happy for ever.  When the moment is
       // over she goes back to being idle, so that she is herself
       // again and the idle roll can start.
@@ -364,6 +371,39 @@
       this.bubbleTimer = setTimeout(function () {
         el.pupaBubble.classList.remove("on");
       }, ms || 3400);
+    },
+
+    // A cat that has been picked up and wants to get out does not say it
+    // once and then stop.  She keeps at it, and she says it in the
+    // bubble, because that is where the student is looking.  The lines
+    // repeat because she is **relentless**, and because the second time
+    // a cat says "put me down" she means it more than the first time.
+    nagAboutBeingHeld: function () {
+      var self = this;
+      if (this.heldTimer) clearInterval(this.heldTimer);
+      var lines = [
+        "I am being carried. Say nothing.",
+        "Put me down.",
+        "Put me down.",
+        "I want down.",
+        "Down. Now.",
+        "Put me down.",
+        "I am being carried. Say nothing."
+      ];
+      var index = 0;
+      this.say(lines[0], 2400);
+      this.heldTimer = setInterval(function () {
+        index = (index + 1) % lines.length;
+        self.say(lines[index], 2400);
+      }, 2300);
+    },
+
+    // And she stops when she is put down.
+    stopNag: function () {
+      if (this.heldTimer) {
+        clearInterval(this.heldTimer);
+        this.heldTimer = null;
+      }
     },
 
     // The bubble sits above the cat and points at her.  It is kept on
@@ -1066,7 +1106,7 @@
           // she says so, because she is going to be held for a moment
           // and would like it to be known.
           self.setState("held");
-          self.say("I am being carried. Say nothing.", 2400);
+          self.nagAboutBeingHeld();
         }
         if (!moved) return;
         self.x = originX + dx;
@@ -1086,6 +1126,7 @@
         document.removeEventListener("pointermove", move);
         document.removeEventListener("pointerup", up);
         self.dragging = false;
+        self.stopNag();
         if (el.pupa) {
           el.pupa.style.setProperty("--held-tilt", "0deg");
         }

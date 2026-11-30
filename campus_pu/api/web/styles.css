@@ -2326,10 +2326,10 @@ button:focus-visible, textarea:focus-visible {
  * hand moves, the further she leans over, and she comes back upright
  * when the hand stops. */
 .pupa.is-held .pupa-stand { transform: rotate(var(--held-tilt, 0deg)); }
-.pupa.is-held .pupa-eyes { animation: none; transform: scale(1.12); }
-.pupa.is-held .pupa-ears { animation: pupa-ear-back 1.1s ease-in-out infinite alternate; }
-.pupa.is-held .pupa-tail { animation: pupa-tail-hang 1.3s ease-in-out infinite alternate; }
-.pupa.is-held .pupa-torso { animation: pupa-writhe 1.4s ease-in-out infinite; }
+.pupa.is-held .pupa-eyes { animation: none; transform: scale(1.2); }
+.pupa.is-held .pupa-ears { animation: pupa-carried-ears .5s ease-in-out infinite alternate; }
+.pupa.is-held .pupa-tail { animation: pupa-carried-tail .44s ease-in-out infinite alternate; }
+.pupa.is-held .pupa-torso { animation: pupa-carried-writhe .78s cubic-bezier(.45,.05,.55,.95) infinite; }
 
 /* **She is not standing on anything.**  The legs that reach the floor
  * are put away while she is carried, and the legs that dangle are
@@ -2343,9 +2343,9 @@ button:focus-visible, textarea:focus-visible {
 .pupa.is-held .pupa-leg-back { display: none; }
 .pupa-carried-leg-back { transform-origin: 41px 87px; }
 .pupa-carried-leg-front { transform-origin: 57px 88px; }
-.pupa.is-held .pupa-carried-leg-front { animation: pupa-carried-leg-sway 2.1s ease-in-out infinite alternate; }
-.pupa.is-held .pupa-carried-leg-back { animation: pupa-carried-leg-sway-b 2.4s ease-in-out infinite alternate; }
-.pupa.is-held .pupa-torso { animation: pupa-writhe 1.4s ease-in-out infinite; }
+.pupa.is-held .pupa-carried-leg-front { animation: pupa-carried-leg-kick .6s ease-in-out infinite; }
+.pupa.is-held .pupa-carried-leg-back { animation: pupa-carried-leg-kick-b .6s ease-in-out infinite; }
+.pupa.is-held .pupa-torso { animation: pupa-carried-writhe .78s cubic-bezier(.45,.05,.55,.95) infinite; }
 
 /* Her ordinary arms are put away while she is carried.  The arm that
  * goes out to the side takes the place of the one that would hang,
@@ -2370,13 +2370,15 @@ button:focus-visible, textarea:focus-visible {
 .pupa.is-held .pupa-carried-arm-out,
 .pupa.is-held .pupa-carried-paw-up { display: block; }
 
-/* The head goes over towards the paw that is covering her eye. */
-.pupa.is-held .pupa-head { transform: rotate(-14deg); }
+/* The head goes over towards the paw that is covering her eye, and
+ * then it turns away and looks back over her shoulder, because she is
+ * trying to work out who is carrying her. */
+.pupa.is-held .pupa-head { animation: pupa-carried-head 1.1s ease-in-out infinite; }
 
-/* The arm out to the side does not hold still, and the paw over her
- * face moves a little. */
-.pupa.is-held .pupa-carried-arm-out { animation: pupa-carried-reach 2.3s ease-in-out infinite alternate; }
-.pupa.is-held .pupa-carried-paw-up { animation: pupa-carried-paw 1.9s ease-in-out infinite alternate; }
+/* The arm out to the side paws at the air, reaching for the ground,
+ * and the paw over her face slides off her eye and scrabbles. */
+.pupa.is-held .pupa-carried-arm-out { animation: pupa-carried-reach .7s ease-in-out infinite; }
+.pupa.is-held .pupa-carried-paw-up { animation: pupa-carried-paw .64s ease-in-out infinite; }
 
 /* The joints of the new parts are written down in her own
  * coordinates, like the joints of the rest of her. */
@@ -2416,34 +2418,38 @@ button:focus-visible, textarea:focus-visible {
   to { transform: rotate(4deg); }
 }
 
-/* The arm that goes out to the side reaches a little further and comes
- * back. */
+/* The arm that goes out to the side paws at the air: back, forward
+ * and down towards the floor, and back again.  It is not reaching for
+ * something -- it is trying to get its feet on the ground. */
 @keyframes pupa-carried-reach {
-  0%   { transform: rotate(-7deg); }
-  50%  { transform: rotate(0deg); }
-  100% { transform: rotate(5deg); }
+  0%   { transform: rotate(-19deg) translateY(0); }
+  46%  { transform: rotate(5deg) translateY(2px); }
+  100% { transform: rotate(-9deg) translateY(0); }
 }
 
-/* The paw over her face is not still: it moves a little, the way a paw
- * does when it is resting on a face it is fond of. */
+/* The paw over her face slides off her eye and scrabbles at the air.
+ * A paw that is resting on a face it is fond of does not do this. */
 @keyframes pupa-carried-paw {
-  0%   { transform: rotate(-7deg) translateY(0); }
-  50%  { transform: rotate(-1deg) translateY(-1.6px); }
-  100% { transform: rotate(4deg) translateY(0); }
+  0%   { transform: rotate(-17deg) translateY(-1px); }
+  44%  { transform: rotate(7deg) translateY(2.2px); }
+  100% { transform: rotate(-17deg) translateY(-1px); }
 }
 @keyframes pupa-dangle-leg {
   from { transform: rotate(-6deg); }
   to { transform: rotate(5deg); }
 }
 
-/* The dangling legs sway, and they sway against each other. */
-@keyframes pupa-carried-leg-sway {
-  0%   { transform: rotate(-6deg); }
-  100% { transform: rotate(5deg); }
+/* The dangling legs kick, and the two of them are out of phase with
+ * each other, the way a cat's back legs are. */
+@keyframes pupa-carried-leg-kick {
+  0%   { transform: rotate(-16deg); }
+  50%  { transform: rotate(10deg); }
+  100% { transform: rotate(-16deg); }
 }
-@keyframes pupa-carried-leg-sway-b {
-  0%   { transform: rotate(5deg); }
-  100% { transform: rotate(-6deg); }
+@keyframes pupa-carried-leg-kick-b {
+  0%   { transform: rotate(13deg); }
+  50%  { transform: rotate(-10deg); }
+  100% { transform: rotate(13deg); }
 }
 @keyframes pupa-dangle-leg-b {
   from { transform: rotate(5deg); }
@@ -2453,6 +2459,38 @@ button:focus-visible, textarea:focus-visible {
   0%, 100% { transform: translateX(0); }
   30% { transform: translateX(-1.6px) rotate(-1.5deg); }
   65% { transform: translateX(1.4px) rotate(1.2deg); }
+}
+
+/* The body of a cat that wants to get out.  It is not a slide from
+ * side to side: it is a wriggle, with a bob in it, and it does not
+ * stop. */
+@keyframes pupa-carried-writhe {
+  0%   { transform: translate(0, 0) rotate(0deg); }
+  18%  { transform: translate(-3.4px, 1.5px) rotate(-3.6deg); }
+  40%  { transform: translate(3px, -0.8px) rotate(3.1deg); }
+  62%  { transform: translate(-1.4px, 1.1px) rotate(-1.6deg); }
+  83%  { transform: translate(2px, -0.5px) rotate(2deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+/* The head turns away from the paw and looks back over her shoulder. */
+@keyframes pupa-carried-head {
+  0%   { transform: rotate(-14deg) translateX(0); }
+  32%  { transform: rotate(5deg) translateX(1.8px); }
+  66%  { transform: rotate(-11deg) translateX(-1.2px); }
+  100% { transform: rotate(-14deg) translateX(0); }
+}
+
+/* The ears go flat back and flick. */
+@keyframes pupa-carried-ears {
+  from { transform: rotate(-12deg); }
+  to { transform: rotate(3deg); }
+}
+
+/* The tail lashes. */
+@keyframes pupa-carried-tail {
+  from { transform: rotate(3deg); }
+  to { transform: rotate(35deg); }
 }
 
 /* Put down: she shakes herself off, the way a cat does when it is set
