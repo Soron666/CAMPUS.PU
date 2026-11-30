@@ -13,7 +13,8 @@ So this module holds the HTTP side of that promise:
   the cookie is opaque and stored as a hash, so a copy of the database is
   not a copy of the sessions.
 * ``/me/connectors/{name}`` manages the connections: SIMS, Google,
-  Zoom, WhatsApp.  A connector that is not configured reports "not
+  Zoom, WhatsApp, and the two collectors -- the university's website and
+  its Facebook page.  A connector that is not configured reports "not
   connected" -- it never pretends.
 * ``/personal/summary`` and the ``/personal/*`` action endpoints give
   the student their own record, their coursework, their calendar, and
@@ -33,6 +34,7 @@ Two rules are enforced here rather than left to the callers:
 from __future__ import annotations
 
 import json
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -48,14 +50,26 @@ from ..accounts import (
     read_session_cookie,
 )
 from ..config import Settings
+from ..integrations import facebook as facebook_api
 from ..integrations import google as google_api
+from ..integrations import google_session as google_session_api
 from ..integrations import sims as sims_api
+from ..integrations import web as web_api
 from ..integrations import whatsapp as whatsapp_api
 from ..integrations import zoom as zoom_api
 from ..personal import PersonalResolver, share_to_whatsapp
+from ..refresh import Refresher, parse_webhook_messages
 
 #: The connectors a student can authorise.
-CONNECTORS = ("sims", "google", "zoom", "whatsapp")
+#:
+#: The first four are the student's own services.  The last two are the
+#: university's public material, collected the way the capstone paper
+#: collects it (arXiv:2511.04172, section III-A): the pages of the
+#: website and the posts of the Facebook page.  They are kept with the
+#: rest of the student's profile -- the hashes, the timestamps and the
+#: earlier versions -- while the documents themselves go into the
+#: corpus, where they can be cited.
+CONNECTORS = ("sims", "google", "zoom", "whatsapp", "website", "facebook")
 
 #: How long an OAuth state token is good for.
 OAUTH_STATE_TTL = 900
@@ -128,17 +142,75 @@ class Accounts:
         self.settings = settings
         self.app_state = app_state
         self._store: AccountStore | None = None
+        self._refresher: Refresher | None = None
+        #: The link to the student's own phone, by QR code.  It is made
+        #: when it is first asked for, so a service that never needs it
+        #: never touches Node.
+        self._whatsapp_link: Any = None
+        #: Guards the opening of the store, so that a request and the
+        #: background refresher cannot open it twice between them.
+        self._store_lock = threading.Lock()
+        #: Set when the service has been closed.  A closed service does
+        #: not open the database again: a background thread that reached
+        #: the store after the shutdown would otherwise leave the file
+        #: open on the machine for good.
+        self._closed = False
 
     # -- the store -----------------------------------------------------
 
     @property
     def store(self) -> AccountStore:
-        if self._store is None:
-            self._store = AccountStore(
-                Path(self.settings.accounts_db),
-                master_key=Path(self.settings.accounts_key),
+        # The lock matters.  The store is opened the first time an
+        # account is touched, and the background refresher can reach it
+        # at the same moment as a request does.  Without the lock, both
+        # of them see an empty slot and both open the database, and the
+        # second connection is never closed -- which on Windows leaves
+        # the file locked for good.
+        with self._store_lock:
+            if self._closed:
+                raise RuntimeError(
+                    "the account service has been closed; it cannot be reopened"
+                )
+            if self._store is None:
+                self._store = AccountStore(
+                    Path(self.settings.accounts_db),
+                    master_key=Path(self.settings.accounts_key),
+                )
+            return self._store
+
+    @property
+    def refresher(self) -> Refresher:
+        """The thing that keeps this student's own record current.
+
+        It is one object for the whole service, so the background thread
+        and a request that asks for a refresh are looking at the same
+        record and cannot disagree about what it says.
+        """
+
+        if self._refresher is None:
+            self._refresher = Refresher(
+                store_factory=lambda: self.store,
+                resolver_factory=self.resolver,
+                settings=self.settings,
+                whatsapp_link=self.whatsapp_link,
             )
-        return self._store
+        return self._refresher
+
+    @property
+    def whatsapp_link(self) -> Any:
+        """The link to the student's own phone, by QR code.
+
+        It is one object for the whole service, so the bridge is
+        started once and the messages it receives are read once.  It is
+        created on first use, and it is optional: a service with no
+        bridge installed still works, and the interface says so.
+        """
+
+        if self._whatsapp_link is None:
+            from ..integrations import whatsapp_link as link_api
+
+            self._whatsapp_link = link_api.WhatsAppLink(self.settings)
+        return self._whatsapp_link
 
     # -- who is asking --------------------------------------------------
 
@@ -160,8 +232,34 @@ class Accounts:
         """The personal-context resolver for one student."""
 
         return PersonalResolver(
-            account_store=self.store, user=user, settings=self.settings
+            account_store=self.store,
+            user=user,
+            settings=self.settings,
+            # The link to the student's own phone, so that the messages
+            # can be read live and not only when the refresher collects
+            # them.  It is the one object for the whole service, so the
+            # bridge is not started twice.
+            whatsapp_link=self.whatsapp_link,
         )
+
+    def close(self) -> None:
+        """Close the account database, if it was ever opened.
+
+        The database is opened the first time an account is touched, and
+        on Windows an open SQLite file cannot be copied or deleted.  A
+        service that has stopped should leave nothing behind it, so the
+        database is closed with the service.
+        """
+
+        store = self._store
+        if store is None:
+            return
+        self._closed = True
+        self._store = None
+        try:
+            store.close()
+        except Exception:  # noqa: BLE001 - a database that is already closed is not a failure
+            pass
 
     def conversation_key(self, user: User | None, session_id: str) -> str:
         """Which conversation a request belongs to.
@@ -172,16 +270,30 @@ class Accounts:
         they name it.
         """
 
+        # The account is in the key, so two students still cannot reach
+        # each other's thread -- but each *chat* of one student is its own
+        # conversation.  (It used to be the account alone, which made
+        # every chat in the sidebar open the same thread, and made
+        # "delete this chat" impossible to mean anything.)
+        sid = (session_id or "").strip() or "default"
         if user is not None:
-            return f"user-{user.id}"
-        return (session_id or "").strip() or "default"
+            return f"user-{user.id}:{sid}"
+        return sid
 
 
-def build_router(settings: Settings, app_state: dict[str, Any]) -> APIRouter:
-    """Build the account router for one application."""
+def build_router(
+    settings: Settings, app_state: dict[str, Any], accounts: Accounts
+) -> APIRouter:
+    """Build the account router for one application.
+
+    The account service is *given* rather than built here, so that the
+    router and the chat endpoint share one object -- and one open
+    connection to the account database.  Two services would mean two
+    connections, and the database file would be held open twice over
+    for no reason at all.
+    """
 
     router = APIRouter()
-    accounts = Accounts(settings, app_state)
 
     # -- the store -----------------------------------------------------
 
@@ -225,7 +337,17 @@ def build_router(settings: Settings, app_state: dict[str, Any]) -> APIRouter:
                 password=payload.password,
             )
         except ValueError as error:
-            raise HTTPException(status_code=400, detail=str(error)) from error
+            # The address is already here.  That is the one case where
+            # the copy matters: the account exists, so the student is
+            # on the right copy and only the password was wrong.
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    str(error)
+                    + " This copy of CAMPUS.PU is: "
+                    + str(settings.root)
+                ),
+            ) from error
 
         notes: list[str] = []
         if payload.sims_username.strip() and payload.sims_password:
@@ -272,6 +394,24 @@ def build_router(settings: Settings, app_state: dict[str, Any]) -> APIRouter:
         try:
             user = _store().authenticate(payload.email, payload.password)
         except ValueError as error:
+            # The address may be known to **another copy** of the
+            # assistant and not to this one.  Each copy keeps its own
+            # accounts, so a student with two copies signs in to the
+            # wrong one and is told the password is wrong -- for an
+            # address that is right on the copy where the account lives.
+            #
+            # So this copy says which one it is.
+            if _store().get_user_by_email(payload.email) is None:
+                raise HTTPException(
+                    status_code=401,
+                    detail=(
+                        "There is no account for that address on this copy of "
+                        "CAMPUS.PU. Each copy keeps its own accounts, so you are "
+                        "either on a different copy than the one you signed up "
+                        "on, or the account has to be created here. This copy "
+                        "is: " + str(settings.root)
+                    ),
+                ) from error
             raise HTTPException(status_code=401, detail=str(error)) from error
         _set_session(response, user)
         return {"user": user.public()}
@@ -307,6 +447,39 @@ def build_router(settings: Settings, app_state: dict[str, Any]) -> APIRouter:
 
     # -- connectors ----------------------------------------------------
 
+    def _whatsapp_status() -> dict[str, Any]:
+        """What the student needs to point Meta at this service.
+
+        It is here before WhatsApp is connected as well as after: the
+        webhook address is what Meta has to be given, and the student
+        needs it *before* they can connect anything.
+        """
+
+        base = str(app_state.get("base_url", "")).rstrip("/")
+        return {
+            "webhook_url": (base + "/whatsapp/webhook") if base else "",
+            "webhook_ready": bool(
+                str(app_state.get("whatsapp_verify_token", "")).strip()
+            ),
+        }
+
+    def _google_signin_status(user: User) -> dict[str, Any]:
+        """What the browser sign-in is doing, or what it said.
+
+        It is read the same way whether Google is connected or not,
+        because the sign-in that is *about to happen* is the one the
+        student is watching for: a record that is only attached to a
+        connected connector is a record the panel never shows.
+        """
+
+        signin = _store().get_record(user, "google_signin") or {}
+        return {
+            "status": str(signin.get("status", "") or ""),
+            "step": str(signin.get("step", "") or ""),
+            "detail": str(signin.get("detail", "") or ""),
+            "reason": str(signin.get("reason", "") or ""),
+        }
+
     def _connector_status(user: User) -> dict[str, Any]:
         """What is connected, and what it is called.  No secrets."""
 
@@ -316,6 +489,17 @@ def build_router(settings: Settings, app_state: dict[str, Any]) -> APIRouter:
             data = store.connector_for(user, name)
             if not data:
                 status[name] = {"connected": False}
+                if name == "whatsapp":
+                    status[name].update(_whatsapp_status())
+                if name == "google":
+                    # A sign-in that is going on, or that failed, has to
+                    # be visible **while the connector is not
+                    # connected** -- that is exactly when the student
+                    # needs to be told what the window is doing.  It
+                    # was not: the record was only attached to a
+                    # connected connector, so the panel showed nothing
+                    # at the one moment it had something to say.
+                    status[name]["signin"] = _google_signin_status(user)
                 continue
             extra = data.get("extra") or {}
             entry: dict[str, Any] = {
@@ -334,9 +518,52 @@ def build_router(settings: Settings, app_state: dict[str, Any]) -> APIRouter:
             if name == "whatsapp":
                 entry["hint"] = "connected"
                 entry["groups"] = extra.get("groups", [])
+                entry.update(_whatsapp_status())
             if name == "google":
                 entry["hint"] = "connected"
                 entry["scopes"] = list(google_api.SCOPES)
+                # Whether the Cloud credentials are already in place, so
+                # that the panel can ask for the student's Google
+                # address alone and not for the client id again.  They
+                # are optional: the panel connects with an address and
+                # a password, and the client id is only for the OAuth
+                # route.
+                entry["has_client"] = bool(
+                    extra.get("client_id") and extra.get("client_secret")
+                )
+                # A session is a signed-in Google account that needs no
+                # client id, no secret and no token.  A token is the
+                # other way in, and a student may have used either.
+                # Which of Google's four states this connection is in.
+                # The panel asks the same question the answer asks, and
+                # gives the same answer: a panel that says "connected"
+                # while the answer says "not connected" leaves the
+                # student with two truths and no way of telling which
+                # one is real.
+                state = _google_state(data)
+                entry["state"] = state
+                entry["signed_in"] = state in ("oauth", "session")
+                entry["method"] = "oauth" if state == "oauth" else (
+                    "password" if data.get("secret") else ""
+                )
+                entry["email"] = data.get("account", "") or extra.get("email", "")
+                entry["account"] = entry["email"]
+                # Whether the Google password is kept beside the session.
+                # When it is, the assistant can sign in again by itself
+                # the next time Google asks, and the panel says so.
+                entry["password_kept"] = bool(_google_password_of(data))
+                # A sign-in that is going on in a browser window.  The
+                # panel shows it, because a student who has been told
+                # "a window has opened" needs to be able to see what
+                # that window is doing.
+                entry["signin"] = _google_signin_status(user)
+            if name == "website":
+                urls = list(extra.get("urls") or [])
+                entry["hint"] = f"{len(urls)} page{'s' if len(urls) != 1 else ''} watched"
+                entry["urls"] = urls
+            if name == "facebook":
+                entry["hint"] = extra.get("page") or data.get("account") or "connected"
+                entry["page"] = extra.get("page") or data.get("account", "")
             status[name] = entry
         return status
 
@@ -397,13 +624,125 @@ def build_router(settings: Settings, app_state: dict[str, Any]) -> APIRouter:
                 )
             store.connect(user, "whatsapp", secret="", account=account, extra=extra)
         elif name == "google":
-            if not extra.get("client_id") or not extra.get("client_secret"):
+            # Two ways in, and the first one needs nothing the student
+            # does not already have.
+            #
+            # A Google address and a password: the session that comes
+            # back is kept, and so is the password, encrypted, beside
+            # it.  The password is kept because Google asks for it
+            # again -- the session it hands out is a session, and Google
+            # checks it -- and a student who has to type it again every
+            # few weeks has not really connected anything.  No client
+            # id, no client secret, no OAuth token, no Google Cloud
+            # project.
+            #
+            # A client id and a secret: the OAuth route, for anyone who
+            # has already made a Google Cloud project.  It still works,
+            # and it is still optional.
+            stored = store.connector_for(user, "google") or {}
+            previous = stored.get("extra") or {}
+            merged = dict(previous)
+            for key, value in (extra or {}).items():
+                if value:
+                    merged[key] = value
+            address = (account or "").strip() or stored.get("account", "")
+            if secret:
+                if not address:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="A Google address and a password are both needed.",
+                    )
+                # The browser comes first, and the reason is a measured
+                # one: asked as a script, Google's sign-in answers with a
+                # captcha, and a captcha cannot be solved by a program.
+                # The direct route is kept for the machine that has no
+                # browser at all, and it is not the road taken first.
+                #
+                # The window is the student's own Chrome, started here
+                # and attached to, so that Google is not answering a
+                # browser that says it is automated.
+                if _browser_sign_in_ready() and _start_browser_sign_in(
+                    user, address, secret, store
+                ):
+                    return {
+                        "connected": False,
+                        "browser": True,
+                        "detail": (
+                            "A browser window has opened on your screen and "
+                            "Google's own sign-in form is in it. The sign-in "
+                            "is typed for you -- answer Google yourself if it "
+                            "asks for a captcha or a verification code. This "
+                            "panel will say when it is done."
+                        ),
+                    }
+                try:
+                    session = google_session_api.sign_in(address, secret)
+                except google_session_api.GoogleAuthError as error:
+                    # Google's own reason, in its own words.  A captcha
+                    # is not a wrong password and must not be reported as
+                    # one, because the student would go and change a
+                    # password that was fine.
+                    raise HTTPException(status_code=400, detail=str(error)) from error
+                store.connect(
+                    user,
+                    "google",
+                    secret=_google_secret(session, secret),
+                    account=address,
+                    extra={**merged, "email": address, "method": "password"},
+                )
+            elif merged.get("client_id") and merged.get("client_secret"):
+                store.connect(
+                    user,
+                    "google",
+                    secret="",
+                    account=address,
+                    extra={**merged, "method": "oauth"},
+                )
+            else:
                 raise HTTPException(
                     status_code=400,
-                    detail="The client id and client secret of your own Google "
-                    "Cloud project are needed.",
+                    detail=(
+                        "Google Classroom connects with your Google address "
+                        "and your Google password. Nothing else is needed."
+                    ),
                 )
-            store.connect(user, "google", secret="", account=account, extra=extra)
+        elif name == "website":
+            # The pages to watch.  There is no secret here: the website
+            # is public, and what is kept is the list of pages, not a
+            # password.
+            urls = [url.strip() for url in (extra.get("urls") or []) if url.strip()]
+            if not urls:
+                urls = list(web_api.DEFAULT_URLS)
+            extra = dict(extra)
+            extra["urls"] = urls
+            store.connect(user, "website", secret="", account=account, extra=extra)
+        elif name == "facebook":
+            page = (extra.get("page") or account or "").strip()
+            token = (extra.get("access_token") or secret or "").strip()
+            if not page:
+                raise HTTPException(
+                    status_code=400,
+                    detail="The Facebook page to collect is needed -- its name or its id.",
+                )
+            if not token:
+                raise HTTPException(
+                    status_code=400,
+                    detail="A Facebook page access token is needed to read a page's "
+                    "posts. Take one from the Meta developer console with the "
+                    "pages_read_engagement permission.",
+                )
+            extra = dict(extra)
+            extra["page"] = facebook_api.page_reference(page)
+            extra["access_token"] = token
+            store.connect(user, "facebook", secret=token, account=extra["page"], extra=extra)
+            if payload.verify:
+                try:
+                    facebook_api.fetch_posts(extra["page"], token, limit=1)
+                except facebook_api.FacebookError as error:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Facebook did not accept that page and token: {error}",
+                    ) from error
 
         return {"connected": True, "connector": name, "connectors": _connector_status(user)}
 
@@ -419,14 +758,72 @@ def build_router(settings: Settings, app_state: dict[str, Any]) -> APIRouter:
         store.set_record(user, name, {})
         return {"connected": False, "connector": name, "connectors": _connector_status(user)}
 
+    @router.post("/me/connectors/google/reconnect")
+    def reconnect_google(request: Request) -> dict[str, Any]:
+        """Sign in to Google again, in a browser, with the password kept.
+
+        Google asks for the password again every so often -- the
+        session it hands out is a session, and Google checks it -- and
+        a student who has to type the password into the panel every few
+        weeks has not really connected anything.
+
+        So the password is kept encrypted beside the session, and the
+        sign-in is done by the machine: a window opens on the student's
+        own screen, Google's form is filled in, and the student only
+        has to answer Google itself if it asks for a captcha.
+        """
+
+        from ..integrations import google_browser as google_browser_api
+
+        user = _require_user(request)
+        store = _store()
+        credentials = store.connector_for(user, "google") or {}
+        password = _google_password_of(credentials)
+        address = str(credentials.get("account", "") or "")
+        if not address:
+            address = str((credentials.get("extra") or {}).get("email") or "")
+        if not address:
+            raise HTTPException(
+                status_code=400,
+                detail="Google is not connected for this account.",
+            )
+        if not password:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "This connection was made before the Google password was "
+                    "kept, so the sign-in cannot be done for you. Disconnect "
+                    "Google and connect it again, and the password will be "
+                    "kept encrypted from then on."
+                ),
+            )
+        if not _browser_sign_in_ready():
+            raise HTTPException(status_code=400, detail=google_browser_api.missing_reason())
+        _start_browser_sign_in(user, address, password, store)
+        return {
+            "connected": False,
+            "browser": True,
+            "detail": (
+                "A browser window has opened on your screen and Google's own "
+                "sign-in form is in it. The sign-in is typed for you -- answer "
+                "Google yourself if it asks for a captcha or a verification "
+                "code. This panel will say when it is done."
+            ),
+        }
+
     # -- Google OAuth ---------------------------------------------------
 
     @router.get("/me/google/authorise")
-    def google_authorise(request: Request) -> dict[str, Any]:
+    def google_authorise(request: Request, account: str = "") -> dict[str, Any]:
         """The Google consent URL for this student.
 
         The student opens it, signs in with their own Google account, and
         Google sends the code back to ``/oauth/google/callback``.
+
+        The address the student gave when they connected the connector
+        goes into Google's sign-in box as ``login_hint``, so the only
+        thing they have to type on Google's page is their password.  A
+        password typed on Google's own page never reaches this machine.
         """
 
         user = _require_user(request)
@@ -440,13 +837,19 @@ def build_router(settings: Settings, app_state: dict[str, Any]) -> APIRouter:
             )
         state = _new_state(user)
         redirect = str(request.base_url).rstrip("/") + "/oauth/google/callback"
+        login_hint = account.strip() or data.get("account", "") or ""
         return {
             "url": google_api.authorisation_url(
                 client_id=client_id,
                 redirect_uri=redirect,
                 state=state,
+                # The student's own Google address goes into Google's
+                # sign-in box, so all they have to type there is their
+                # password -- on Google's page, not on this one.
+                login_hint=login_hint,
             ),
             "scopes": list(google_api.SCOPES),
+            "login_hint": login_hint,
         }
 
     def _new_state(user: User) -> str:
@@ -543,10 +946,19 @@ def build_router(settings: Settings, app_state: dict[str, Any]) -> APIRouter:
                 "about your own record and it will be."
             )
 
+        # Google: by the OAuth token if there is one, and by the
+        # password session if there is not.  The student may have
+        # connected either way, and the panel shows the same thing
+        # whichever way it was done.
         token = resolver._google_access_token()
-        if token:
+        session = None if token else resolver._google_session()
+        if token or session:
             try:
-                for course in google_api.courses(token):
+                if token:
+                    course_list = google_api.courses(token)
+                else:
+                    course_list = google_session_api.classroom_courses(session)
+                for course in course_list:
                     entry = {
                         "name": course["name"],
                         "section": course["section"],
@@ -554,7 +966,13 @@ def build_router(settings: Settings, app_state: dict[str, Any]) -> APIRouter:
                         "assignments": [],
                     }
                     try:
-                        for work in google_api.coursework(token, course["id"]):
+                        if token:
+                            works = google_api.coursework(token, course["id"])
+                        else:
+                            works = google_session_api.classroom_coursework(
+                                session, course["id"]
+                            )
+                        for work in works:
                             entry["assignments"].append(
                                 {
                                     "title": work["title"],
@@ -570,7 +988,10 @@ def build_router(settings: Settings, app_state: dict[str, Any]) -> APIRouter:
                 summary["notes"].append(f"Google Classroom could not be read: {error}")
 
             try:
-                summary["calendar"] = google_api.upcoming_events(token)
+                if token:
+                    summary["calendar"] = google_api.upcoming_events(token)
+                else:
+                    summary["calendar"] = google_session_api.calendar_events(session)
             except google_api.GoogleError as error:
                 summary["notes"].append(f"Google Calendar could not be read: {error}")
 
@@ -581,7 +1002,58 @@ def build_router(settings: Settings, app_state: dict[str, Any]) -> APIRouter:
             except zoom_api.ZoomError as error:
                 summary["notes"].append(f"Zoom could not be read: {error}")
 
+        # The collected pages and posts.  The documents themselves live in
+        # the corpus, where they can be cited; what is here is the
+        # student's own record of the collection -- what was collected,
+        # when, and whether it had changed.
+        website = _store().get_record(user, "website") or {}
+        if website.get("pages"):
+            summary["website"] = [
+                {
+                    "url": page.get("url", ""),
+                    "title": page.get("title", ""),
+                    "sha256": page.get("sha256", ""),
+                    "fetched_at": page.get("fetched_at", ""),
+                    "error": page.get("error", ""),
+                }
+                for page in website.get("pages", {}).values()
+            ]
+            summary["website_fetched_at"] = website.get("fetched_at", "")
+
+        facebook = _store().get_record(user, "facebook") or {}
+        if facebook.get("posts"):
+            summary["facebook"] = [
+                {
+                    "id": post.get("id", ""),
+                    "message": (post.get("message") or "")[:280],
+                    "created_time": post.get("created_time", ""),
+                    "permalink_url": post.get("permalink_url", ""),
+                }
+                for post in facebook.get("posts", {}).values()
+            ]
+            summary["facebook_page"] = facebook.get("page", "")
+            summary["facebook_fetched_at"] = facebook.get("fetched_at", "")
+
         return summary
+
+    @router.post("/personal/refresh")
+    def personal_refresh(request: Request) -> dict[str, Any]:
+        """Re-read the student's own record now.
+
+        The refresher keeps it current on its own, every few minutes.
+        This is the door for the student who does not want to wait: it
+        re-reads SIMS, Classroom, Calendar and Zoom for this account
+        and reports what came back and what did not.  A source that
+        fails is named, rather than being quietly left out.
+        """
+
+        user = _require_user(request)
+        report = accounts.refresher.refresh_user(user)
+        return {
+            "refreshed": report.get("refreshed", []),
+            "errors": report.get("errors", {}),
+            "at": report.get("at", 0.0),
+        }
 
     @router.post("/personal/share")
     def personal_share(payload: ShareRequest, request: Request) -> dict[str, Any]:
@@ -708,9 +1180,21 @@ def build_router(settings: Settings, app_state: dict[str, Any]) -> APIRouter:
             payload = json.loads(await_body(request))
         except ValueError:
             payload = {}
-        messages = whatsapp_api.CloudApi.parse_incoming(payload)
-        app_state.setdefault("whatsapp_messages", []).extend(messages)
-        return {"received": len(messages)}
+        # Each delivery says which business number it arrived on, and
+        # that number is what the student configured when they connected
+        # WhatsApp.  Matching the two is what makes a message personal:
+        # a message that could not be matched belongs to nobody, and it
+        # is not shown to anybody rather than shown to the wrong person.
+        stored = 0
+        unmatched = 0
+        for number_id, message in parse_webhook_messages(payload):
+            owner = accounts.store.user_for_whatsapp_number(number_id)
+            if owner is None:
+                unmatched += 1
+                continue
+            if accounts.refresher.store_whatsapp_message(owner, message):
+                stored += 1
+        return {"received": stored + unmatched, "stored": stored, "unmatched": unmatched}
 
     return router
 
@@ -753,3 +1237,203 @@ def _check_sims(username: str, password: str) -> dict[str, Any]:
     except sims_api.SimsError as error:
         return {"ok": False, "checked": False, "detail": str(error)}
     return {"ok": True, "checked": True, "detail": "signed in"}
+
+
+def _google_state(data: dict[str, Any]) -> str:
+    """Which of Google's four states this connection is in.
+
+    * ``oauth``   -- there is an access token;
+    * ``session`` -- there is a password session with cookies in it;
+    * ``linked``  -- the connector is there, but the session it keeps is
+      empty, so the session has to be made again;
+    * ``none``    -- Google was never connected.
+
+    The panel and the answer both ask this question, and they must give
+    the same answer.
+    """
+
+    extra = (data or {}).get("extra") or {}
+    tokens = extra.get("tokens") or {}
+    if tokens.get("access_token"):
+        return "oauth"
+    if _google_cookies(data):
+        return "session"
+    if data:
+        return "linked"
+    return "none"
+
+
+def _google_cookies(data: dict[str, Any]) -> list[Any]:
+    """The cookies in the connector's blob, when it keeps a session."""
+
+    blob = (data or {}).get("secret") or ""
+    if not blob:
+        return []
+    try:
+        payload = json.loads(blob)
+    except (ValueError, TypeError):
+        return []
+    if not isinstance(payload, dict):
+        return []
+    cookies = payload.get("cookies")
+    return cookies if isinstance(cookies, list) else []
+
+
+def _google_password_of(data: dict[str, Any]) -> str:
+    """The Google password in the connector's blob, when it keeps one.
+
+    The blob is encrypted by the account store, and the password sits
+    in it beside the session: the session Google hands out is a
+    session, and Google asks for the password again.  The password is
+    never returned to the browser -- only whether there is one.
+    """
+
+    blob = (data or {}).get("secret") or ""
+    if not blob:
+        return ""
+    try:
+        payload = json.loads(blob)
+    except (ValueError, TypeError):
+        return ""
+    if not isinstance(payload, dict):
+        return ""
+    return str(payload.get("password") or "")
+
+
+def _google_secret(session: Any, password: str) -> str:
+    """The blob that keeps a Google session.
+
+    It holds the cookies Google gave back, and the password beside
+    them.  The password is there so that the assistant can repair the
+    session itself: Google asks for the password again when the
+    session has gone old, and the reading answers that question from
+    what the store holds instead of sending the student to the panel.
+
+    The blob is encrypted by the account store -- the same place the
+    SIMS password already lives -- and it never leaves this machine.
+    """
+
+    data = dict(session.to_dict())
+    if password:
+        data["password"] = str(password)
+    return json.dumps(data)
+
+
+def _browser_sign_in_ready() -> bool:
+    """Can this machine open a real browser to sign in with?
+
+    It is the answer to a captcha: a captcha cannot be solved by a
+    program, but it can be solved by a person, and a person needs a
+    window to do it in.
+    """
+
+    from ..integrations import google_browser as google_browser_api
+
+    try:
+        return google_browser_api.available()
+    except Exception:  # noqa: BLE001 - no browser is a "no", not a crash
+        return False
+
+
+def _start_browser_sign_in(
+    user: User, address: str, secret: str, store: AccountStore
+) -> bool:
+    """Open a browser and sign in there, in the background.
+
+    The sign-in is a **window the student uses**, so it cannot be done
+    inside the request: the student has to see the captcha and answer
+    it.  So the request answers straight away -- "a window has opened"
+    -- and the thread finishes the job and writes the result down for
+    the panel to read.
+
+    The password is used once, to type into Google's own form, and it
+    is kept encrypted in the account store beside the session, so that
+    the assistant can sign in again by itself when Google asks.  What
+    is kept is never written in the clear.
+
+    The store is passed in rather than looked up: this helper sits
+    outside the router, and the router's own store accessor is inside
+    it.  A name that is not in scope is a ``NameError`` at the moment
+    the student presses the button, and the whole browser sign-in
+    failed with one.
+    """
+
+    from ..integrations import google_browser as google_browser_api
+
+    store.set_record(
+        user,
+        "google_signin",
+        {"status": "running", "step": "opening a browser", "started_at": time.time()},
+    )
+
+    def tell(step: str) -> None:
+        """Say what the window is doing, so the panel can show it."""
+
+        try:
+            current = store.get_record(user, "google_signin") or {}
+            current["step"] = step
+            store.set_record(user, "google_signin", current)
+        except Exception:  # noqa: BLE001 - the telling is not the point
+            pass
+
+    def run() -> None:
+        """The sign-in, in a thread, while the student answers Google."""
+
+        try:
+            session = google_browser_api.sign_in(address, secret, on_step=tell)
+        except google_session_api.GoogleAuthError as error:
+            try:
+                store.set_record(
+                    user,
+                    "google_signin",
+                    {
+                        "status": "failed",
+                        "reason": error.reason,
+                        "detail": str(error),
+                        "at": time.time(),
+                    },
+                )
+            except Exception:  # noqa: BLE001
+                pass
+            return
+        except Exception as error:  # noqa: BLE001 - reported, not hidden
+            try:
+                store.set_record(
+                    user,
+                    "google_signin",
+                    {"status": "failed", "detail": str(error), "at": time.time()},
+                )
+            except Exception:  # noqa: BLE001
+                pass
+            return
+        try:
+            store.connect(
+                user,
+                "google",
+                secret=_google_secret(session, secret),
+                account=address,
+                extra={"email": address, "method": "password"},
+            )
+            store.set_record(
+                user,
+                "google_signin",
+                {
+                    "status": "signed_in",
+                    "step": "signed in",
+                    "email": address,
+                    "at": time.time(),
+                },
+            )
+        except Exception as error:  # noqa: BLE001 - reported, not hidden
+            try:
+                store.set_record(
+                    user,
+                    "google_signin",
+                    {"status": "failed", "detail": str(error), "at": time.time()},
+                )
+            except Exception:  # noqa: BLE001
+                pass
+
+    thread = threading.Thread(target=run, name="google-browser-signin", daemon=True)
+    thread.start()
+    return True

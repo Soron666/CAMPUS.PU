@@ -8,16 +8,19 @@ that can see.
 
 So this module does three things, in this order:
 
-1. **ask a model that can see.**  If Ollama has a vision model
-   installed -- ``moondream`` is the small one -- the picture is sent
-   to it and what it reads becomes the document's text.
+1. **ask a model that can see.**  Google's Gemini reads printed and
+   Bangla text far better than anything else available, so the picture
+   is sent to it and what it reads becomes the document's text.  It is
+   the only model that reads pictures here: there is no local vision
+   model any more.
 2. **say what the picture is** if no model can see it.  The format, the
    size, the date the camera recorded, the place it was taken: that is
    not the text in the picture, and it is not offered as if it were.
 3. **never pretend.**  If the text could not be read, the door says so
-   and says what would fix it.  A document that was copied in and
-   cannot be read is worse than one that was refused, because the
-   student cannot tell the difference between an answer and a silence.
+   and says what would fix it -- a Gemini API key.  A document that was
+   copied in and cannot be read is worse than one that was refused,
+   because the student cannot tell the difference between an answer and
+   a silence.
 
 The standard library cannot read a picture.  Pillow can -- it is
 installed -- and it is used here for the metadata, and for nothing
@@ -33,20 +36,6 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
-
-#: The models that can see, best first for a CPU.  ``moondream`` is the
-#: small one -- about 1.7 GB and it runs on a laptop -- and the rest are
-#: here so that a machine that already has one of them uses it.
-VISION_MODELS = (
-    "moondream",
-    "moondream:latest",
-    "llama3.2-vision",
-    "llava",
-    "llava:latest",
-    "minicpm-v",
-    "bakllava",
-    "granite3.2-vision",
-)
 
 #: What to ask a vision model.  The wording matters: a model asked to
 #: "describe" an image writes a paragraph about it, and a model asked to
@@ -83,72 +72,111 @@ class ImageReading:
 # ----------------------------------------------------------------------
 
 
-def list_models(host: str = "http://127.0.0.1:11434", timeout: float = 5.0) -> list[str]:
-    """The models Ollama has."""
-
-    try:
-        with urllib.request.urlopen(f"{host}/api/tags", timeout=timeout) as response:
-            body = json.loads(response.read().decode("utf-8"))
-    except (urllib.error.URLError, OSError, ValueError, json.JSONDecodeError):
-        return []
-    return [str(entry.get("name", "")) for entry in body.get("models", [])]
-
-
-def find_vision_model(host: str = "http://127.0.0.1:11434") -> str:
-    """The installed model that can see, if there is one.
-
-    The list of vision models is a list of *names*, and the names in
-    Ollama are not standardised, so the list is matched in order of
-    preference and a model that turns out not to support pictures is
-    caught by the error the server returns.
-    """
-
-    installed = list_models(host)
-    lowered = [name.lower() for name in installed]
-    for wanted in VISION_MODELS:
-        for name, low in zip(installed, lowered):
-            if low == wanted or low.startswith(wanted.split(":")[0]):
-                return name
-    return ""
-
-
-def describe_with_model(
+def describe_with_gemini(
     path: Path,
-    model: str,
-    host: str = "http://127.0.0.1:11434",
-    timeout: float = 300.0,
+    api_key: str,
+    model: str = "",
+    timeout: float = 120.0,
 ) -> tuple[str, str]:
-    """What the model reads out of the picture.
+    """What Google's Gemini reads out of the picture.
 
-    Returns the text and a note.  A model that cannot see raises
-    nothing: the caller decides what to do about it.
+    Gemini is the only model that reads pictures here.  It reads
+    printed and Bangla text far better than the small local vision
+    models did, which matters for a scanned notice.  Returns the text
+    and a note.
+
+    The models are tried in turn, exactly as the text path does: a key
+    that may not use one model -- because it was retired, or because
+    this key's tier has no capacity for it -- still gets its picture
+    read by the next one.
     """
 
-    encoded = base64.b64encode(path.read_bytes()).decode("ascii")
-    payload = json.dumps(
-        {
-            "model": model,
-            "messages": [
-                {"role": "user", "content": TRANSCRIBE_PROMPT, "images": [encoded]}
-            ],
-            "stream": False,
-            "options": {"temperature": 0.0, "num_predict": 400},
-            "keep_alive": "10m",
-        }
-    ).encode("utf-8")
-    request = urllib.request.Request(
-        f"{host}/api/chat", data=payload, headers={"Content-Type": "application/json"}
+    from .llm.http_providers import (
+        GEMINI_MODEL_FALLBACKS,
+        _error_detail,
+        _model_refused,
+        _model_thinks,
+        resolve_gemini_model,
     )
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            body = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")[:200]
-        return "", f"the model could not read the picture ({detail})"
-    except (urllib.error.URLError, OSError, ValueError, json.JSONDecodeError) as error:
-        return "", f"the model server could not be reached ({error})"
-    text = str(body.get("message", {}).get("content", "")).strip()
-    return text, ""
+
+    mime = {
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".webp": "image/webp",
+        ".gif": "image/gif",
+        ".bmp": "image/bmp",
+    }.get(Path(path).suffix.lower(), "image/png")
+    encoded = base64.b64encode(Path(path).read_bytes()).decode("ascii")
+
+    candidates: list[str] = []
+    for name in [resolve_gemini_model(model), *GEMINI_MODEL_FALLBACKS]:
+        if name not in candidates:
+            candidates.append(name)
+
+    def payload_for(name: str, thinking: bool) -> dict[str, Any]:
+        generation: dict[str, Any] = {
+            "temperature": 0.0,
+            "maxOutputTokens": 4096,
+        }
+        # The thinking field is only sent to the models that understand
+        # it; the flash-lite models answer a request carrying it with
+        # "invalid argument".
+        if thinking:
+            generation["thinkingConfig"] = {"thinkingBudget": 0}
+        return {
+            "contents": [
+                {
+                    "role": "user",
+                    "parts": [
+                        {"text": TRANSCRIBE_PROMPT},
+                        {"inline_data": {"mime_type": mime, "data": encoded}},
+                    ],
+                }
+            ],
+            "generationConfig": generation,
+        }
+
+    def send(name: str, payload: dict[str, Any]) -> tuple[str, int, str]:
+        """The text read out of the picture, or the code and the reason."""
+
+        request = urllib.request.Request(
+            "https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{name}:generateContent",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                data = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as error:
+            return "", error.code, _error_detail(error)
+        except (urllib.error.URLError, OSError, ValueError) as error:
+            return "", 0, f"Gemini could not be reached ({error})"
+        parts: list[str] = []
+        for candidate in data.get("candidates", []) or []:
+            for part in candidate.get("content", {}).get("parts", []) or []:
+                text = part.get("text")
+                if isinstance(text, str) and text.strip():
+                    parts.append(text.strip())
+        return "\n".join(parts), 0, ""
+
+    last = ""
+    for name in candidates:
+        text, code, detail = send(name, payload_for(name, _model_thinks(name)))
+        if code == 400:
+            # The model refused the thinking field.  Ask again without it.
+            text, code, detail = send(name, payload_for(name, False))
+        if code == 0:
+            return text, ""
+        last = (
+            f"Gemini could not read the picture (HTTP {code}: {detail})"
+            if code
+            else detail
+        )
+        if not _model_refused(last):
+            return "", last
+    return "", last
 
 
 # ----------------------------------------------------------------------
@@ -216,28 +244,36 @@ def describe_file(path: Path) -> str:
 # ----------------------------------------------------------------------
 
 
-def read_image(
-    path: Path,
-    host: str = "http://127.0.0.1:11434",
-    model: str = "",
-) -> ImageReading:
-    """Read what can be read out of a picture."""
+def read_image(path: Path, model: str = "") -> ImageReading:
+    """Read what can be read out of a picture.
+
+    Gemini is the only model that reads pictures, so the reading needs
+    a Gemini API key.  Without one there is nothing to read with, and
+    the reading says exactly that rather than pretending an empty
+    answer is an answer.  ``model`` names the Gemini model to use; an
+    empty value means the configured one.
+    """
 
     path = Path(path)
     reading = ImageReading()
     reading.metadata = image_metadata(path)
     reading.description = describe_file(path)
 
-    chosen = model or find_vision_model(host)
-    if not chosen:
+    from .llm.http_providers import gemini_keys, resolve_gemini_model
+
+    keys = gemini_keys()
+    if not keys:
         reading.note = (
-            "No model on this machine can read a picture. Install one with "
-            "'ollama pull moondream' -- about 1.7 GB -- and the text in "
-            "the picture becomes a document the assistant can cite."
+            "Reading a picture needs a Gemini API key (GEMINI_API_KEY). "
+            "Without one there is no model that can see the page, so all "
+            "that is written down is what the file says about itself -- "
+            "and the text in the picture does not become a document the "
+            "assistant can cite."
         )
         return reading
 
-    text, problem = describe_with_model(path, chosen, host)
+    chosen = resolve_gemini_model(model)
+    text, problem = describe_with_gemini(path, keys[0], model=chosen)
     if problem:
         reading.note = problem
         return reading

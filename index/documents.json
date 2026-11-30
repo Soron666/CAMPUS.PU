@@ -12,7 +12,97 @@
     "page_count": 4,
     "checksum": "6d3e501399a4",
     "notes": "Compiled university overview held by the project team.",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
+  },
+  {
+    "doc_id": "ui-check-uploaded-notice-2ed8a8",
+    "title": "UI check uploaded notice",
+    "path": "corpus\\manual\\documents\\20261122-222047-ui-check-uploaded-notice.txt",
+    "source_type": "txt",
+    "authority": "supplied",
+    "url": null,
+    "publisher": "Supplied by Soron",
+    "published": null,
+    "retrieved_at": "2026-11-22T16:20:47+00:00",
+    "page_count": 1,
+    "checksum": "b3afc690d44f",
+    "notes": "",
+    "alt_urls": [],
+    "alt_titles": []
+  },
+  {
+    "doc_id": "cse322-presentation-schedule-317412",
+    "title": "CSE322 presentation schedule",
+    "path": "corpus\\manual\\documents\\20261122-222048-cse322-presentation-schedule.md",
+    "source_type": "md",
+    "authority": "supplied",
+    "url": null,
+    "publisher": "Supplied by Soron",
+    "published": null,
+    "retrieved_at": "2026-11-22T16:20:48+00:00",
+    "page_count": 1,
+    "checksum": "a19345522311",
+    "notes": "",
+    "alt_urls": [],
+    "alt_titles": []
+  },
+  {
+    "doc_id": "lab-exam-routine-a06a2b",
+    "title": "LAB Exam routine",
+    "path": "corpus\\manual\\documents\\20261125-012343-lab-exam-routine.pdf",
+    "source_type": "pdf",
+    "authority": "supplied",
+    "url": null,
+    "publisher": "Supplied by Soron",
+    "published": null,
+    "retrieved_at": "2026-11-24T19:23:43+00:00",
+    "page_count": 1,
+    "checksum": "cf3dd63ec6b3",
+    "notes": "",
+    "alt_urls": [],
+    "alt_titles": []
+  },
+  {
+    "doc_id": "lab-exam-routine-cse-d54d28",
+    "title": "CSE Weekend FINAL Schedule - Fall 2026 (theory)",
+    "path": "corpus\\manual\\documents\\20261126-134739-lab-exam-routine-cse.pdf",
+    "source_type": "pdf",
+    "authority": "supplied",
+    "url": null,
+    "publisher": "Supplied by Soron",
+    "published": null,
+    "retrieved_at": "2026-11-26T07:47:39+00:00",
+    "page_count": 2,
+    "checksum": "259e20a97fc0",
+    "notes": "",
+    "alt_urls": [
+      "uploaded by the student"
+    ],
+    "alt_titles": [
+      "Final Exam routine",
+      "LAB Exam routine CSE"
+    ]
+  },
+  {
+    "doc_id": "lab-exam-routine-cse-60ed46",
+    "title": "CSE Weekend Fall 2026 Lab Schedule",
+    "path": "corpus\\manual\\documents\\20261126-134750-lab-exam-routine-cse.pdf",
+    "source_type": "pdf",
+    "authority": "supplied",
+    "url": null,
+    "publisher": "Supplied by Soron",
+    "published": null,
+    "retrieved_at": "2026-11-26T07:47:50+00:00",
+    "page_count": 1,
+    "checksum": "bc1bb23d022d",
+    "notes": "",
+    "alt_urls": [
+      "uploaded by the student"
+    ],
+    "alt_titles": [
+      "LAB Exam routine cse"
+    ]
   },
   {
     "doc_id": "accreditation-ac866e",
@@ -27,7 +117,8 @@
     "page_count": 8,
     "checksum": "6819ba904cab",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "administration-8f65d4",
@@ -42,7 +133,8 @@
     "page_count": 11,
     "checksum": "b201ff23930e",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "annual-report-44c035",
@@ -57,7 +149,8 @@
     "page_count": 9,
     "checksum": "da927e56d9bc",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "board-of-trustees-a2ce63",
@@ -72,7 +165,8 @@
     "page_count": 4,
     "checksum": "6d369cc3af59",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "chancellor-ed26bf",
@@ -87,7 +181,8 @@
     "page_count": 6,
     "checksum": "c671c5f78d60",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "core-values-ad9afb",
@@ -102,7 +197,8 @@
     "page_count": 8,
     "checksum": "2450d7ad4914",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "disclosure-ed134c",
@@ -117,7 +213,8 @@
     "page_count": 9,
     "checksum": "8d0b119600ca",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "history-heritage-f6c482",
@@ -132,7 +229,8 @@
     "page_count": 9,
     "checksum": "da3d4bbc910f",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "iqac-bfd37f",
@@ -147,7 +245,8 @@
     "page_count": 1,
     "checksum": "3fbab69398f9",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "university-policies-925fc8",
@@ -162,7 +261,8 @@
     "page_count": 9,
     "checksum": "1db591de2876",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "university-ranking-1dffbf",
@@ -177,7 +277,8 @@
     "page_count": 7,
     "checksum": "bebdadffe3ad",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "syndicate-c0af4c",
@@ -192,7 +293,8 @@
     "page_count": 4,
     "checksum": "531a8c6a6b67",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "ugc-compliance-8d50ac",
@@ -207,7 +309,8 @@
     "page_count": 9,
     "checksum": "aa2d27d92478",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "vice-chancellor-c33c90",
@@ -222,7 +325,8 @@
     "page_count": 10,
     "checksum": "d3fa117f926d",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "vision-mission-89738d",
@@ -237,7 +341,8 @@
     "page_count": 7,
     "checksum": "0b142704ddcc",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "why-study-with-us-35ad44",
@@ -252,7 +357,8 @@
     "page_count": 15,
     "checksum": "a6e45c84a01c",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "about-us-98882f",
@@ -267,7 +373,8 @@
     "page_count": 6,
     "checksum": "6c117ad0d048",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "curriculum-department-of-business-administration-d56bc3",
@@ -282,7 +389,8 @@
     "page_count": 16,
     "checksum": "646c10db5890",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "department-of-business-administration-94c8bc",
@@ -297,7 +405,8 @@
     "page_count": 123,
     "checksum": "8a085d576887",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "admissions-d186d5",
@@ -323,7 +432,8 @@
       "https://www.presidency.edu.bd/admissions/apply/scholarship",
       "https://www.presidency.edu.bd/admissions/apply/tuition-fee",
       "https://www.presidency.edu.bd/admissions/apply"
-    ]
+    ],
+    "alt_titles": []
   },
   {
     "doc_id": "curriculum-department-of-civil-engineering-384e9a",
@@ -338,7 +448,8 @@
     "page_count": 16,
     "checksum": "2019ab1e43c0",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "department-of-civil-engineering-4120e9",
@@ -353,7 +464,8 @@
     "page_count": 138,
     "checksum": "4e508b9002aa",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "alumni-department-of-computer-science-engineering-c999fd",
@@ -368,7 +480,8 @@
     "page_count": 6,
     "checksum": "d2e68f7acb0c",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "curriculum-department-of-computer-science-engineering-d9d0bf",
@@ -383,7 +496,8 @@
     "page_count": 14,
     "checksum": "a4daa766e258",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "gallery-department-of-computer-science-engineering-23dc19",
@@ -398,7 +512,8 @@
     "page_count": 3,
     "checksum": "9ca98281c8d0",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "mou-partners-department-of-computer-science-engineering-7af703",
@@ -413,7 +528,8 @@
     "page_count": 17,
     "checksum": "fec7972314de",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "notice-events-department-of-computer-science-engineering-89deea",
@@ -428,7 +544,8 @@
     "page_count": 19,
     "checksum": "ac8e59643ee1",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "programs-offering-department-of-computer-science-engineering-9766ea",
@@ -443,7 +560,8 @@
     "page_count": 30,
     "checksum": "bbdfc64ef2c0",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "research-department-of-computer-science-engineering-5c7be3",
@@ -458,7 +576,8 @@
     "page_count": 15,
     "checksum": "acf08b80c12f",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "department-of-computer-science-engineering-f8b13b",
@@ -473,7 +592,8 @@
     "page_count": 89,
     "checksum": "80e872ad3355",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "curriculum-department-of-economics-b52442",
@@ -488,7 +608,8 @@
     "page_count": 14,
     "checksum": "7969180857ac",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "department-of-economics-d60c59",
@@ -503,7 +624,8 @@
     "page_count": 155,
     "checksum": "f0a8ba41d047",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "curriculum-department-of-electrical-electronic-engineering-2b0cb3",
@@ -518,7 +640,8 @@
     "page_count": 16,
     "checksum": "189e54c9d543",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "notice-events-department-of-electrical-electronic-engineerin-108bdb",
@@ -533,7 +656,8 @@
     "page_count": 19,
     "checksum": "802b9a847ea1",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "programs-offering-department-of-electrical-electronic-engine-2b1b83",
@@ -548,7 +672,8 @@
     "page_count": 35,
     "checksum": "ee962bb50e57",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "department-of-electrical-electronic-engineering-ac0e6d",
@@ -563,7 +688,8 @@
     "page_count": 107,
     "checksum": "72ddc9c7e24a",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "curriculum-department-of-english-bda560",
@@ -578,7 +704,8 @@
     "page_count": 14,
     "checksum": "077adfbff294",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "department-of-english-075480",
@@ -593,7 +720,8 @@
     "page_count": 126,
     "checksum": "38079445b17b",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "curriculum-department-of-law-and-justice-2eb1d5",
@@ -608,7 +736,8 @@
     "page_count": 16,
     "checksum": "77d03bbd5c17",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "programs-offering-department-of-law-and-justice-0606fd",
@@ -623,7 +752,8 @@
     "page_count": 26,
     "checksum": "a2814d648133",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "department-of-law-and-justice-245621",
@@ -638,7 +768,8 @@
     "page_count": 109,
     "checksum": "6694b6715c1e",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "all-programs-cb35da",
@@ -653,7 +784,8 @@
     "page_count": 53,
     "checksum": "7a75952567eb",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "academic-council-7d4602",
@@ -668,7 +800,8 @@
     "page_count": 1,
     "checksum": "9c0279706282",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "admin-logistics-055ffe",
@@ -683,7 +816,8 @@
     "page_count": 1,
     "checksum": "cfc3b6fa1d70",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "admission-promotion-team-b1272c",
@@ -700,7 +834,8 @@
     "notes": "",
     "alt_urls": [
       "https://www.presidency.edu.bd/admissions/apply/admission-team"
-    ]
+    ],
+    "alt_titles": []
   },
   {
     "doc_id": "controller-of-examinations-5a630c",
@@ -715,7 +850,8 @@
     "page_count": 1,
     "checksum": "0bb40895275d",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "dean-of-faculties-c1a298",
@@ -730,7 +866,8 @@
     "page_count": 3,
     "checksum": "b57f69ed67a0",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "finance-accounts-aa7d12",
@@ -745,7 +882,8 @@
     "page_count": 1,
     "checksum": "a50203deff45",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "human-resource-management-hrm-78df3a",
@@ -760,7 +898,8 @@
     "page_count": 1,
     "checksum": "54327ae3845e",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "it-office-6b2db9",
@@ -775,7 +914,8 @@
     "page_count": 1,
     "checksum": "9adb3778ff0a",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "office-of-the-library-c91b9d",
@@ -790,7 +930,8 @@
     "page_count": 1,
     "checksum": "4be28f2bf9ff",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "proctorial-body-594816",
@@ -805,7 +946,8 @@
     "page_count": 13,
     "checksum": "dfc575645537",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "office-of-the-registrar-a2526e",
@@ -820,7 +962,8 @@
     "page_count": 1,
     "checksum": "5b2c28e4c8ec",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "student-affairs-25f667",
@@ -835,7 +978,8 @@
     "page_count": 5,
     "checksum": "6fab6e7f0ecb",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "treasurer-553bdd",
@@ -850,7 +994,8 @@
     "page_count": 1,
     "checksum": "558ad8f10567",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "admissions-34cb2b",
@@ -865,7 +1010,8 @@
     "page_count": 5,
     "checksum": "edc92c38d691",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "our-alumni-ad4676",
@@ -880,7 +1026,8 @@
     "page_count": 37,
     "checksum": "540040304165",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "bachelor-honor-s-b3ba6f",
@@ -895,7 +1042,8 @@
     "page_count": 21,
     "checksum": "c38811f1d791",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "careers-634cde",
@@ -910,7 +1058,8 @@
     "page_count": 49,
     "checksum": "ee0215f5e756",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "pu-programming-club-b869be",
@@ -925,7 +1074,8 @@
     "page_count": 6,
     "checksum": "5ff494bdbd79",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "contact-us-aa9629",
@@ -940,7 +1090,8 @@
     "page_count": 8,
     "checksum": "f130d5b89ac6",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "events-activities-058a40",
@@ -955,7 +1106,8 @@
     "page_count": 13,
     "checksum": "5276709e36a4",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "annual-festivals-ef833b",
@@ -970,7 +1122,8 @@
     "page_count": 23,
     "checksum": "5380e5252535",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "cafeteria-02bd7f",
@@ -985,7 +1138,8 @@
     "page_count": 5,
     "checksum": "b07c45323ad5",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "computer-lab-0f51e2",
@@ -1000,7 +1154,8 @@
     "page_count": 7,
     "checksum": "506acd291ac6",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "medical-center-bfd80e",
@@ -1015,7 +1170,8 @@
     "page_count": 15,
     "checksum": "6d797abbbd5d",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "modern-library-969c6c",
@@ -1030,7 +1186,8 @@
     "page_count": 35,
     "checksum": "f944a9c921a4",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "sports-complex-5bf81c",
@@ -1045,7 +1202,8 @@
     "page_count": 4,
     "checksum": "f9cd98b71ad4",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "student-clubs-04014d",
@@ -1060,7 +1218,8 @@
     "page_count": 39,
     "checksum": "290e9a2fdb7a",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "transport-service-ae0123",
@@ -1075,7 +1234,8 @@
     "page_count": 5,
     "checksum": "bf061ae89c0a",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "gallery-304bc7",
@@ -1090,7 +1250,8 @@
     "page_count": 4,
     "checksum": "3a6a15418141",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "presidency-university-ugc-approved-private-university-in-dha-257842",
@@ -1105,7 +1266,10 @@
     "page_count": 131,
     "checksum": "c638295e5e6a",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [
+      "https://pu.edu.bd/"
+    ],
+    "alt_titles": []
   },
   {
     "doc_id": "exchange-programs-60192e",
@@ -1120,7 +1284,8 @@
     "page_count": 5,
     "checksum": "a6a1168e64a1",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "partner-universities-7a34b2",
@@ -1135,7 +1300,8 @@
     "page_count": 5,
     "checksum": "f397fcecf756",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "international-students-f39e12",
@@ -1150,7 +1316,8 @@
     "page_count": 5,
     "checksum": "13c540ffc800",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "masters-program-634213",
@@ -1165,7 +1332,8 @@
     "page_count": 21,
     "checksum": "ee0c90f27762",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "notices-events-530b3b",
@@ -1180,7 +1348,8 @@
     "page_count": 24,
     "checksum": "8afc49bb5fb6",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "research-centers-e7573e",
@@ -1195,7 +1364,8 @@
     "page_count": 12,
     "checksum": "a6abb708567c",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "research-grants-308e2b",
@@ -1210,7 +1380,8 @@
     "page_count": 3,
     "checksum": "edf5dbb9375a",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "ongoing-projects-b38cc7",
@@ -1225,7 +1396,8 @@
     "page_count": 3,
     "checksum": "0bd54290f46e",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "log-in-presidency-university-5b0f36",
@@ -1242,7 +1414,8 @@
     "notes": "",
     "alt_urls": [
       "https://www.presidency.edu.bd/student-portal"
-    ]
+    ],
+    "alt_titles": []
   },
   {
     "doc_id": "transport-facility-a81a00",
@@ -1257,7 +1430,8 @@
     "page_count": 4,
     "checksum": "38ea96d2aa93",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   },
   {
     "doc_id": "weekend-program-c435eb",
@@ -1272,6 +1446,7 @@
     "page_count": 21,
     "checksum": "966eeb2c1a31",
     "notes": "",
-    "alt_urls": []
+    "alt_urls": [],
+    "alt_titles": []
   }
 ]

@@ -1,0 +1,3180 @@
+{
+  "base": "http://127.0.0.1:8077",
+  "catalogue": "C:\\Users\\Rasel-HR\\.minimax-agent\\projects\\campus-pu\\benchmark\\student_questions.json",
+  "elapsed_seconds": 205.5,
+  "results": [
+    {
+      "id": "R001",
+      "question": "What is my CGPA?",
+      "category": "record.results",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [
+        "3.6"
+      ],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "Your CGPA is 3.6 [P2].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: results"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        },
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Weekend Program ভর্তি"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Masters Program ভর্তি"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S4",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        },
+        {
+          "label": "S5",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        },
+        {
+          "label": "S6",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        }
+      ]
+    },
+    {
+      "id": "R002",
+      "question": "what is my cgpa",
+      "category": "record.results",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [
+        "3.6"
+      ],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "Your CGPA is 3.6 [P2].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: results"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        },
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Weekend Program ভর্তি"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Masters Program ভর্তি"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S4",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        },
+        {
+          "label": "S5",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        },
+        {
+          "label": "S6",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        }
+      ]
+    },
+    {
+      "id": "R003",
+      "question": "my cgpa?",
+      "category": "record.results",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [
+        "3.6"
+      ],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "CGPA: 3.6 [P2]",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: results"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        },
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Weekend Program ভর্তি"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Masters Program ভর্তি"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Log in » Presidency University"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Research Grants"
+        },
+        {
+          "label": "S6",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        }
+      ]
+    },
+    {
+      "id": "R004",
+      "question": "How many credits have I earned?",
+      "category": "record.results",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "You have earned 110 credits [P2].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: results"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your own record, calculated"
+        },
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Department of Economics"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Department of English"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Admissions"
+        }
+      ]
+    },
+    {
+      "id": "R005",
+      "question": "Which courses did I pass in the last semester?",
+      "category": "record.results",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "In the last semester (Fall-25), you passed the following courses [P1]:\n- ACT235: Financial & Managerial Accounting (Grade: A-) [P1]\n- EEE205: Electronics I (Grade: C) [P1]\n- EEE206: Electrical and Electronics Laboratory (Grade: A-) [P1]\n- MAT227: Calculus III (Grade: A) [P1]\n- PME403: Project Management and Entrepreneurship (Grade: A+) [P1]",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: results"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your SIMS record: schedule"
+        },
+        {
+          "label": "P4",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S2",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S3",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Department of Electrical & Electronic Engineering"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Admissions"
+        }
+      ]
+    },
+    {
+      "id": "R006",
+      "question": "What grade did I get in CSE322?",
+      "category": "record.results",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "Grade: A- [P1]",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: results"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        },
+        {
+          "label": "S1",
+          "authority": "supplied",
+          "document": "CSE322 presentation schedule"
+        },
+        {
+          "label": "S2",
+          "authority": "supplied",
+          "document": "UI check uploaded notice"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S5",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Contact Us"
+        }
+      ]
+    },
+    {
+      "id": "R007",
+      "question": "what grade did i get in cse322",
+      "category": "record.results",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "You got a grade of A- in CSE322 [P1].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: results"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        },
+        {
+          "label": "S1",
+          "authority": "supplied",
+          "document": "CSE322 presentation schedule"
+        },
+        {
+          "label": "S2",
+          "authority": "supplied",
+          "document": "UI check uploaded notice"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S4",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S6",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        }
+      ]
+    },
+    {
+      "id": "R008",
+      "question": "Show me my result for the last semester",
+      "category": "record.results",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "Your result for the last semester (Fall-25) is:\n- Course: ACT235; Title: Financial & Managerial Accounting; Section: 17; Credit: 3.00; Grade: A- [P1]\n- Course: EEE205; Title: Electronics I; Section: 17; Credit: 3.00; Grade: C [P1]\n- Course: EEE206; Title: Electrical and Electronics Laboratory; Section: 17; Credit: 1.00; Grade: A- [P1]\n- Course: MAT227; Title: Calculus III; Section: 17; Credit: 3.00; Grade: A [P1]\n- Course: PME403; Title: Project Management and Entrepreneurship; Section: 17; Credit: 3.00; Grade: A+ [P1]",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: results"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P4",
+          "authority": "personal",
+          "document": "Your SIMS record: schedule"
+        },
+        {
+          "label": "P5",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Contact Us"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Programs Offering - Department of Computer Science & Engineering"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Admissions"
+        }
+      ]
+    },
+    {
+      "id": "R009",
+      "question": "How many classes have I missed?",
+      "category": "record.attendance",
+      "source": "record",
+      "answerable": false,
+      "expected_keywords": [],
+      "verdict": "refused",
+      "missing_keywords": [],
+      "answer": "I could not find that in your own record.\n\nThis answer is built from your own SIMS record and the services you have connected, and it will not guess. If the page that holds it could not be read, the note below says which page and why -- it is worth checking that page in SIMS, and if it is still missing there, the office that keeps that record can fill it in.",
+      "refused": true,
+      "failed": false,
+      "sources": []
+    },
+    {
+      "id": "R010",
+      "question": "What is my attendance percentage?",
+      "category": "record.attendance",
+      "source": "record",
+      "answerable": false,
+      "expected_keywords": [],
+      "verdict": "refused",
+      "missing_keywords": [],
+      "answer": "I could not find that in your own record.\n\nThis answer is built from your own SIMS record and the services you have connected, and it will not guess. If the page that holds it could not be read, the note below says which page and why -- it is worth checking that page in SIMS, and if it is still missing there, the office that keeps that record can fill it in.",
+      "refused": true,
+      "failed": false,
+      "sources": []
+    },
+    {
+      "id": "R011",
+      "question": "In which course am I weakest on attendance?",
+      "category": "record.attendance",
+      "source": "record",
+      "answerable": false,
+      "expected_keywords": [],
+      "verdict": "refused",
+      "missing_keywords": [],
+      "answer": "I could not find that in your own record.\n\nThis answer is built from your own SIMS record and the services you have connected, and it will not guess. If the page that holds it could not be read, the note below says which page and why -- it is worth checking that page in SIMS, and if it is still missing there, the office that keeps that record can fill it in.",
+      "refused": true,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: schedule"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        },
+        {
+          "label": "P4",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        }
+      ]
+    },
+    {
+      "id": "R012",
+      "question": "What classes do I have today?",
+      "category": "record.schedule",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "You have 3 classes today (Friday 27 November 2026): CSE403, CSE437, and CSE471 [P4].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: schedule"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "P4",
+          "authority": "personal",
+          "document": "Your own record, calculated"
+        }
+      ]
+    },
+    {
+      "id": "R013",
+      "question": "When is my next class?",
+      "category": "record.schedule",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "Your next class is CSE437 on Friday 27 November 2026 at 14:15 [P4].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: schedule"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "P4",
+          "authority": "personal",
+          "document": "Your own record, calculated"
+        }
+      ]
+    },
+    {
+      "id": "R014",
+      "question": "Who teaches CSE401?",
+      "category": "record.schedule",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "CSE401 is taught by sumayiar [P2].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: schedule"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Careers"
+        },
+        {
+          "label": "S2",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        },
+        {
+          "label": "S3",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Careers"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Department of English"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Alumni - Department of Computer Science & Engineering"
+        }
+      ]
+    },
+    {
+      "id": "R015",
+      "question": "Which room is my CSE402 class in?",
+      "category": "record.schedule",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "The record does not give the room for CSE402 [P1].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: schedule"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "S1",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S2",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S3",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S4",
+          "authority": "supplied",
+          "document": "UI check uploaded notice"
+        },
+        {
+          "label": "S5",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S6",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        }
+      ]
+    },
+    {
+      "id": "R016",
+      "question": "How many classes do I have on Monday?",
+      "category": "record.schedule",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "You have no classes on Monday [P4].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: schedule"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "P4",
+          "authority": "personal",
+          "document": "Your own record, calculated"
+        }
+      ]
+    },
+    {
+      "id": "R017",
+      "question": "When is my final exam?",
+      "category": "record.exam",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "Your document \"LAB Exam routine cse\" says [S3]:\n\nPresidency University LAB. FINAL Examination Schedule (Fall 2026) CSE Weekend SL: 3; Date: 27 November 26 Friday; Course Code: CSE402; Section: 19; Time: 8:00 AM - 9:30 AM; Total Students: 23; Room: 614; Course Teacher: munzer [S3]",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "S1",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S2",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        },
+        {
+          "label": "S3",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S4",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S5",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S6",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        }
+      ]
+    },
+    {
+      "id": "R018",
+      "question": "when is my lab exam",
+      "category": "record.exam",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "Your lab exams are:\n- CSE402, Section 19: 8:00 AM - 9:30 AM, Room 614, teacher munzer [P2]\n- CSE471, Section 17: 5:25 PM - 6:55 PM, Room 324, teacher mubashwir [P2]",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "S1",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S2",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        },
+        {
+          "label": "S3",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S4",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S5",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S6",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        }
+      ]
+    },
+    {
+      "id": "R019",
+      "question": "When is my CSE471 final exam?",
+      "category": "record.exam",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "The CSE471 final exam is on 27 November 26 Friday, 5:25 PM - 6:55 PM, Room 324, with Course Teacher mubashwir [S2].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "S1",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        },
+        {
+          "label": "S2",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S3",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S4",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S5",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S6",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        }
+      ]
+    },
+    {
+      "id": "R020",
+      "question": "What time does my final exam start?",
+      "category": "record.exam",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "Your document \"LAB Exam routine cse\" says [S3]:\n\nPresidency University LAB. FINAL Examination Schedule (Fall 2026) CSE Weekend SL: 3; Date: 27 November 26 Friday; Course Code: CSE402; Section: 19; Time: 8:00 AM - 9:30 AM; Total Students: 23; Room: 614; Course Teacher: munzer [S3]",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "S1",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S2",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        },
+        {
+          "label": "S3",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S4",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S5",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S6",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        }
+      ]
+    },
+    {
+      "id": "R021",
+      "question": "Where is my exam held?",
+      "category": "record.exam",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "The student's exams are held at the following locations and times:\n- CSE402, section 19: 8:00 AM - 9:30 AM, Room 614 [P2]\n- CSE471, section 17: 5:25 PM - 6:55 PM, Room 324 [P2]",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        }
+      ]
+    },
+    {
+      "id": "R022",
+      "question": "Who is the invigilator for my exam?",
+      "category": "record.exam",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "Your document \"LAB Exam routine CSE\" says [S2]:\n\n. 26 2026; Course Code: CSE403; Sec.: 17; Time: 8:00 AM - 10:00 AM; Adv. Std.: 20; Room: 614; Invigilator: shasanul, owaliur; Course Teacher: shasanul [S2]",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "S1",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        },
+        {
+          "label": "S2",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        },
+        {
+          "label": "S3",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        },
+        {
+          "label": "S4",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        },
+        {
+          "label": "S5",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        },
+        {
+          "label": "S6",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        }
+      ]
+    },
+    {
+      "id": "R023",
+      "question": "Which courses am I registered for this semester?",
+      "category": "record.courses",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [
+        "CSE401"
+      ],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "The courses you are registered for this semester are:\n- CSE401: Software Engineering (Credit: 3.00, Section: 19, Faculty: sumayiar, Semester: Fall-26) [P1]\n- CSE402: Software Engineering Laboratory (Credit: 1.00, Section: 19, Faculty: munzer, Semester: Fall-26) [P1]\n- CSE403: Internet and Web Technologies (Credit: 3.00, Section: 17, Faculty: shasanul, Semester: Fall-26) [P1]\n- CSE437: Machine Learning (Credit: 3.00, Section: 19, Faculty: shasanul, Semester: Fall-26) [P1]\n- CSE471: Directed Research (Credit: 1.00, Section: 17, Faculty: mubashwir, Semester: Fall-26) [P1]\n- CSE491: Capstone Desig",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: schedule"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        },
+        {
+          "label": "P4",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S3",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S4",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Curriculum - Department of Computer Science & Engineering"
+        }
+      ]
+    },
+    {
+      "id": "R024",
+      "question": "How many credits am I taking?",
+      "category": "record.courses",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "You are taking 13 credits [P2].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: results"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P4",
+          "authority": "personal",
+          "document": "Your SIMS record: schedule"
+        },
+        {
+          "label": "P5",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "P6",
+          "authority": "personal",
+          "document": "Your own record, calculated"
+        },
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Department of Economics"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Department of Electrical & Electronic Engineering"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Department of English"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Department of Economics"
+        }
+      ]
+    },
+    {
+      "id": "R025",
+      "question": "Do I have any elective left to choose?",
+      "category": "record.courses",
+      "source": "record",
+      "answerable": false,
+      "expected_keywords": [],
+      "verdict": "refused",
+      "missing_keywords": [],
+      "answer": "I could not find that in your own record.\n\nThis answer is built from your own SIMS record and the services you have connected, and it will not guess. If the page that holds it could not be read, the note below says which page and why -- it is worth checking that page in SIMS, and if it is still missing there, the office that keeps that record can fill it in.",
+      "refused": true,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: schedule"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        },
+        {
+          "label": "P4",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Department of Electrical & Electronic Engineering"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Department of Electrical & Electronic Engineering"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Curriculum - Department of English"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Log in » Presidency University"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Department of Electrical & Electronic Engineering"
+        }
+      ]
+    },
+    {
+      "id": "R026",
+      "question": "What is my seat number for the final exam?",
+      "category": "record.exam",
+      "source": "record",
+      "answerable": false,
+      "expected_keywords": [],
+      "verdict": "refused",
+      "missing_keywords": [],
+      "answer": "I could not find that in your own record.\n\nThis answer is built from your own SIMS record and the services you have connected, and it will not guess. If the page that holds it could not be read, the note below says which page and why -- it is worth checking that page in SIMS, and if it is still missing there, the office that keeps that record can fill it in.",
+      "refused": true,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        }
+      ]
+    },
+    {
+      "id": "R027",
+      "question": "How much have I paid so far?",
+      "category": "record.fees",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "The total cash paid (Fall-26) is 11,100, Taka [P1].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: fees"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        }
+      ]
+    },
+    {
+      "id": "R028",
+      "question": "Do I have any dues left?",
+      "category": "record.fees",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "Yes, you have dues of 2,000 Taka [P1]. Your account balance is -2000.00 (Tk.) [P2].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: fees"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        },
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Modern Library"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Ongoing Projects"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Log in » Presidency University"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Notices & Events"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Modern Library"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Research Grants"
+        }
+      ]
+    },
+    {
+      "id": "R029",
+      "question": "What is my scholarship status?",
+      "category": "record.fees",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "refused",
+      "missing_keywords": [],
+      "answer": "I could not find that in your own record.\n\nThis answer is built from your own SIMS record and the services you have connected, and it will not guess. If the page that holds it could not be read, the note below says which page and why -- it is worth checking that page in SIMS, and if it is still missing there, the office that keeps that record can fill it in.",
+      "refused": true,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: fees"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        }
+      ]
+    },
+    {
+      "id": "R030",
+      "question": "How much do I owe the university?",
+      "category": "calculation",
+      "source": "calculation",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "Your total dues are 2,000 Taka [P1], [P3]. Your account balance is -2000.00 (Tk.) [P2].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: fees"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your own record, calculated"
+        }
+      ]
+    },
+    {
+      "id": "R031",
+      "question": "If I take 3 more courses at 3 credits each, how many credits will I have?",
+      "category": "calculation",
+      "source": "calculation",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "If you take 3 more courses at 3 credits each, you will have 22.00 credits [P6].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: results"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P4",
+          "authority": "personal",
+          "document": "Your SIMS record: schedule"
+        },
+        {
+          "label": "P5",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "P6",
+          "authority": "personal",
+          "document": "Your own record, calculated"
+        },
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Department of Electrical & Electronic Engineering"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Curriculum - Department of English"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Department of Electrical & Electronic Engineering"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Department of Economics"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Department of Economics"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Presidency University | UGC Approved Private University in Dhaka"
+        }
+      ]
+    },
+    {
+      "id": "R032",
+      "question": "How many days are there until my final exam?",
+      "category": "calculation",
+      "source": "calculation",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "There are 0 days until the final exam [P3].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your own record, calculated"
+        }
+      ]
+    },
+    {
+      "id": "R033",
+      "question": "What percentage am I missing?",
+      "category": "calculation",
+      "source": "calculation",
+      "answerable": false,
+      "expected_keywords": [],
+      "verdict": "refused",
+      "missing_keywords": [],
+      "answer": "I could not find that in your own record.\n\nThis answer is built from your own SIMS record and the services you have connected, and it will not guess. If the page that holds it could not be read, the note below says which page and why -- it is worth checking that page in SIMS, and if it is still missing there, the office that keeps that record can fill it in.",
+      "refused": true,
+      "failed": false,
+      "sources": []
+    },
+    {
+      "id": "R034",
+      "question": "Which of my courses carries the most credits?",
+      "category": "calculation",
+      "source": "calculation",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "CSE401, CSE403, and CSE437 carry the most credits, with 3.00 credits each [P1], [P5].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: schedule"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        },
+        {
+          "label": "P4",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "P5",
+          "authority": "personal",
+          "document": "Your own record, calculated"
+        },
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Curriculum - Department of English"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Department of Economics"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Presidency University | UGC Approved Private University in Dhaka"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "All Programs"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Department of Economics"
+        }
+      ]
+    },
+    {
+      "id": "R035",
+      "question": "What assignments do I have due?",
+      "category": "record.coursework",
+      "source": "record",
+      "answerable": false,
+      "expected_keywords": [],
+      "verdict": "refused",
+      "missing_keywords": [],
+      "answer": "I could not find that in your own record.\n\nThis answer is built from your own SIMS record and the services you have connected, and it will not guess. If the page that holds it could not be read, the note below says which page and why -- it is worth checking that page in SIMS, and if it is still missing there, the office that keeps that record can fill it in.",
+      "refused": true,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: fees"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        }
+      ]
+    },
+    {
+      "id": "R036",
+      "question": "Have I submitted the CSE322 assignment?",
+      "category": "record.coursework",
+      "source": "record",
+      "answerable": false,
+      "expected_keywords": [],
+      "verdict": "refused",
+      "missing_keywords": [],
+      "answer": "I could not find that in your own record.\n\nThis answer is built from your own SIMS record and the services you have connected, and it will not guess. If the page that holds it could not be read, the note below says which page and why -- it is worth checking that page in SIMS, and if it is still missing there, the office that keeps that record can fill it in.",
+      "refused": true,
+      "failed": false,
+      "sources": [
+        {
+          "label": "S1",
+          "authority": "supplied",
+          "document": "CSE322 presentation schedule"
+        },
+        {
+          "label": "S2",
+          "authority": "supplied",
+          "document": "UI check uploaded notice"
+        },
+        {
+          "label": "S3",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        }
+      ]
+    },
+    {
+      "id": "R037",
+      "question": "What did my group say about the exam?",
+      "category": "record.messages",
+      "source": "record",
+      "answerable": false,
+      "expected_keywords": [],
+      "verdict": "refused",
+      "missing_keywords": [],
+      "answer": "I could not find that in your own record.\n\nThis answer is built from your own SIMS record and the services you have connected, and it will not guess. If the page that holds it could not be read, the note below says which page and why -- it is worth checking that page in SIMS, and if it is still missing there, the office that keeps that record can fill it in.",
+      "refused": true,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        }
+      ]
+    },
+    {
+      "id": "R038",
+      "question": "Did anyone in my class share the study notes?",
+      "category": "record.messages",
+      "source": "record",
+      "answerable": false,
+      "expected_keywords": [],
+      "verdict": "refused",
+      "missing_keywords": [],
+      "answer": "I could not find that in your own record.\n\nThis answer is built from your own SIMS record and the services you have connected, and it will not guess. If the page that holds it could not be read, the note below says which page and why -- it is worth checking that page in SIMS, and if it is still missing there, the office that keeps that record can fill it in.",
+      "refused": true,
+      "failed": false,
+      "sources": []
+    },
+    {
+      "id": "D001",
+      "question": "What does my uploaded exam routine say?",
+      "category": "documents",
+      "source": "document",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "Your uploaded exam routine contains the following information:\n\n| SL | Date | Course Code | Section | Time | Total Students | Room | Course Teacher |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| 1 | 27 November 26 Friday | PHY110 | 15 | 3:50 PM - 5:20 PM | 42 | 510 | shahrier |\n| 2 | 27 November 26 Friday | EEE401 | 15 | 3:50 PM - 5:20 PM | 17 | 413 | tzaman |\n| 3 | 27 November 26 Friday | EEE471 | 15 | 3:50 PM - 5:20 PM | 25 | 513 | amamb |\n| 3 | 27 November 26 Friday | CSE471 | 17 | 5:25 PM - 6:55 PM | 18 | 324 | mubashwir |\n| 4 | 27 November 26 Friday | PHY108 | 18 | 5:25 PM ",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: schedule"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "S1",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S2",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S3",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S4",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S5",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        },
+        {
+          "label": "S6",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        }
+      ]
+    },
+    {
+      "id": "D002",
+      "question": "Which courses are in the lab routine I uploaded?",
+      "category": "documents",
+      "source": "document",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "The courses listed in the lab routine documents are:\n\n| Document | Course Code | Section |\n| :--- | :--- | :--- |\n| LAB Exam routine [S1] | PHY110 | 15 |\n| LAB Exam routine [S1] | EEE401 | 15 |\n| LAB Exam routine [S1] | EEE471 | 15 |\n| LAB Exam routine cse [S2] | CSE471 | 17 |\n| LAB Exam routine cse [S2] | PHY108 | 18 |\n| LAB Exam routine [S3] | CSE208 | 15 |\n| LAB Exam routine [S3] | EEE308 | 15 |\n| LAB Exam routine [S3] | EEE322 | 15 |\n| LAB Exam routine [S3] | CSE110 | 15 |\n| LAB Exam routine [S3] | EEE204 | 15 |\n| LAB Exam routine [S3] | CSE322 | 15 |\n| LAB Exam routine [S4] | EEE308 | 16 ",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: schedule"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        },
+        {
+          "label": "P4",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "S1",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S2",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S3",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S4",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S5",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S6",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        }
+      ]
+    },
+    {
+      "id": "D003",
+      "question": "How many students are in my exam section?",
+      "category": "documents",
+      "source": "document",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "The number of students in your exam sections are:\n\n*   CSE402, section 19: 23 [S6]\n*   CSE471, section 17: 18 [S4]",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "S1",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S2",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Controller of Examinations"
+        },
+        {
+          "label": "S4",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S5",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S6",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        }
+      ]
+    },
+    {
+      "id": "D004",
+      "question": "Sum up the total students across the rows of the schedule I uploaded",
+      "category": "documents",
+      "source": "calculation",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "The total number of students across the rows of the schedule provided in the source is 1052 [P4].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: schedule"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "P4",
+          "authority": "personal",
+          "document": "Your own record, calculated"
+        }
+      ]
+    },
+    {
+      "id": "D005",
+      "question": "Which teacher takes the most courses in my uploaded schedule?",
+      "category": "documents",
+      "source": "calculation",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "mustak takes the most courses: 7 rows [P5].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: schedule"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        },
+        {
+          "label": "P4",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "P5",
+          "authority": "personal",
+          "document": "Your own record, calculated"
+        }
+      ]
+    },
+    {
+      "id": "D006",
+      "question": "Summarise the notice I uploaded",
+      "category": "documents",
+      "source": "document",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "The CSE322 viva is on 22 April 2026 at ten in the morning in Room 402 [S5].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your own record, calculated"
+        },
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Notices & Events"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Department of Law and Justice"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Department of Business Administration"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Presidency University | UGC Approved Private University in Dhaka"
+        },
+        {
+          "label": "S5",
+          "authority": "supplied",
+          "document": "UI check uploaded notice"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Department of English"
+        },
+        {
+          "label": "E1",
+          "authority": "external",
+          "document": "Summarize Text, PDFs & Docs Free | Summary AI"
+        },
+        {
+          "label": "E2",
+          "authority": "external",
+          "document": "AI Summarizer - Free, Fast, and Ad-Free Summarizing Tool"
+        },
+        {
+          "label": "E3",
+          "authority": "external",
+          "document": "AI Text Summarizer - One-Click Summarization (Ad-Free)"
+        },
+        {
+          "label": "E4",
+          "authority": "external",
+          "document": "Text Summarizer: Summarize text online for free | Canva"
+        },
+        {
+          "label": "E5",
+          "authority": "external",
+          "document": "Free AI Note Summarizer | Summarize notes in Jotform"
+        }
+      ]
+    },
+    {
+      "id": "D007",
+      "question": "What is the latest circular on the university website?",
+      "category": "corpus",
+      "source": "corpus",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "Holiday Notice- জাতীয় বিপ্লব ও সংহতি দিবস (06 Nov 2026 Top Scroll Notice) [S3].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Partner Universities"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Contact Us"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Notices & Events"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Presidency University | UGC Approved Private University in Dhaka"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Curriculum - Department of Business Administration"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Events & Activities"
+        }
+      ]
+    },
+    {
+      "id": "D008",
+      "question": "Is the admission deadline still open?",
+      "category": "admission",
+      "source": "corpus",
+      "answerable": true,
+      "expected_keywords": [
+        "open"
+      ],
+      "verdict": "refused",
+      "missing_keywords": [
+        "open"
+      ],
+      "answer": "I could not find that in the Presidency University documents I have. Please contact the Admissions Office.",
+      "refused": true,
+      "failed": false,
+      "sources": [
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Presidency University | UGC Approved Private University in Dhaka"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Presidency University | UGC Approved Private University in Dhaka"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Careers"
+        },
+        {
+          "label": "S4",
+          "authority": "supplied",
+          "document": "CSE322 presentation schedule"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Careers"
+        }
+      ]
+    },
+    {
+      "id": "C001",
+      "question": "What are the admission requirements for CSE?",
+      "category": "admission",
+      "source": "corpus",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "The required documents at the time of admission are:\n- Photo copies of SSC Academic Transcript, Certificate [S1]\n- Photo copies of HSC/Diploma Academic Transcript, Certificate [S1]\n- Two copies of passport-size photograph [S1]\n- A copy of the Student's Birth Certificate and NID [S1]\n- Photo copies of Bachelor Academic Transcript, Certificate (for Master's Program) [S1]\n- Job Experience Letter. (For EMBA) [S1]\n\n*(Note: The provided sources list the required documents for admission rather than specific CSE admission requirements.)*",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Admissions"
+        }
+      ]
+    },
+    {
+      "id": "C002",
+      "question": "how much is the tuition fee for bsc cse?",
+      "category": "fees",
+      "source": "corpus",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "The tuition fees for the BSc in CSE programs are as follows:\n\n* BSc in CSE Day Batch: Per Credit Fee (BDT): 4,700/-; Total Fee (BDT): 7,47,800/- [S1] (Note: Another source lists the Total Fee (BDT) as 7,29,800/- [S4]).\n* BSc in CSE Weekend Batch: Per Credit Fee (BDT): 3,000/-; Total Fee (BDT): 4,90,000/- [S1].\n* BSc in CSE Evening Batch: Per Credit Fee (BDT): 3,000/-; Total Fee (BDT): 4,90,000/- [S1].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Department of Computer Science & Engineering"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Programs Offering - Department of Computer Science & Engineering"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Department of Electrical & Electronic Engineering"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Programs Offering - Department of Computer Science & Engineering"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Department of Civil Engineering"
+        }
+      ]
+    },
+    {
+      "id": "C003",
+      "question": "What is the credit distribution for CSE 4th year?",
+      "category": "course",
+      "source": "corpus",
+      "answerable": false,
+      "expected_keywords": [],
+      "verdict": "refused",
+      "missing_keywords": [],
+      "answer": "I could not find that in the Presidency University documents I have.\n\nThis assistant answers from its own corpus of official documents and from the pages of the open web when the question is not about the university, and it will not guess. For this kind of question, please contact the office that owns the information -- the Academic Office for registration, examination and course matters, the Controller's Office for fees and financial matters, or the Department of CSE office for course and lab matters.",
+      "refused": true,
+      "failed": false,
+      "sources": []
+    },
+    {
+      "id": "C004",
+      "question": "Who is the chairman of the CSE department?",
+      "category": "faculty",
+      "source": "corpus",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "Professor Dr. Mir Mohammad Azad is the chairman of the Department of CSE [S4], [S6].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Programs Offering - Department of Computer Science & Engineering"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Department of Computer Science & Engineering"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Programs Offering - Department of Electrical & Electronic Engineering"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Department of Computer Science & Engineering"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Department of Computer Science & Engineering"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Dean of Faculties"
+        }
+      ]
+    },
+    {
+      "id": "C005",
+      "question": "What are the library hours?",
+      "category": "facilities",
+      "source": "corpus",
+      "answerable": true,
+      "expected_keywords": [
+        "24/7"
+      ],
+      "verdict": "refused",
+      "missing_keywords": [
+        "24/7"
+      ],
+      "answer": "I could not find that in the Presidency University documents I have. Please contact the Office of the Library for this information.",
+      "refused": true,
+      "failed": false,
+      "sources": [
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Modern Library"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Modern Library"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Modern Library"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Presidency University | UGC Approved Private University in Dhaka"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Office of the Library"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Administration"
+        }
+      ]
+    },
+    {
+      "id": "C006",
+      "question": "What is the emergency contact number of the medical centre?",
+      "category": "facilities",
+      "source": "corpus",
+      "answerable": true,
+      "expected_keywords": [
+        "01958-657249"
+      ],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "The emergency contact number of the medical centre is 01958-657249 [S1].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Medical Center"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Medical Center"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Medical Center"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Medical Center"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Presidency University | UGC Approved Private University in Dhaka"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Presidency University | UGC Approved Private University in Dhaka"
+        },
+        {
+          "label": "E1",
+          "authority": "external",
+          "document": "Bangladesh Emergency Contact Numbers 2025"
+        },
+        {
+          "label": "E2",
+          "authority": "external",
+          "document": "DCIMCH | Dhaka Central International Medical College & Hospital — Best ..."
+        },
+        {
+          "label": "E3",
+          "authority": "external",
+          "document": "Hitech Multicare Hospital"
+        },
+        {
+          "label": "E4",
+          "authority": "external",
+          "document": "Dhaka Police, Hospital, Fire Service & Emergency Numbers"
+        },
+        {
+          "label": "E5",
+          "authority": "external",
+          "document": "24/7 Emergency Medical Services in Dhaka, BD | SHIP Hospital"
+        }
+      ]
+    },
+    {
+      "id": "C007",
+      "question": "What is the grading policy?",
+      "category": "examination",
+      "source": "corpus",
+      "answerable": true,
+      "expected_keywords": [
+        "B"
+      ],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "The general requirement for accepting a course is B or above [S2].",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "University Policies"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Department of Economics"
+        }
+      ]
+    },
+    {
+      "id": "C008",
+      "question": "What happens if I fail a course?",
+      "category": "examination",
+      "source": "corpus",
+      "answerable": false,
+      "expected_keywords": [],
+      "verdict": "refused",
+      "missing_keywords": [],
+      "answer": "I could not find that in the Presidency University documents I have.\n\nThis assistant answers from its own corpus of official documents and from the pages of the open web when the question is not about the university, and it will not guess. For this kind of question, please contact the office that owns the information -- the Academic Office for registration, examination and course matters, the Controller's Office for fees and financial matters, or the Department of CSE office for course and lab matters.",
+      "refused": true,
+      "failed": false,
+      "sources": []
+    },
+    {
+      "id": "F001",
+      "question": "hi",
+      "category": "format.greeting",
+      "source": "none",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "Hello. I am CAMPUS.PU, the assistant for the Department of Computer Science and Engineering, Presidency University.\n\nI answer from the university's own documents, and I show where each fact came from. Ask me about:\n\n- **Courses, credits and the curriculum** -- what the department offers, and what each course carries\n- **Fees** -- per-credit and semester fees, and the office that owns them\n- **Admissions and examinations** -- eligibility, the rules, schedules and results\n- **The library, student affairs and campus life** -- the services, the contacts, and how the offices work\n- **Your own recor",
+      "refused": false,
+      "failed": false,
+      "sources": []
+    },
+    {
+      "id": "F002",
+      "question": "thanks",
+      "category": "format.greeting",
+      "source": "none",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "You are welcome. Ask me the next one.",
+      "refused": false,
+      "failed": false,
+      "sources": []
+    },
+    {
+      "id": "F003",
+      "question": "cse322 exam date",
+      "category": "format.fragment",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "The CSE322 exam date and related entries from the sources are:\n\n- CSE322, Section 19: Date: 27 November 26 Friday, Time: 2:15 PM - 3:45 PM, Total Students: 5, Room: 410, Course Teacher: rakesh [S1]\n- CSE322, Section 17: Date: 27 November 26 Friday, Time: 8:00 AM - 9:30 AM, Total Students: 40, Room: 701, Course Teacher: shafiul [S2]\n- CSE322, Section 18: Date: 27 November 26 Friday, Time: 8:00 AM - 9:30 AM, Total Students: 12, Room: 324, Course Teacher: mubashwir [S2]\n- CSE322 presentation: 9 March 2026 in Room 402 (submission deadline 12 March 2026) [S4]\n- CSE322 viva: 22 April 2026 at ten in ",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "S1",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S2",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S3",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S4",
+          "authority": "supplied",
+          "document": "CSE322 presentation schedule"
+        },
+        {
+          "label": "S5",
+          "authority": "supplied",
+          "document": "UI check uploaded notice"
+        },
+        {
+          "label": "S6",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        }
+      ]
+    },
+    {
+      "id": "F004",
+      "question": "exam routine",
+      "category": "format.fragment",
+      "source": "document",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "Your document \"LAB Exam routine cse\" says [S3]:\n\nd SL: 4; Date: 27 November 26 Friday; Course Code: CHE102; Section: 17; Time: 2:15 PM - 3:45 PM; Total Students: 9; Room: 410; Course Teacher: anowarh [S3]\n\nPresidency University LAB. FINAL Examination Schedule (Fall 2026) CSE Weekend SL: 1; Date: 27 November 26 Friday; Course Code: CSE208; Section: 17; Time: 3:50 PM - 5:20 PM; Total Students: 37; Room: 410; Course Teacher: reyazul [S3]\n\nPresidency University LAB. FINAL Examination Schedule (Fall 2026) CSE Weekend SL: 2; Date: 27 November 26 Friday; Course Code: CSE208; Section: 19; Time: 3:50 P",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: schedule"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "S1",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S2",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S3",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S4",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        },
+        {
+          "label": "S5",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S6",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        }
+      ]
+    },
+    {
+      "id": "F005",
+      "question": "hostel",
+      "category": "format.fragment",
+      "source": "corpus",
+      "answerable": false,
+      "expected_keywords": [],
+      "verdict": "refused",
+      "missing_keywords": [],
+      "answer": "I could not find that in the Presidency University documents I have.\n\nThis assistant answers from its own corpus of official documents and from the pages of the open web when the question is not about the university, and it will not guess. For this kind of question, please contact the office that owns the information -- the Academic Office for registration, examination and course matters, the Controller's Office for fees and financial matters, or the Department of CSE office for course and lab matters.",
+      "refused": true,
+      "failed": false,
+      "sources": []
+    },
+    {
+      "id": "F006",
+      "question": "What are my CGPA and my attendance?",
+      "category": "format.multipart",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "- CGPA: 3.6 [P2]\n\nI could not find that in your own record -- - Attendance: I could not find that in the Presidency University documents I have. Please contact the Admissions and Registrar's Office.",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: results"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        }
+      ]
+    },
+    {
+      "id": "F007",
+      "question": "When is my final exam and who teaches it?",
+      "category": "format.multipart",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "- Course Code: CSE402, Section: 19, Date: 27 November 26 Friday, Time: 8:00 AM - 9:30 AM, Room: 614, Course Teacher: munzer [S4]\n- Course Code: CSE471, Section: 17, Date: 27 November 26 Friday, Time: 5:25 PM - 6:55 PM, Room: 324, Course Teacher: mubashwir [S3]",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: schedule"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P3",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        },
+        {
+          "label": "S1",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        },
+        {
+          "label": "S2",
+          "authority": "supplied",
+          "document": "LAB Exam routine CSE"
+        },
+        {
+          "label": "S3",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S4",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S5",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        },
+        {
+          "label": "S6",
+          "authority": "supplied",
+          "document": "LAB Exam routine cse"
+        }
+      ]
+    },
+    {
+      "id": "F008",
+      "question": "Can you please tell me about the scholarship?",
+      "category": "format.polite",
+      "source": "corpus",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "The scholarships and financial benefits available are:\n- Golden GPA Holders (SSC & HSC) — 100% Scholarship [S1]\n- English Medium Students — 100% Scholarship [S1]\n- 20% Tuition Fee Waiver for Indigenous Students [S1]\n- 10% Siblings/Spouse Waiver [S1]\n- 5% Group Waiver [S1]",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Admissions"
+        }
+      ]
+    },
+    {
+      "id": "F009",
+      "question": "plz tell me the fees for msc",
+      "category": "format.typo",
+      "source": "corpus",
+      "answerable": false,
+      "expected_keywords": [],
+      "verdict": "refused",
+      "missing_keywords": [],
+      "answer": "I could not find that in the Presidency University documents I have. Please contact the admission office.",
+      "refused": true,
+      "failed": false,
+      "sources": [
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Department of Computer Science & Engineering"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Programs Offering - Department of Law and Justice"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Programs Offering - Department of Computer Science & Engineering"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Department of Electrical & Electronic Engineering"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Programs Offering - Department of Electrical & Electronic Engineering"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Admissions"
+        }
+      ]
+    },
+    {
+      "id": "F010",
+      "question": "What is the requirment for taking admission?",
+      "category": "format.typo",
+      "source": "corpus",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "The required documents at the time of admission are:\n- Photo copies of SSC Academic Transcript, Certificate [S1]\n- Photo copies of HSC/Diploma Academic Transcript, Certificate [S1]\n- Two copies of passport-size photograph [S1]\n- A copy of the Student's Birth Certificate and NID [S1]\n- Photo copies of Bachelor Academic Transcript, Certificate (for Master's Program) [S1]\n- Job Experience Letter. (For EMBA) [S1]\n\nFor undergraduate programs, the required documents are:\n- One filled out Application Form [S2]\n- 2 copies of recent passport size color photo [S2]\n- Photocopy of all relevant Certificate",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Department of Economics"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Admissions"
+        }
+      ]
+    },
+    {
+      "id": "F011",
+      "question": "What is the semester fee of BSc in CSE?",
+      "category": "format.mixed",
+      "source": "corpus",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "The provided sources do not mention a specific \"semester fee\" for the BSc in CSE; instead, they provide the credit hours, per-credit fees, total fees, and package costs as follows:\n\n| Programs | Credit Hours | Per Credit Fee (BDT) | Total Fee (BDT) | Merit Scholarship / Total Cost (BDT) |\n| :--- | :--- | :--- | :--- | :--- |\n| BSc in CSE Day Batch | 134+6 [S1] | 4,700/- [S1] | 7,47,800/- [S1] | Merit Scholarship: 6,84,820 (6.00–6.99 10%), 6,53,330 (7.00–7.99 15%), 5,90,350 (8.00–8.99 25%), 4,95,880 (9.00–9.99 40%), 4,32,900 (10 50%), 1,80,980 (10* 90%), 1,18,000 (10* 100%) [S1] |\n| BSc in CSE ",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Department of Computer Science & Engineering"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Programs Offering - Department of Computer Science & Engineering"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Programs Offering - Department of Computer Science & Engineering"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Programs Offering - Department of Electrical & Electronic Engineering"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Department of Electrical & Electronic Engineering"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Admissions"
+        }
+      ]
+    },
+    {
+      "id": "B001",
+      "question": "মেডিকেল সেন্টারের জরুরি নম্বর কত?",
+      "category": "format.bangla",
+      "source": "corpus",
+      "answerable": true,
+      "expected_keywords": [
+        "01958-657249"
+      ],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "মেডিকেল সেন্টারের জরুরি যোগাযোগের নম্বরটি হলো: ০১৯৫৮-৬৫৮২৪৯ [S6] (নোট: সূত্রে নম্বরটি ০১৯৫৮-৬৫৭২৪৯ এভাবে দেওয়া আছে) [S6]।",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Medical Center"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Medical Center"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Presidency University | UGC Approved Private University in Dhaka"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Research Centers"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Presidency University | UGC Approved Private University in Dhaka"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Medical Center"
+        },
+        {
+          "label": "E1",
+          "authority": "external",
+          "document": "জরুরি সেবার হটলাইন এবং কল সেন্টারের নম্বরসমূহ - ইকবির"
+        },
+        {
+          "label": "E2",
+          "authority": "external",
+          "document": "হাসপাতাল, ক্লিনিক ও ডায়াগনস্টিক সেন্টার — ডাক্তারের তালিকা ও ফোন নম্বর ..."
+        },
+        {
+          "label": "E3",
+          "authority": "external",
+          "document": "বাংলাদেশে জরুরি সেবার হটলাইন নম্বরসমূহ ২০২৬ — সম্পূর্ণ তালিকা"
+        },
+        {
+          "label": "E4",
+          "authority": "external",
+          "document": "মালয়েশিয়াগামী কর্মীদের জন্য অনুমোদিত ৩৪ মেডিকেল সেন্টারের তালিকা"
+        },
+        {
+          "label": "E5",
+          "authority": "external",
+          "document": "মালয়েশিয়া অনুমোদিত মেডিকেল সেন্টার তালিকা ২০২৬ Fwcms"
+        }
+      ]
+    },
+    {
+      "id": "B002",
+      "question": "আমার ফলাফল কত?",
+      "category": "format.bangla",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "আপনার CGPA ৩.৬ এবং আপনার সমাপ্ত ক্রেডিট ১১০ [P2]। আপনার সেমিস্টার অনুযায়ী অর্জিত কোর্সের ফলাফল নিচে দেওয়া হলো:\n\n* Spring-24 -- Course: CSE107; Title: Introduction to Computer Science; Section: 15; Credit: 3.00; Grade: A [P1]\n* Spring-24 -- Course: MAT121; Title: Pre-Calculus; Section: 15; Credit: 3.00; Grade: A+ [P1]\n* Spring-24 -- Course: PHY109; Title: General Physics II; Section: 15; Credit: 3.00; Grade: A+ [P1]\n* Spring-24 -- Course: PHY110; Title: General Physics II Laboratory; Section: 15; Credit: 1.00; Grade: A+ [P1]\n* Spring-24 -- Course: SOC103; Title: Sociology; Section: 15; Credit:",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: results"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your SIMS record: profile"
+        },
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Contact Us"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Log in » Presidency University"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Masters Program ভর্তি"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Weekend Program ভর্তি"
+        }
+      ]
+    },
+    {
+      "id": "B003",
+      "question": "পরীক্ষার ফি কত টাকা?",
+      "category": "format.bangla",
+      "source": "corpus",
+      "answerable": false,
+      "expected_keywords": [],
+      "verdict": "refused",
+      "missing_keywords": [],
+      "answer": "আমার কাছে থাকা প্রেসিডেন্সি বিশ্ববিদ্যালয়ের নথিতে এই তথ্য পাওয়া গেল না।\n\nএই সহায়ক নিজের সংগ্রহ করা অফিসিয়াল নথি থেকে এবং প্রশ্নটি বিশ্ববিদ্যালয়ের বিষয় না হলে ওপেন ওয়েব থেকে উত্তর দেয়, এবং অনুমান করে না। এই ধরনের প্রশ্নের উত্তরের জন্য সংশ্লিষ্ট বিভাগে যোগাযোগ করুন — নিবন্ধন, পরীক্ষা ও কোর্স বিষয়ে একাডেমিক অফিস, ফি ও আর্থিক বিষয়ে কন্ট্রোলারের অফিস, আর কোর্স ও ল্যাব বিষয়ে সিএসই বিভাগের অফিস।",
+      "refused": true,
+      "failed": false,
+      "sources": [
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Bachelor / Honor's ভর্তি"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "Weekend Program ভর্তি"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "Masters Program ভর্তি"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Admissions"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Modern Library"
+        },
+        {
+          "label": "S6",
+          "authority": "supplied",
+          "document": "LAB Exam routine"
+        }
+      ]
+    },
+    {
+      "id": "B004",
+      "question": "আমার ল্যাব এক্সাম কবে?",
+      "category": "format.bangla",
+      "source": "record",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "আপনার ল্যাব এক্সামের সময়সূচী নিচে দেওয়া হলো:\n\n* CSE402, section 19: 8:00 AM - 9:30 AM, Room 614, teacher munzer [P2]\n* CSE471, section 17: 5:25 PM - 6:55 PM, Room 324, teacher mubashwir [P2]",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your SIMS record: courses"
+        },
+        {
+          "label": "P2",
+          "authority": "personal",
+          "document": "Your register, checked against your schedules"
+        }
+      ]
+    },
+    {
+      "id": "W001",
+      "question": "What is the latest news about Bangladesh universities?",
+      "category": "web",
+      "source": "web",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "According to external sources, the latest news regarding Bangladesh universities includes the following:\n\n*   **University of Dhaka:** Recent news includes the distribution of prizes for the annual literary, cultural, and internal sports competition at Shamsun Nahar Hall, the Vice-Chancellor's emphasis on the need for a strong research culture for meaningful scientific progress, a delegation from Canada and the UK calling on the Vice-Chancellor, and the Vice-Chancellor's call to ensure the participation of young researchers in the country's scientific activities [E1] (URL: https://www.du.ac.bd",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "S1",
+          "authority": "official",
+          "document": "Contact Us"
+        },
+        {
+          "label": "S2",
+          "authority": "official",
+          "document": "History & Heritage"
+        },
+        {
+          "label": "S3",
+          "authority": "official",
+          "document": "University Ranking"
+        },
+        {
+          "label": "S4",
+          "authority": "official",
+          "document": "Presidency University | UGC Approved Private University in Dhaka"
+        },
+        {
+          "label": "S5",
+          "authority": "official",
+          "document": "Accreditation"
+        },
+        {
+          "label": "S6",
+          "authority": "official",
+          "document": "Notices & Events"
+        },
+        {
+          "label": "E1",
+          "authority": "external",
+          "document": "Latest News - University of Dhaka"
+        },
+        {
+          "label": "E2",
+          "authority": "external",
+          "document": "দৈনিক শিক্ষা আজকের সর্বশেষ খবর | ব্রেকিং নিউজ"
+        },
+        {
+          "label": "E3",
+          "authority": "external",
+          "document": "bangladesh universities News and Updates from The Economic Times - Page 1"
+        },
+        {
+          "label": "E4",
+          "authority": "external",
+          "document": "দৈনিক শিক্ষা খবর: আজকের সংবাদ ও আপডেট প্রতিবেদন | প্রথম আলো"
+        },
+        {
+          "label": "E5",
+          "authority": "external",
+          "document": "THE World University Rankings 2027: Where do Bangladeshi universities ..."
+        }
+      ]
+    },
+    {
+      "id": "W002",
+      "question": "Who won the last CSE programming contest?",
+      "category": "web",
+      "source": "web",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "I looked for information regarding the winner of the \"last\" CSE programming contest in all provided sources, but the sources only mention specific past events (such as the CSE Fest 2025 programming contest [E2] and the 12th IUT ICT Fest IUPC 2026 [E4]) without identifying which one is the most recent or declaring an overall winner of a singular \"last\" contest.\n\nI could not find a reliable answer to that.",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "P1",
+          "authority": "personal",
+          "document": "Your own record, calculated"
+        },
+        {
+          "label": "E1",
+          "authority": "external",
+          "document": "Feni University students win all three contests at TechFest Feni 2026"
+        },
+        {
+          "label": "E2",
+          "authority": "external",
+          "document": "CSE Fest 2025 Highlighted the Talent of Young Coders in the Programming ..."
+        },
+        {
+          "label": "E3",
+          "authority": "external",
+          "document": "Feni University teams win top 5 places in idea pitch contest"
+        },
+        {
+          "label": "E4",
+          "authority": "external",
+          "document": "CSE- Computer Science & Engineering"
+        },
+        {
+          "label": "E5",
+          "authority": "external",
+          "document": "Buet, Sust teams win CSE Carnival contests | The Business Standard"
+        }
+      ]
+    },
+    {
+      "id": "W003",
+      "question": "What is the weather in Dhaka today?",
+      "category": "web",
+      "source": "web",
+      "answerable": true,
+      "expected_keywords": [],
+      "verdict": "answered",
+      "missing_keywords": [],
+      "answer": "The weather in Dhaka is ☀️ +27°C +28°C 55% ↘4km/h [E1]. This answer comes from an external source: https://wttr.in/Dhaka?format=%25l:+%25c+%25t+%25f+%25h+%25w",
+      "refused": false,
+      "failed": false,
+      "sources": [
+        {
+          "label": "E1",
+          "authority": "external",
+          "document": "The weather in Dhaka right now"
+        }
+      ]
+    }
+  ]
+}

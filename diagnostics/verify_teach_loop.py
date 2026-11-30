@@ -165,10 +165,21 @@ def main() -> int:
         )
 
         # 6. Everything taught is listed, with its provenance.
+        #
+        # The count is not the point: the corpus may already hold
+        # documents the student taught it earlier -- the bundle ships
+        # the corpus the student actually uses, uploads and all -- and
+        # a check that says "exactly two items" is a check that fails
+        # for a corpus that grew.  What has to be true is that the two
+        # things taught here are listed, and that nothing in the list
+        # is claimed to be the university's own.
         taught = list_knowledge(settings)
+        listed = {(entry.kind, entry.authority) for entry in taught}
         check(
             "everything taught is listed with its provenance",
-            len(taught) == 2 and all(not entry.is_official for entry in taught),
+            ("correction", "student correction") in listed
+            and ("document", "supplied") in listed
+            and all(not entry.is_official for entry in taught),
             f"{len(taught)} item(s): " + ", ".join(f"{e.kind}/{e.authority}" for e in taught),
         )
 

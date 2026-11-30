@@ -26,7 +26,23 @@ from ..textproc import content_tokens, sentences
 #: sources, so both have to be recognised -- a citation to ``[P1]`` that
 #: the verifier does not know about would be reported as an invalid
 #: label, and the student would be told their own record was made up.
-CITATION_RE = re.compile(r"\[(S\d+|P\d+)\]")
+#:
+#: ``E`` is an **external** source: a page from the open web that the
+#: assistant searched because the corpus could not answer the question.
+#: It is a real citation too, and the letter says whose words it is --
+#: the answer quotes it as the web's, not as the university's.
+#: A citation marker.  It may name more than one source: the model
+#: writes "[P1, P2]" when a sentence rests on the student's timetable
+#: **and** on the fact that Classroom is not connected, and that is a
+#: citation, not an uncited sentence.  The markers are collected and
+#: checked one by one.
+CITATION_RE = re.compile(r"\[([SPE]\d+(?:\s*,\s*[SPE]\d+)*)\]")
+
+
+def _split_labels(raw: str) -> list[str]:
+    """The labels inside one citation marker: "P1, P2" -> ["P1", "P2"]."""
+
+    return [part.strip() for part in (raw or "").split(",") if part.strip()]
 
 # A sentence must share at least this fraction of its content words with the
 # cited passage to be counted as supported.
@@ -107,9 +123,10 @@ def extract_labels(text: str) -> list[str]:
     """All citation labels in ``text``, in order, without duplicates."""
 
     seen: list[str] = []
-    for label in CITATION_RE.findall(text or ""):
-        if label not in seen:
-            seen.append(label)
+    for raw in CITATION_RE.findall(text or ""):
+        for label in _split_labels(raw):
+            if label not in seen:
+                seen.append(label)
     return seen
 
 
@@ -181,7 +198,11 @@ def verify_citations(answer: str, sources: dict[str, str]) -> CitationReport:
         return report
 
     for sentence in sentences_with_citations(answer):
-        labels = CITATION_RE.findall(sentence)
+        labels: list[str] = []
+        for raw in CITATION_RE.findall(sentence):
+            for label in _split_labels(raw):
+                if label not in labels:
+                    labels.append(label)
         if not labels:
             if _is_content_sentence(sentence):
                 report.uncited_sentences.append(sentence.strip())

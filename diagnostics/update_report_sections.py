@@ -2,6 +2,17 @@
 
 Both edits are exact text replacements, done in one place so the report
 keeps one line-ending convention.
+
+Historical note: this script patches ``docs/BUILD_REPORT.md``, the build
+report written for the original local-model (Ollama) version of the
+project.  The commands it writes -- ``--llm ollama`` with
+``CAMPUS_PU_LLM_MODEL=gemma3:1b`` -- are the ones that were actually run
+at that time, so they are kept verbatim: the report is a record of what
+happened, and rewriting it would misstate the project's history.  The
+local model is gone from the running code (the provider set is now
+``auto|gemini|extractive``), so do not re-run this script against the
+current tree expecting the commands it writes to still work; use
+``python -m campus_pu --llm extractive eval`` or ``--llm gemini`` instead.
 """
 
 from __future__ import annotations

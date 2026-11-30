@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -14,6 +15,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
+
+# The open-web search is off for the test run.
+#
+# The tests are about what the assistant does with the documents it has,
+# and a search would put the internet between the test and the answer:
+# the suite would depend on whether DuckDuckGo was reachable, a test
+# that expects a refusal would get an answer on a good day and a refusal
+# on a bad one, and a machine with no route out would fail the build.
+# The web search has its own tests, and they stub the network.
+os.environ["CAMPUS_PU_WEB_SEARCH"] = "0"
 
 from campus_pu.util import ensure_ascii_stream  # noqa: E402
 

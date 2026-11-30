@@ -1,18 +1,26 @@
 """Language-model providers.
 
-CAMPUS.PU is designed to run a local model through Ollama.  Two other
-providers exist so the system still works on a machine where that is not
-possible, and so the test suite never needs a model at all:
+CAMPUS.PU answers with Google's Gemini API.  It is the only real
+language-model backend: there is no local model server any more, so a
+question that needs a model needs a Gemini API key.
 
-    ollama    the intended path.  A quantised open-weights model served
-              locally.  No network, no account.
-    opencode  the OpenCode CLI, used as a development fallback.  It can
-              talk to a local model too, but it may also reach a hosted
-              provider, so it is never the default.
+Two other providers exist so the system still works on a machine where
+no key is configured, and so the test suite never needs a model at all:
+
+    gemini     the real path.  Google's Gemini API, called directly
+               over HTTP.  The question and the retrieved passages go
+               to Google, so it needs GEMINI_API_KEY.
     extractive a deterministic, offline answerer that quotes the retrieved
-              passages.  It cannot hallucinate, because it only ever
-              copies corpus text.  It exists so that the grounding
-              pipeline can be exercised and tested without a model.
+               passages.  It cannot hallucinate, because it only ever
+               copies corpus text.  It exists so that the grounding
+               pipeline can be exercised and tested without a model.
+
+The OpenCode CLI provider is still in this module, because it is useful
+while developing, but it is **not** a completion backend and it is never
+returned by :func:`build_provider`.  It is an agent: it prepends its
+own system prompt and answers "Ready. What would you like me to do?"
+instead of the question.  The guard inside it rejects such replies
+rather than passing them on as answers.
 
 The provider is deliberately a narrow interface: one method, text in and
 text out.  Everything model-specific lives behind it.
@@ -24,8 +32,6 @@ import json
 import os
 import shutil
 import subprocess
-import urllib.error
-import urllib.request
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any, Iterator
@@ -111,242 +117,6 @@ class LLMProvider(ABC):
 
 
 # ----------------------------------------------------------------------
-# Ollama
-# ----------------------------------------------------------------------
-
-class OllamaProvider(LLMProvider):
-    """A local Ollama server.
-
-    The request is retried a few times.  A local server on a laptop can
-    refuse a connection while it is busy loading a model or recovering
-    from one, and a benchmark run that dies because of a transient
-    refusal of connection loses the measurement -- which is exactly what
-    happened once during development.
-    """
-
-    name = "ollama"
-
-    def __init__(
-        self,
-        model: str = "qwen2.5:3b-instruct-q4_K_M",
-        host: str = "http://127.0.0.1:11434",
-        *,
-        retries: int = 3,
-        retry_delay: float = 4.0,
-        keep_alive: str = "10m",
-    ) -> None:
-        super().__init__(model)
-        self.host = host.rstrip("/")
-        self.retries = max(1, retries)
-        self.retry_delay = retry_delay
-        #: How long Ollama keeps the model in memory after the request.
-        #: Without this, Ollama unloads the model a few minutes after the
-        #: last question and the *next* question pays for loading it
-        #: again -- on a laptop that is several seconds before the first
-        #: token, every single time.  Measured here: with the model held
-        #: in memory a question's wall clock fell from about 14.5 s to
-        #: about 8.5 s, because the loading time was simply gone.
-        self.keep_alive = keep_alive
-
-    def _payload(self, messages: list[dict[str, str]], *, stream: bool,
-                 temperature: float, max_tokens: int) -> bytes:
-        """The request body for one call.
-
-        ``keep_alive`` is the single biggest speed lever available
-        locally, and it costs nothing: it asks the server to keep the
-        model resident instead of unloading it after every question.
-        """
-
-        body: dict[str, Any] = {
-            "model": self.model,
-            "messages": messages,
-            "stream": stream,
-            "options": {"temperature": temperature, "num_predict": max_tokens},
-        }
-        if self.keep_alive:
-            body["keep_alive"] = self.keep_alive
-        return json.dumps(body).encode("utf-8")
-
-    def available(self) -> bool:
-        try:
-            with urllib.request.urlopen(f"{self.host}/api/tags", timeout=2.0):
-                return True
-        except (urllib.error.URLError, OSError, ValueError):
-            return False
-
-    def list_models(self) -> list[str]:
-        try:
-            with urllib.request.urlopen(f"{self.host}/api/tags", timeout=5.0) as response:
-                body = json.loads(response.read().decode("utf-8"))
-        except (urllib.error.URLError, OSError, ValueError, json.JSONDecodeError):
-            return []
-        return [entry.get("name", "") for entry in body.get("models", [])]
-
-    def generate_stream(
-        self,
-        prompt: str,
-        *,
-        system: str = "",
-        temperature: float = 0.1,
-        max_tokens: int = 400,
-    ) -> Iterator[str]:
-        """Stream the answer from the Ollama server.
-
-        Ollama's chat endpoint can return newline-delimited JSON, one
-        object per token, when ``stream`` is true.  Reading it line by
-        line is what makes the answer appear as it is written rather
-        than all at once at the end, which is the single biggest thing
-        that makes an interface feel like a conversation.
-
-        The retries are the same as :meth:`generate`.  A local server
-        refuses connections while it is loading a model, and a chat
-        interface that gives up on the first refusal looks broken.
-        """
-
-        import time
-
-        messages: list[dict[str, str]] = []
-        if system:
-            messages.append({"role": "system", "content": system})
-        messages.append({"role": "user", "content": prompt})
-
-        payload = self._payload(
-            messages,
-            stream=True,
-            temperature=temperature,
-            max_tokens=max_tokens,
-        )
-
-        last_error = ""
-        for attempt in range(self.retries):
-            request = urllib.request.Request(
-                f"{self.host}/api/chat",
-                data=payload,
-                headers={"Content-Type": "application/json"},
-            )
-            try:
-                with urllib.request.urlopen(request, timeout=300) as response:
-                    for raw in response:
-                        line = raw.decode("utf-8", "replace").strip()
-                        if not line:
-                            continue
-                        try:
-                            event = json.loads(line)
-                        except json.JSONDecodeError:
-                            continue
-                        if not isinstance(event, dict):
-                            continue
-                        if event.get("error"):
-                            raise ProviderError(str(event["error"]))
-                        message = event.get("message") or {}
-                        chunk = message.get("content") or ""
-                        if chunk:
-                            yield chunk
-                        if event.get("done"):
-                            return
-                    return
-            except urllib.error.HTTPError as error:
-                # A 4xx is the model's answer, not a transport problem:
-                # retrying it will not help.
-                detail = ""
-                try:
-                    detail = error.read().decode("utf-8", "replace")[:300]
-                except Exception:
-                    pass
-                raise ProviderError(f"HTTP {error.code}: {detail}")
-            except (urllib.error.URLError, OSError, ValueError) as error:
-                last_error = f"{type(error).__name__}: {error}"
-                if attempt + 1 < self.retries:
-                    time.sleep(self.retry_delay * (attempt + 1))
-                    continue
-                raise ProviderError(last_error)
-
-        raise ProviderError(last_error or "the model backend failed")
-
-    def generate(
-        self,
-        prompt: str,
-        *,
-        system: str = "",
-        temperature: float = 0.1,
-        max_tokens: int = 400,
-    ) -> LLMResult:
-        import time
-
-        started = time.perf_counter()
-        messages: list[dict[str, str]] = []
-        if system:
-            messages.append({"role": "system", "content": system})
-        messages.append({"role": "user", "content": prompt})
-
-        payload = self._payload(
-            messages,
-            stream=False,
-            temperature=temperature,
-            max_tokens=max_tokens,
-        )
-
-        last_error = ""
-        for attempt in range(self.retries):
-            request = urllib.request.Request(
-                f"{self.host}/api/chat",
-                data=payload,
-                headers={"Content-Type": "application/json"},
-            )
-            try:
-                with urllib.request.urlopen(request, timeout=300) as response:
-                    body = json.loads(response.read().decode("utf-8"))
-            except urllib.error.HTTPError as error:
-                # A 4xx is the model's answer, not a transport problem:
-                # retrying it will not help.
-                detail = ""
-                try:
-                    detail = error.read().decode("utf-8", "replace")[:300]
-                except Exception:
-                    pass
-                return LLMResult(
-                    ok=False,
-                    provider=self.name,
-                    model=self.model,
-                    error=f"HTTP {error.code}: {detail}",
-                    elapsed_ms=(time.perf_counter() - started) * 1000,
-                )
-            except (urllib.error.URLError, OSError, ValueError, json.JSONDecodeError) as error:
-                last_error = f"{type(error).__name__}: {error}"
-                if attempt + 1 < self.retries:
-                    time.sleep(self.retry_delay * (attempt + 1))
-                    continue
-                return LLMResult(
-                    ok=False,
-                    provider=self.name,
-                    model=self.model,
-                    error=last_error,
-                    elapsed_ms=(time.perf_counter() - started) * 1000,
-                )
-
-            message = body.get("message", {}) or {}
-            return LLMResult(
-                text=(message.get("content") or "").strip(),
-                ok=True,
-                provider=self.name,
-                model=self.model,
-                elapsed_ms=(time.perf_counter() - started) * 1000,
-                meta={
-                    "eval_count": body.get("eval_count"),
-                    "total_duration": body.get("total_duration"),
-                },
-            )
-
-        return LLMResult(
-            ok=False,
-            provider=self.name,
-            model=self.model,
-            error=last_error,
-            elapsed_ms=(time.perf_counter() - started) * 1000,
-        )
-
-
-# ----------------------------------------------------------------------
 # OpenCode CLI
 # ----------------------------------------------------------------------
 
@@ -392,8 +162,8 @@ class OpenCodeProvider(LLMProvider):
     The agent replies are therefore detected and rejected, so a
     misconfigured deployment fails loudly instead of answering a student
     with "Ready. What would you like me to do?".  Use
-    :class:`OllamaProvider` or :class:`~campus_pu.llm.http_providers.GeminiProvider`
-    for real answering.
+    :class:`~campus_pu.llm.http_providers.GeminiProvider` for real
+    answering.
     """
 
     name = "opencode"
@@ -503,7 +273,7 @@ class OpenCodeProvider(LLMProvider):
                 model=self.model,
                 error=(
                     "OpenCode replied as an agent rather than answering the "
-                    "question. It is not a completion backend; use Ollama or "
+                    "question. It is not a completion backend; use Gemini or "
                     "a plain chat-completion API."
                 ),
                 elapsed_ms=(time.perf_counter() - started) * 1000,
@@ -578,17 +348,31 @@ def _is_question_echo(sentence: str, query_tokens: set[str]) -> bool:
     answer.  It has to look like a question *and* add nothing the
     question did not already say, so that a sentence like "Our vision"
     is still allowed to answer "what is the vision".
+
+    A sentence that asks the question is an echo even when it wears a
+    label.  The title of a correction is "Correction: What is the CSE
+    laboratory registration code?", and the label is not information --
+    it is the name of the document the answer sits in.  So a sentence
+    that ends in a question mark is judged on how much of the question
+    it repeats, rather than on whether it repeats it word for word.
     """
 
     stripped = (sentence or "").strip()
     if not stripped:
         return False
     content = set(content_tokens(stripped))
-    if not content or not content <= query_tokens:
+    if not content:
         return False
     lowered = stripped.lower()
+
     if stripped.endswith("?"):
-        return True
+        if content <= query_tokens:
+            return True
+        shared = content & query_tokens
+        return len(shared) >= 2 and len(shared) >= 0.75 * len(query_tokens)
+
+    if not content <= query_tokens:
+        return False
     words = set(tokenize(lowered, drop_stopwords=True))
     return bool(words & _QUESTION_WORDS)
 
@@ -821,7 +605,15 @@ def extract_question(prompt: str) -> str:
 # ----------------------------------------------------------------------
 
 def build_provider(settings: Settings) -> LLMProvider:
-    """Choose a provider, honouring ``settings.llm_provider``."""
+    """Choose a provider, honouring ``settings.llm_provider``.
+
+    ``gemini`` asks for Google and nothing else.  ``extractive`` (and
+    its older name ``offline``) asks for the deterministic fallback.
+    ``auto`` -- the default -- asks for Gemini when a key is configured
+    and falls back to the deterministic answerer when there is none, so
+    a machine with no key still answers from the corpus instead of
+    failing outright.
+    """
 
     choice = (settings.llm_provider or "auto").lower()
 
@@ -829,47 +621,30 @@ def build_provider(settings: Settings) -> LLMProvider:
         return ExtractiveProvider()
     if choice == "extractive":
         return ExtractiveProvider()
-    if choice == "ollama":
-        return OllamaProvider(
-            model=settings.llm_model or "qwen2.5:3b-instruct-q4_K_M",
-            host=settings.ollama_host,
-            keep_alive=settings.ollama_keep_alive,
-        )
     if choice == "gemini":
         from .http_providers import GeminiProvider, gemini_keys
 
         keys = gemini_keys()
         return GeminiProvider(
-            model=settings.llm_model or "gemini-2.5-flash",
+            model=settings.llm_model,
             api_key=keys[0] if keys else "",
         )
-    if choice == "opencode":
-        return OpenCodeProvider(model=settings.llm_model)
 
-    # auto: a local model first, then a plain completion API, then the
-    # deterministic fallback.
+    # auto: the one real backend when it is configured, and the
+    # deterministic fallback when it is not.
     #
-    # The OpenCode CLI is deliberately NOT in this chain.  It is an
-    # agent, not a completion endpoint: it prepends its own system
-    # prompt and answers "Ready. What would you like me to do?" instead
-    # of the question.  It stays available behind an explicit
-    # `--llm opencode` for development, and the guard in
-    # OpenCodeProvider rejects its agent replies rather than passing
-    # them on as answers.
-    ollama = OllamaProvider(
-        model=settings.llm_model or "qwen2.5:3b-instruct-q4_K_M",
-        host=settings.ollama_host,
-        keep_alive=settings.ollama_keep_alive,
-    )
-    if ollama.available():
-        return ollama
-
+    # The OpenCode CLI is deliberately NOT in this chain, and this
+    # function never returns it.  It is an agent, not a completion
+    # endpoint: it prepends its own system prompt and answers "Ready.
+    # What would you like me to do?" instead of the question.  It stays
+    # in the module for development, and the guard in OpenCodeProvider
+    # rejects its agent replies rather than passing them on as answers.
     from .http_providers import GeminiProvider, gemini_keys
 
     keys = gemini_keys()
     if keys:
         return GeminiProvider(
-            model=settings.llm_model or "gemini-2.5-flash",
+            model=settings.llm_model,
             api_key=keys[0],
         )
 

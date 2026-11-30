@@ -18,6 +18,36 @@ PROJECT_ROOT = PACKAGE_ROOT.parent
 _ENV_PREFIX = "CAMPUS_PU_"
 
 
+def load_dotenv(path: Path | None = None) -> None:
+    """Read ``KEY=value`` lines from ``.env`` beside the code.
+
+    This is where a Gemini API key goes, so it never has to be typed
+    into a terminal or committed.  Variables that are already set in the
+    environment win, and a missing file is not an error.  ``.env`` is in
+    ``.gitignore`` and is excluded from the package.
+    """
+
+    target = path or (PROJECT_ROOT / ".env")
+    try:
+        lines = target.read_text(encoding="utf-8-sig").splitlines()
+    except OSError:
+        return
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip()
+        if key.lower().startswith("export "):
+            key = key[7:].strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+load_dotenv()
+
+
 def _env(name: str) -> str | None:
     value = os.environ.get(_ENV_PREFIX + name.upper())
     return value if value not in (None, "") else None
@@ -75,28 +105,27 @@ class Settings:
     user_name: str = "Soron"
 
     # --- language model ----------------------------------------------------
-    # auto -> try ollama, then a plain completion API, then the offline stub.
+    # auto -> Gemini when a key is configured, otherwise the offline stub.
+    # There is no local model any more: Gemini is the only real backend.
     llm_provider: str = "auto"
-    # Gemma 3 1B is the floor of the laptop tier: it runs on an 8 GB
-    # machine with no GPU and is small enough to keep on disk.  The
-    # proposal's target for that tier is a 3B model, so a run with this
-    # model is a lower bound on the tier, not the tier itself.
-    llm_model: str = "gemma3:1b"
+    # The Gemini model to call.  An empty value means "let the provider
+    # choose the default"; a name that is not a Gemini model name is
+    # ignored by the provider rather than sent and rejected by Google.
+    llm_model: str = ""
     llm_timeout_s: int = 180
     llm_temperature: float = 0.1
-    # A grounded answer is a paragraph or a short list.  Letting a small
-    # model generate 900 tokens only invites padding.
+    # A grounded answer is a paragraph, a short list, or a small table.
     #
-    # Measured, not guessed.  On this machine the answer costs about
-    # 15 tokens a second, so the token cap *is* the worst-case
-    # latency: 900 tokens is a minute of the student's time, and the
-    # measurement showed one question in ten running all the way to the
-    # old 900-token cap -- 47 seconds -- for an answer that was
-    # unreadable padding.  A grounded answer that is worth reading is
-    # well under 400 tokens, and the answers measured on the
-    # benchmark average 87.  The cap is the brake on the tail, and the
-    # repetition stop below catches the other kind of runaway.
-    llm_max_tokens: int = 400
+    # The old 400-token cap was measured against a 1B model generating on
+    # this machine's CPU, where the cap *was* the worst-case latency: at
+    # about 15 tokens a second, 900 tokens was a minute of the student's
+    # time, and one question in ten ran all the way to the old cap for
+    # padding nobody wanted to read.  Gemini generates on Google's
+    # hardware, so that reasoning does not transfer: the same answer
+    # arrives in about a second, and the cap now only decides how much
+    # can be said, not how long the student waits.  A richer answer with
+    # a table in it needs room, so the cap is raised to 1500.
+    llm_max_tokens: int = 1500
     # Stop the generation the moment the answer starts repeating itself,
     # instead of generating the loop and throwing it away afterwards.
     # The rule is the same one the post-hoc cut uses, so the answer that
@@ -104,7 +133,7 @@ class Settings:
     llm_stop_on_repetition: bool = True
 
     # --- embeddings --------------------------------------------------------
-    # auto -> try fastembed, then ollama, then the deterministic hash backend.
+    # auto -> try fastembed, then the deterministic hash backend.
     embedding_backend: str = "auto"
     embedding_model: str = ""
     embedding_dim: int = 384
@@ -120,6 +149,27 @@ class Settings:
     rrf_k: int = 60
     lexical_weight: float = 0.5
     dense_weight: float = 0.5
+    # The weight of the third retrieval channel: the heading the
+    # university filed a passage under.  It is a channel of its own
+    # rather than part of the lexical weight, because it answers a
+    # different question -- not "does this passage share words with the
+    # question" but "did the university file this passage under a
+    # heading that is about the question".
+    heading_weight: float = 0.35
+    # The weight of the fourth retrieval channel: the kind of schedule
+    # the passage belongs to.  The university publishes two exam
+    # schedules for the same programme -- one for the laboratory exams
+    # and one for the written finals -- and the two say almost the same
+    # words, so the words of the question cannot tell them apart.  A
+    # question that says "lab" or "theory" or "final" names one of them,
+    # and the passages of the other one are not evidence for it: the LAB
+    # schedule holds the LAB date, the LAB room and the LAB teacher, and
+    # a theory question answered with those is wrong in every detail.
+    #
+    # The weight is larger than the heading's because the signal is
+    # certain when it is there -- the word LAB is written into the
+    # header of the laboratory schedule -- while a heading is a hint.
+    kind_weight: float = 1.2
     bm25_k1: float = 1.5
     bm25_b: float = 0.75
 
@@ -153,9 +203,51 @@ class Settings:
     chunk_overlap: int = 150
     chunk_min_chars: int = 80
 
-    # --- ollama ------------------------------------------------------------
-    ollama_host: str = "http://127.0.0.1:11434"
-    ollama_keep_alive: str = "10m"
+    # --- personal connectors ------------------------------------------------
+    # How often the background refresher re-reads a signed-in student's
+    # own record (SIMS, Classroom, Calendar, WhatsApp).  The student's
+    # record changes without notice -- a mark is entered in the office, an
+    # assignment is posted -- so a record that was read once and never
+    # again is a record that goes stale.  The refresher keeps it current
+    # while the student is using the assistant, and the answer never
+    # waits on a fetch it did not ask for.
+    #
+    # It was fifteen minutes.  That is long enough for a student to be
+    # told their CGPA is the one it was before the office entered their
+    # next result, and the whole point of the assistant is that it knows
+    # the student's record rather than a copy of it.  A minute is short
+    # enough to be "current" and long enough not to hammer somebody
+    # else's server: the fetch is skipped when the data is already fresh.
+    connector_refresh_seconds: int = 60
+    # Whether a question pulls the data it needs before it is answered.
+    #
+    # On by default, because a student asking about their record wants
+    # the record as it is now.  The pull is bounded by
+    # ``on_demand_refresh_timeout`` and it only touches the sources the
+    # question names, so a source that is slow is given up on rather than
+    # allowed to hold the question.
+    on_demand_refresh: bool = True
+    #: How long one source gets to answer before the question is made
+    #: from the record already held.  Long enough for a SIMS sign-in and
+    #: a page fetch, short enough that a student does not think the
+    #: assistant has hung.
+    on_demand_refresh_timeout: float = 25.0
+    # Whether the refresher thread runs at all.  Off in the tests and in
+    # the benchmark, where a background fetch would be noise.
+    connector_refresh_enabled: bool = True
+    # The token Meta's webhook handshake is checked against.  Without it
+    # the handshake is refused, which is the point -- but it means the
+    # incoming-messages door needs this set before Meta will talk to
+    # the service.
+    whatsapp_verify_token: str = ""
+    # The address the service can be reached at from the internet.
+    # Meta posts to a webhook on this machine, so it needs an address
+    # the internet can see -- a tunnel, normally.  It is also the
+    # address Google's consent screen sends the student back to.
+    public_url: str = ""
+    # Load the model and the retriever in the background when the server
+    # starts, so the first question does not pay for loading them.
+    warmup: bool = True
 
     # --- behaviour ---------------------------------------------------------
     citation_required: bool = True
@@ -191,7 +283,37 @@ class Settings:
     # running to the token cap, and from a loop being stopped while it
     # is being written (§5.45) -- none of which cost the student any
     # evidence.
-    max_sources_shown: int = 5
+    # Six, and not five.  The sixth passage is where the answer often
+    # is: the passage with the medical centre's emergency contact is
+    # rank six, behind four short blocks of site furniture that mention
+    # "medical center" in a navigation line, and the retrieval
+    # measurement puts two more answerable questions in the top six
+    # than in the top five (112/120 against 110/120).  The cost is one
+    # passage of prompt.
+    max_sources_shown: int = 6
+
+    # Whether the assistant may search the open web.
+    #
+    # The web is consulted for the questions that are *not* about this
+    # university and not about this student -- what other universities
+    # charge, how a grading system works elsewhere.  Those questions
+    # have no answer in the corpus and would otherwise be refused, and a
+    # refusal that could have been researched is a bad answer.
+    #
+    # A web result never enters the official corpus and never answers a
+    # question about the university: that decision is made in code, in
+    # :func:`campus_pu.integrations.websearch.question_is_external`.
+    #
+    # It is on by default because a student who asks a question of the
+    # open web expects the open web to be consulted.
+    #
+    # The switch is ``CAMPUS_PU_WEB_SEARCH=0`` and it is read by
+    # :func:`campus_pu.integrations.websearch.enabled`, not here.  It
+    # has to work in every construction path -- a process that built its
+    # settings with ``Settings()`` rather than ``Settings.from_env()``
+    # would otherwise ignore it, and the test suite does exactly that.
+    # The field is the *capability*; the environment can veto it.
+    web_search: bool = True
     verbose: bool = False
 
     # ------------------------------------------------------------------
@@ -245,16 +367,23 @@ class Settings:
             rrf_k=pick("rrf_k", int),
             lexical_weight=pick("lexical_weight", float),
             dense_weight=pick("dense_weight", float),
+            heading_weight=pick("heading_weight", float),
+            kind_weight=pick("kind_weight", float),
             refuse_threshold=pick("refuse_threshold", float),
             refuse_min_lexical=pick("refuse_min_lexical", float),
             refuse_min_coverage=pick("refuse_min_coverage", float),
             chunk_chars=pick("chunk_chars", int),
             chunk_overlap=pick("chunk_overlap", int),
-            ollama_host=pick("ollama_host", str),
             llm_temperature=pick("llm_temperature", float),
             llm_max_tokens=pick("llm_max_tokens", int),
             llm_stop_on_repetition=_env_bool("llm_stop_on_repetition", True),
-            ollama_keep_alive=pick("ollama_keep_alive", str),
+            connector_refresh_seconds=pick("connector_refresh_seconds", int),
+            connector_refresh_enabled=_env_bool("connector_refresh_enabled", True),
+            on_demand_refresh=_env_bool("on_demand_refresh", True),
+            on_demand_refresh_timeout=pick("on_demand_refresh_timeout", float),
+            whatsapp_verify_token=pick("whatsapp_verify_token", str),
+            public_url=pick("public_url", str),
+            warmup=_env_bool("warmup", True),
             verbose=_env_bool("verbose", False),
         )
 

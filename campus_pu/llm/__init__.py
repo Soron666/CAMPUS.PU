@@ -10,7 +10,6 @@ from .provider import (
     ExtractiveProvider,
     LLMProvider,
     LLMResult,
-    OllamaProvider,
     OpenCodeProvider,
     build_provider,
 )
@@ -19,7 +18,6 @@ __all__ = [
     "ExtractiveProvider",
     "LLMProvider",
     "LLMResult",
-    "OllamaProvider",
     "OpenCodeProvider",
     "REFUSAL_TEXT",
     "SYSTEM_PROMPT",

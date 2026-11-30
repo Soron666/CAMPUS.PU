@@ -4,8 +4,8 @@
 #
 #  The same job as run_campus_pu.bat, and written the same way: it assumes
 #  nothing about the machine it lands on.  It finds a Python, makes a
-#  virtual environment next to itself, installs what is missing, starts
-#  Ollama, pulls the model, builds the index, and then runs the program.
+#  virtual environment next to itself, installs what is missing, builds
+#  the index, and then runs the program.
 #
 #      ./run_campus_pu.sh              the chat, in your browser
 #      ./run_campus_pu.sh chat         the same, in the terminal
@@ -22,8 +22,7 @@ set -u
 
 cd "$(dirname "$0")" || exit 1
 
-MODEL="${CAMPUS_PU_LLM_MODEL:-gemma3:1b}"
-OLLAMA_URL="${CAMPUS_PU_OLLAMA_URL:-http://127.0.0.1:11434}"
+MODEL="${CAMPUS_PU_LLM_MODEL:-gemini-2.5-flash}"
 VENV_DIR="$PWD/.venv"
 VENV_PY="$VENV_DIR/bin/python"
 
@@ -83,61 +82,26 @@ if ! "$PY" -c 'import fastapi, numpy, fastembed, pdfplumber, pypdfium2, uvicorn'
         || die "the dependencies could not be installed.  Check the network and retry."
 fi
 
-# --- 4. ollama ------------------------------------------------------------------
-ollama_up() {
-    if "$PY" -c "import urllib.request; urllib.request.urlopen('$OLLAMA_URL/api/tags', timeout=3)" >/dev/null 2>&1; then
-        return 0
-    fi
-    OLLAMA_EXE="$(command -v ollama 2>/dev/null || true)"
-    if [ -z "$OLLAMA_EXE" ]; then
-        for path in /usr/local/bin/ollama /opt/homebrew/bin/ollama "$HOME/.ollama/bin/ollama"; do
-            if [ -x "$path" ]; then
-                OLLAMA_EXE="$path"
-                break
-            fi
-        done
-    fi
-    [ -n "$OLLAMA_EXE" ] || return 1
-
-    say "[*] starting the Ollama server ..."
-    "$OLLAMA_EXE" serve >/dev/null 2>&1 &
-    for _ in $(seq 1 20); do
-        if "$PY" -c "import urllib.request; urllib.request.urlopen('$OLLAMA_URL/api/tags', timeout=2)" >/dev/null 2>&1; then
-            return 0
-        fi
-        sleep 1
-    done
-    return 1
-}
-
-if ! ollama_up; then
-    say ""
-    say "[X] Ollama is not running and could not be started."
-    say "    Install it from https://ollama.com/download and try again."
-    say ""
-    exit 1
+# An optional .env file (a Gemini API key goes here).
+if [ -f .env ]; then
+    set -a
+    # shellcheck disable=SC1091
+    . ./.env
+    set +a
 fi
 
-# --- 5. the model ---------------------------------------------------------------
-if ! "$PY" -c "
-import json, urllib.request, sys
-models = [m['name'] for m in json.load(urllib.request.urlopen('$OLLAMA_URL/api/tags', timeout=10))['models']]
-sys.exit(0 if any('$MODEL' in name for name in models) else 1)
-" >/dev/null 2>&1; then
-    say "[*] pulling $MODEL ... this happens once, and needs about 800 MB"
-    OLLAMA_EXE="$(command -v ollama 2>/dev/null || echo ollama)"
-    "$OLLAMA_EXE" pull "$MODEL" || die "the model could not be pulled.  Check the network and retry."
-fi
-
-# --- 6. the index ---------------------------------------------------------------
+# --- 4. the index ---------------------------------------------------------------
 if [ ! -f "$PWD/index/chunks.jsonl" ]; then
     say "[*] building the index from the corpus ..."
     PYTHONPATH="$PWD" "$PY" -m campus_pu ingest || die "the index could not be built."
 fi
 
 export PYTHONPATH="$PWD"
-export CAMPUS_PU_LLM_MODEL="$MODEL"
-export CAMPUS_PU_OLLAMA_URL="$OLLAMA_URL"
+# The service stops when the terminal that started it goes away.  The
+# flag says so out loud, because the program also watches the launcher:
+# a service that outlives the window that started it would keep holding
+# the port.
+export CAMPUS_PU_STOP_WITH_CONSOLE=1
 
 # --- 7. hand over ---------------------------------------------------------------
 CMD="${1:-web}"
@@ -147,6 +111,8 @@ case "$CMD" in
     web)
         say ""
         say "Opening CAMPUS.PU at http://127.0.0.1:8077"
+        say ""
+        say "Close this terminal to stop the service."
         say ""
         exec "$PY" -m campus_pu web --host 127.0.0.1 --port 8077
         ;;
@@ -169,17 +135,29 @@ case "$CMD" in
         say ""
         say "CAMPUS.PU is serving on http://127.0.0.1:8077"
         say ""
+        say "Close this terminal to stop the service."
+        say ""
         exec "$PY" -m campus_pu serve --host 127.0.0.1 --port 8077
+        ;;
+    stop)
+        # Stop a service that was left behind -- started in the
+        # background, or from a terminal that has already gone -- so the
+        # port is free again.
+        exec "$PY" -m campus_pu stop
         ;;
     test)
         exec "$PY" run_tests.py
         ;;
     eval)
-        exec "$PY" -m campus_pu --llm ollama eval --workers 2 --output reports/eval-latest.json
+        # The benchmark measures the model that answers, so it is pinned
+        # to Gemini: an "auto" run would fall back to the offline
+        # answerer on a machine with no key, and the numbers would not
+        # describe anything.
+        exec "$PY" -m campus_pu --llm gemini eval --workers 2 --output reports/eval-latest.json
         ;;
     *)
         say ""
-        say "usage: ./run_campus_pu.sh [web|chat|ask \"question\"|doctor|setup|serve|test|eval]"
+        say "usage: ./run_campus_pu.sh [web|chat|ask \"question\"|doctor|setup|serve|stop|test|eval]"
         say ""
         exit 1
         ;;

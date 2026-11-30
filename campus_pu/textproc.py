@@ -48,6 +48,26 @@ _THOUSANDS_COMMA = re.compile(r"(?<=\d),(?=\d{3}\b)")
 
 _MAX_WORD = 40
 
+#: A dotted abbreviation of short parts is one word: "M.Sc", "B.Sc",
+#: "Ph.D".  The document writes "M.Sc" and the student writes "msc", and
+#: without this the two are different tokens -- so the question is
+#: refused for a spelling that is not wrong at all.
+#:
+#: Only letters, and only short parts, and never a number: "3.5" is a
+#: number and joining it would turn a mark into a different mark.
+_DOTTED_ABBREVIATION = re.compile(r"^([A-Za-z]{1,3})\.([A-Za-z]{1,3})$")
+
+
+def _join_dotted(raw: str) -> str:
+    """Join a dotted abbreviation into the word the student would type."""
+
+    if "." not in raw:
+        return raw
+    match = _DOTTED_ABBREVIATION.match(raw)
+    if match is None:
+        return raw
+    return match.group(1) + match.group(2)
+
 # ----------------------------------------------------------------------
 # Stop words
 # ----------------------------------------------------------------------
@@ -80,6 +100,79 @@ BANGLISH_STOPWORDS = frozenset(
 )
 
 STOPWORDS = ENGLISH_STOPWORDS | BANGLISH_STOPWORDS
+
+#: Words that say how the question is *put* rather than what it is
+#: about, and that a document therefore never answers.
+#:
+#: They are not stop words -- "fail", "need" and "possible" carry real
+#: meaning, and the retriever wants them -- but a document rarely says
+#: "happen" or "possible" or "please", and the gate must not refuse a
+#: question because the passage does not happen to contain the word
+#: "happen".  "What happens if I fail a course?" is a question about
+#: failing a course, and "happen" is not a fact.
+#:
+#: The gate drops these before it counts the coverage; the retriever
+#: keeps them.
+QUESTION_VERBS = frozenset(
+    """
+    happen happens happened happening occur occurs occurred
+    please plz pls kindly
+    tell tells told telling say says said saying
+    know knows known knowing mean means meant meaning
+    happen would like likes want wants need needs
+    possible possible available
+    start starts started starting begin begins began beginning
+    show shows showed showing list lists listed
+    give gives gave giving tell me
+    """.split()
+)
+
+#: English words that stand for another word in a document.
+#:
+#: A student asks for the "latest circular" and the university publishes
+#: a "Notice".  Those are the same thing, and refusing the question
+#: because the two words are not the same letters throws away a notice
+#: the corpus holds -- and the notice was the answer.
+#:
+#: The list is short and it is made of words that a university really
+#: uses in one place and a student really uses in the other.  It is not
+#: a thesaurus: a pair that could mean different things is left out.
+SYNONYMS_EN: dict[str, tuple[str, ...]] = {
+    "circular": ("notice", "announcement", "bulletin"),
+    "notice": ("circular", "announcement"),
+    "announcement": ("notice", "circular"),
+    "exam": ("examination",),
+    "examination": ("exam",),
+    "semester": ("term",),
+    "term": ("semester",),
+    "fee": ("fees", "tuition"),
+    "fees": ("fee", "tuition"),
+    "tuition": ("fee", "fees"),
+    "grade": ("marks", "score", "result"),
+    "marks": ("grade", "score"),
+    "result": ("grade", "marks", "results"),
+    "results": ("result", "grade", "marks"),
+    "scholarship": ("waiver", "financial aid"),
+    "waiver": ("scholarship",),
+    "teacher": ("instructor", "faculty"),
+    "faculty": ("teacher", "instructor"),
+    "course": ("subject", "subjects"),
+    "subject": ("course", "courses"),
+    "due": ("dues", "outstanding", "payable"),
+    "dues": ("due", "outstanding"),
+    "schedule": ("timetable", "routine"),
+    "timetable": ("schedule", "routine"),
+    "credit": ("credits", "credit hour", "credit hours"),
+    "credits": ("credit", "credit hour", "credit hours"),
+    "programme": ("program", "programmes"),
+    "program": ("programme", "programmes"),
+    "programmes": ("program", "programme"),
+    "lecture": ("class", "classes"),
+    "class": ("lecture", "lectures"),
+    "library": ("reading room",),
+    "hospital": ("medical centre", "medical center"),
+    "medical": ("medical centre", "medical center"),
+}
 
 # ----------------------------------------------------------------------
 # Suffix tables
@@ -135,6 +228,113 @@ _BN_SUFFIXES = (
 _MIN_STEM_EN = 3
 _MIN_STEM_BN = 2
 
+#: English words whose stems the suffix rules cannot bring together.
+#:
+#: The rule is that every form of one word gets one index term, so that
+#: a question and a passage that use different forms of it meet.
+#:
+#: The ones here are the words a university's own pages and a student's
+#: question use in different forms.  "Required Documents at Time of
+#: Admission" is a heading the university wrote; "what are the admission
+#: requirements?" is the question a student asks.  Without this table the
+#: two words are different terms and the passage is never found.
+_IRREGULAR_EN = {
+    "required": "require",
+    "requires": "require",
+    "requiring": "require",
+    "requirement": "require",
+    "requirements": "require",
+    "require": "require",
+    "requireds": "require",
+    "graded": "grade",
+    "grades": "grade",
+    "grading": "grade",
+    "grading": "grade",
+    "credits": "credit",
+    "credited": "credit",
+    "courses": "course",
+    "taught": "teach",
+    "teaches": "teach",
+    "teaching": "teach",
+    "children": "child",
+    "people": "person",
+    "men": "man",
+    "women": "woman",
+    "feet": "foot",
+    "teeth": "tooth",
+    "mice": "mouse",
+    "geese": "goose",
+    "data": "data",
+    "criteria": "criterion",
+    "analyses": "analysis",
+    "policies": "policy",
+    "indices": "index",
+    "matrices": "matrix",
+    "vertices": "vertex",
+    "appendices": "appendix",
+    # The light stemmer takes "taking" to "tak" and "taken" to "taken",
+    # and neither meets "take".  A question about "taking" a course or
+    # "what did you take" then failed the gate for want of a letter.
+    "taking": "take",
+    "takes": "take",
+    "taken": "take",
+    "taker": "take",
+    "making": "make",
+    "makes": "make",
+    "made": "make",
+    "writing": "write",
+    "writes": "write",
+    "wrote": "write",
+    "written": "write",
+    "speaking": "speak",
+    "speaks": "speak",
+    "spoke": "speak",
+    "spoken": "speak",
+    "giving": "give",
+    "gives": "give",
+    "gave": "give",
+    "given": "give",
+    "going": "go",
+    "goes": "go",
+    "went": "go",
+    "gone": "go",
+    "being": "be",
+    "been": "be",
+    "was": "be",
+    "were": "be",
+    "choosing": "choose",
+    "chose": "choose",
+    "chosen": "choose",
+    "showing": "show",
+    "showed": "show",
+    "shown": "show",
+    "leaving": "leave",
+    "left": "leave",
+    "leaving": "leave",
+    "keeping": "keep",
+    "kept": "keep",
+    "paying": "pay",
+    "pays": "pay",
+    "paid": "pay",
+    "paying": "pay",
+    "putting": "put",
+    "puts": "put",
+    "setting": "set",
+    "sets": "set",
+    "meeting": "meet",
+    "meets": "meet",
+    "met": "meet",
+    "sending": "send",
+    "sends": "send",
+    "sent": "send",
+    "building": "build",
+    "builds": "build",
+    "built": "build",
+    "understanding": "understand",
+    "understands": "understand",
+    "understood": "understand",
+}
+
 
 def _has_vowel(stem: str) -> bool:
     return any(ch in _VOWELS for ch in stem)
@@ -169,6 +369,22 @@ def _measure(stem: str) -> int:
 def _strip_english_suffix(word: str) -> str:
     if len(word) <= _MIN_STEM_EN:
         return word
+
+    # The irregular forms first.  The suffix rules cannot bring these
+    # together: "required" and "requirements" are the same idea, and
+    # Porter's rules leave them as "requir" and "requirement" -- two
+    # different index terms.
+    #
+    # That is not a cosmetic difference.  A student asks "what are the
+    # admission requirements?" and the page that answers it is headed
+    # "Required Documents at Time of Admission": the question's word
+    # ("requirements") and the page's word ("required") have to meet for
+    # the passage to be found and for the gate to open on it.  They did
+    # not, and the question was refused with the answer sitting in the
+    # corpus.
+    irregular = _IRREGULAR_EN.get(word)
+    if irregular is not None:
+        return irregular
 
     # Step 1a -- plurals.
     for suffix, replacement in _STEP_1A:
@@ -317,6 +533,7 @@ def tokenize(text: str, *, stem_words: bool = True, drop_stopwords: bool = False
         # would recognise, and the word then survives into the index.
         if drop_stopwords and raw in STOPWORDS:
             continue
+        raw = _join_dotted(raw)
         token = stem(raw) if stem_words else raw
         if not token:
             continue

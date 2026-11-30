@@ -261,5 +261,25 @@ class ConversationStore:
         if key in self._order:
             self._order.remove(key)
 
+    def put(self, session_id: str, conversation: Conversation) -> Conversation:
+        """Put a conversation back under its key.
+
+        A conversation that was read back from the account database has
+        to be given back to the store, or the next question would start
+        an empty thread and the turn before it would be forgotten.  The
+        key is touched so that the order still reflects when the student
+        last used it.
+        """
+
+        key = (session_id or "").strip() or "default"
+        self._sessions[key] = conversation
+        if key in self._order:
+            self._order.remove(key)
+        self._order.append(key)
+        while len(self._order) > self.max_sessions:
+            oldest = self._order.pop(0)
+            self._sessions.pop(oldest, None)
+        return conversation
+
     def session_ids(self) -> list[str]:
         return list(self._order)

@@ -6,6 +6,24 @@
 <title>CAMPUS.PU — Presidency University, CSE</title>
 <link rel="icon" type="image/svg+xml" href="/static/logo.svg" />
 <link rel="stylesheet" href="/static/styles.css" />
+<script>
+/* The theme, settled before the first paint.
+ *
+ * Without this the page would be drawn in the light theme and then
+ * repainted in the dark one a moment later, and that flash is exactly
+ * what a student on a dark-mode laptop notices.  The stored choice wins;
+ * with no choice, the operating system's preference is followed. */
+(function () {
+  try {
+    var stored = localStorage.getItem("campuspu.theme") || "system";
+    var dark = stored === "dark" ||
+      (stored === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  } catch (e) {
+    document.documentElement.setAttribute("data-theme", "light");
+  }
+})();
+</script>
 </head>
 <body>
 
@@ -52,17 +70,53 @@
       <button class="icon-btn menu-btn" id="menuBtn" title="Menu" aria-label="Open menu">&#9776;</button>
       <div class="topbar-title">
         <strong>CAMPUS.PU</strong>
-        <span id="modeLabel">local &middot; offline</span>
+        <span id="modeLabel">local corpus &middot; Gemini</span>
       </div>
       <div class="topbar-right">
+        <button class="theme-btn" id="themeBtn" title="Switch the theme" aria-label="Switch between light and dark mode">
+          <svg id="themeIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+        </button>
+        <button class="mini-btn" id="modelBtn" title="Choose the AI model (Gemini API key)">AI model</button>
         <button class="mini-btn" id="teachItBtn" title="Teach it something it does not know">Teach it</button>
         <button class="mini-btn" id="teachBtn" title="Everything you have taught it">What I taught it</button>
+        <button class="mini-btn" id="pupaBtn" title="What PUPA knows about you, your reminders and what matters">PUPA</button>
         <button class="mini-btn primary" id="accountBtn" title="Your account and your connections">Sign in</button>
         <span class="pill" id="statusPill" hidden></span>
       </div>
     </header>
 
     <div class="thread" id="thread">
+      <!-- The gate.  An account is needed before anything can be asked,
+           and PUPA is here to say hello while it is made. -->
+      <section class="gate" id="gate" hidden>
+        <div class="gate-card">
+          <h1>Hello &mdash; I&rsquo;m PUPA</h1>
+          <p class="gate-sub">
+            Your university assistant for Presidency University. Sign in
+            and I will answer for <em>you</em> &mdash; your attendance,
+            your results, your assignments &mdash; and the
+            university&rsquo;s own documents, with the source attached.
+          </p>
+          <form class="account-form gate-form" id="gateForm" autocomplete="off">
+            <label for="gateEmail">Email address</label>
+            <input id="gateEmail" name="email" type="email" placeholder="you@pu.edu.bd" autocomplete="off" />
+            <label for="gatePassword">Password</label>
+            <input id="gatePassword" name="password" type="password" placeholder="&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;" autocomplete="off" />
+            <div class="account-message" id="gateMessage"></div>
+            <div class="correction-row">
+              <button class="mini-btn primary" id="gateSignIn" type="submit">Sign in</button>
+              <button class="mini-btn" id="gateSignUp" type="button">Create an account</button>
+            </div>
+          </form>
+          <p class="gate-note">
+            The account is yours alone and it lives on this machine. Your
+            record is read with your own credentials and is never sent
+            anywhere else.
+            <br /><span class="gate-where" data-service-where></span>
+          </p>
+        </div>
+      </section>
+
       <!-- empty state -->
       <section class="welcome" id="welcome">
         <img class="welcome-mark" src="/static/logo.svg" alt="" width="72" height="72" />
@@ -73,6 +127,20 @@
           documents, with the source attached.
         </p>
 
+        <div class="welcome-badges">
+          <span>Your corpus stays on your laptop</span>
+          <span>Every answer cites its source</span>
+          <span>Says so when it does not know</span>
+        </div>
+
+        <!-- What she can answer.  The list comes from the service, so
+             it is the same list the commands are made of, and it cannot
+             say she can do something she cannot. -->
+        <div class="capabilities" id="capabilities">
+          <div class="capabilities-head">What I can answer</div>
+          <div class="capability-groups" id="capabilityGroups"></div>
+        </div>
+
         <div class="personal-strip" id="personalStrip" hidden>
           <span class="personal-strip-head">Your own record</span>
           <div class="personal-chips" id="personalChips"></div>
@@ -80,26 +148,32 @@
 
         <div class="suggestions" id="suggestions">
           <button class="suggestion" data-q="What is the credit distribution of the BSc in CSE programme?">
+            <svg class="s-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>
             <span class="s-title">Credit distribution</span>
             <span class="s-sub">How the CSE degree is structured</span>
           </button>
           <button class="suggestion" data-q="What are the admission requirements for undergraduate programmes?">
+            <svg class="s-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6a1 1 0 0 1 1 1v2H8V4a1 1 0 0 1 1-1z"/><path d="M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2"/><path d="m9 14 2 2 4-4"/></svg>
             <span class="s-title">Admission requirements</span>
             <span class="s-sub">What to bring, and what the criteria are</span>
           </button>
           <button class="suggestion" data-q="What is the tuition fee for the BSc in CSE programme?">
+            <svg class="s-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5V8m0 8v1.5"/></svg>
             <span class="s-title">Tuition fees</span>
             <span class="s-sub">Per credit, and the total</span>
           </button>
           <button class="suggestion" data-q="Who is the chairman of the Department of Computer Science and Engineering?">
+            <svg class="s-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 10h.01M15 10h.01"/></svg>
             <span class="s-title">The department</span>
             <span class="s-sub">Who leads the CSE department</span>
           </button>
           <button class="suggestion" data-q="What is the library fine for a late book?">
+            <svg class="s-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6"/></svg>
             <span class="s-title">Library rules</span>
             <span class="s-sub">Borrowing, and what it costs to be late</span>
           </button>
           <button class="suggestion" data-q="What is the Wi-Fi password on campus?">
+            <svg class="s-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5M12 17h.01"/></svg>
             <span class="s-title">Try a question it cannot answer</span>
             <span class="s-sub">See the refusal for yourself</span>
           </button>
@@ -107,10 +181,440 @@
       </section>
     </div>
 
+    <!-- ── PUPA ────────────────────────────────────────────── -->
+    <!-- The cat is not decoration: she is the thing that talks.  Every
+         state the assistant is in has a pose, and every answer gets a
+         line of her own.
+
+         She is front-on and upright on her hind legs, the way a cat
+         stands up to look at something interesting, and she walks that
+         way too: one hind leg and then the other, the body rising and
+         falling over them and the arms swinging against them.
+
+         She keeps to her own shelf.  The conversation column is 780px
+         wide and centred, so the margins beside it and the floor below
+         it are empty; she walks on those and on nothing else.  When an
+         answer comes she walks to the edge nearest it and points at
+         it with the pointer that comes out of her paw. -->
+    <div class="pupa-stage" id="pupaStage">
+      <!-- the pointer she holds.  It is drawn in the stage rather than
+           inside the cat so that it can be as long as the answer is
+           far away, and so that it does not turn upside down when she
+           turns round. -->
+      <div class="pupa-pointer" id="pupaPointer" aria-hidden="true"></div>
+      <div class="pupa-bubble" id="pupaBubble" aria-hidden="true"><span id="pupaBubbleText"></span></div>
+      <button class="pupa" id="pupa" type="button" draggable="false"
+              title="PUPA — drag her anywhere, pet her with the mouse, or click to hear what she can do"
+              aria-label="PUPA, the assistant. Drag her anywhere, pet her with the mouse, or click to hear what she can do.">
+        <span class="pupa-kit" id="pupaKit">
+          <span class="pupa-hop" id="pupaHop">
+            <svg class="pupa-art" viewBox="14 0 72 122"
+                 preserveAspectRatio="xMidYMax meet"
+                 xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+              <g class="pupa-stand"
+                 style="--j-torso: 50px 68px; --j-head: 50px 44px;
+                        --j-tail: 38px 84px; --j-ears: 50px 20px;
+                        --j-eyes: 50px 26px; --j-tongue: 50px 36px;
+                        --j-mouth: 50px 35px; --j-forepaw: 69px 72px;">
+
+                <!-- the tail, behind everything, coming off her back -->
+                <g class="pupa-tail">
+                  <path class="cat-tail-stem" d="M38 84 C 25 90 17 78 24 68" />
+                  <circle class="cat-tail-tip" cx="24" cy="66" r="3.4" />
+                </g>
+
+                <!-- the far leg, behind the body -->
+                <g class="pupa-leg pupa-leg-back">
+                  <path class="cat-limb cat-limb-back" d="M40 88 L38 112" />
+                  <ellipse class="cat-foot" cx="38" cy="115" rx="6" ry="3.4" />
+                </g>
+
+                <!-- The far leg that dangles while she is being carried.
+                     She is not standing on anything, so the leg that
+                     reaches the floor is put away and this one is shown
+                     instead: bent at the knee, the foot turned back, and
+                     ending well above the line she stands on. -->
+                <g class="pupa-carried-leg pupa-carried-leg-back">
+                  <path class="cat-limb cat-limb-back" d="M41 87 Q34 93 35 101" />
+                  <ellipse class="cat-foot cat-paw-back" cx="33.8" cy="103" rx="5.2" ry="3.1"
+                           transform="rotate(-30 33.8 103)" />
+                </g>
+
+                <!-- the body -->
+                <g class="pupa-torso">
+                  <path class="cat-body" d="M38 44 Q50 40 62 44 Q67 66 63 92 Q50 97 37 92 Q33 66 38 44 Z" />
+                  <ellipse class="cat-belly" cx="50" cy="72" rx="10.5" ry="13" />
+                </g>
+
+                <!-- the clothes she wears for the work -->
+                <g class="pupa-cloth pupa-cloth-coat">
+                  <path class="cat-coat" d="M36.5 44 Q50 39 63.5 44 Q68.5 66 64 92.5 Q50 97.5 36 92.5 Q31.5 66 36.5 44 Z" />
+                  <path class="cat-fur" d="M50 45 L44 60 L50 72 L56 60 Z" />
+                  <path class="cat-coat-seam" d="M50 72 L50 94" />
+                </g>
+                <g class="pupa-cloth pupa-cloth-vest">
+                  <path class="cat-vest" d="M36.5 44 Q50 39 63.5 44 Q68.5 66 64 92.5 Q50 97.5 36 92.5 Q31.5 66 36.5 44 Z" />
+                  <path class="cat-fur" d="M50 45 L44 60 L50 72 L56 60 Z" />
+                  <rect class="cat-vest-pocket" x="38" y="80" width="8" height="6" rx="1.5" />
+                  <rect class="cat-vest-pocket" x="54" y="80" width="8" height="6" rx="1.5" />
+                </g>
+                <g class="pupa-cloth pupa-cloth-overalls">
+                  <path class="cat-overalls" d="M36.5 44 Q50 39 63.5 44 Q68.5 66 64 92.5 Q50 97.5 36 92.5 Q31.5 66 36.5 44 Z" />
+                  <path class="cat-overalls-strap" d="M43 46 L46 60" />
+                  <path class="cat-overalls-strap" d="M57 46 L54 60" />
+                  <path class="cat-overalls-bib" d="M43 58 L57 58 L59 74 L41 74 Z" />
+                </g>
+
+                <!-- the far arm, behind the body and a shade darker -->
+                <g class="pupa-arm pupa-arm-back">
+                  <path class="cat-limb cat-limb-back" d="M37 52 Q29 60 30 70" />
+                  <circle class="cat-paw-pad cat-paw-back" cx="29.5" cy="71.5" r="4.4" />
+                </g>
+
+                <!-- The arm that goes out to the side.
+                     This is the pose of a cat that is being carried:
+                     one arm is stretched straight out, the other paw
+                     comes up over her face, and her head is cocked
+                     over.  It is drawn here and shown only while she
+                     is held, the way the loaf is drawn and shown only
+                     while she sleeps. -->
+                <g class="pupa-carried-arm-out">
+                  <path class="cat-limb cat-limb-arm cat-limb-slim" d="M36 52 Q24 52 15 46" />
+                  <g class="pupa-carried-paw-out">
+                    <ellipse class="cat-paw-pad" cx="13" cy="45" rx="5.6" ry="4.8" transform="rotate(-24 13 45)" />
+                    <path class="cat-toe" d="M9.2 46.8 L7.9 48.4 M12.4 48.2 L11.4 50 M15.6 46.4 L15 48.4" />
+                    <path class="cat-thumb" d="M17.8 43 Q20.6 42 20.8 44.4 Q19.8 46.4 17.6 46" />
+                  </g>
+                </g>
+
+                <!-- the badge that says what she is doing this minute -->
+                <g class="pupa-badge">
+                  <circle class="cat-badge-disc" cx="50" cy="60" r="5.6" />
+                  <text class="cat-badge-letter" id="pupaBadge" x="50" y="62.8">T</text>
+                </g>
+
+                <!-- the props: what she holds in her paw while she works -->
+                <g class="pupa-prop pupa-prop-wrench">
+                  <path class="cat-wrench" d="M69 72 L76 65" />
+                  <path class="cat-wrench-head" d="M74.4 66.4 a 3.4 3.4 0 1 0 4.2 4.2 l -2.6 -2.6" />
+                </g>
+                <g class="pupa-prop pupa-prop-calculator">
+                  <rect class="cat-calc" x="63" y="58" width="15" height="20" rx="3" />
+                  <rect class="cat-calc-screen" x="65.5" y="60.5" width="10" height="5" rx="1" />
+                  <g class="cat-calc-keys">
+                    <circle class="cat-calc-key" cx="66.8" cy="68.5" r="1.1" />
+                    <circle class="cat-calc-key" cx="70.8" cy="68.5" r="1.1" />
+                    <circle class="cat-calc-key" cx="74.8" cy="68.5" r="1.1" />
+                    <circle class="cat-calc-key" cx="66.8" cy="72.5" r="1.1" />
+                    <circle class="cat-calc-key" cx="70.8" cy="72.5" r="1.1" />
+                    <circle class="cat-calc-key" cx="74.8" cy="72.5" r="1.1" />
+                  </g>
+                </g>
+                <g class="pupa-prop pupa-prop-book">
+                  <path class="cat-book-page" d="M50 68 Q42 63 33 66 L33 82 Q42 79 50 84 Z" />
+                  <path class="cat-book-page" d="M50 68 Q58 63 67 66 L67 82 Q58 79 50 84 Z" />
+                  <path class="cat-book-line" d="M50 68 L50 84" />
+                </g>
+
+                <!-- The glass she looks through while she is looking for
+                     something.  It is in her paw with the handle down
+                     and the lens up, where she can see through it. -->
+                <g class="pupa-prop pupa-prop-magnifier">
+                  <circle class="cat-lens-glass" cx="74" cy="51" r="7.4" />
+                  <circle class="cat-lens-ring" cx="74" cy="51" r="7.4" />
+                  <path class="cat-lens-handle" d="M69.4 56.5 L68.8 71.5" />
+                </g>
+
+                <!-- the near leg -->
+                <g class="pupa-leg pupa-leg-front">
+                  <path class="cat-limb" d="M62 88 L64 112" />
+                  <ellipse class="cat-foot" cx="64" cy="115" rx="6" ry="3.4" />
+                </g>
+
+                <!-- The near leg that dangles while she is being carried.
+                     It is bent and turned back, and the foot hangs below
+                     the knee rather than standing on the floor. -->
+                <g class="pupa-carried-leg pupa-carried-leg-front">
+                  <path class="cat-limb" d="M57 88 Q63 94 61 102" />
+                  <ellipse class="cat-foot" cx="59" cy="104" rx="5.4" ry="3.2"
+                           transform="rotate(24 59 104)" />
+                </g>
+
+                <!-- the near arm, in front of the body, with the paw that
+                     holds whatever she is working with -->
+                <g class="pupa-arm pupa-arm-front">
+                  <path class="cat-limb cat-limb-arm" d="M63 52 Q73 60 70 71" />
+                  <g class="pupa-forepaw">
+                    <circle class="cat-paw-pad" cx="69" cy="72.5" r="4.8" />
+                    <path class="cat-toe" d="M66.6 74.8 L67 77 M69 75.4 L69 77.6 M71.4 74.8 L70.8 77" />
+                  </g>
+                </g>
+
+                <!-- the collar and the bell, worn every day -->
+                <g class="pupa-collar">
+                  <path class="cat-collar" d="M37 40 Q50 48 63 40 L63 46 Q50 54 37 46 Z" />
+                  <circle class="cat-bell" cx="50" cy="50" r="3.2" />
+                </g>
+
+                <!-- The hand that is carrying her.
+                     A cat that is being carried is being carried by a
+                     hand, and the hand is round her chest.  It is drawn
+                     here and shown only while she is held. -->
+                <g class="pupa-carried-hand">
+                  <!-- the forearm, coming in from the right -->
+                  <path class="cat-hand-arm" d="M86 60 Q82 57 79 58" />
+                  <!-- the palm, behind the fingers -->
+                  <path class="cat-hand-palm" d="M79 47 Q70 45 67 54 Q65 65 74 71 Q83 71 83 60 Q83 51 79 47 Z" />
+                  <!-- The four fingers, wrapped round her chest.  Each one
+                       has a dark edge under it, or the four of them run
+                       together into a single striped blob. -->
+                  <path class="cat-hand-finger-edge" d="M75 50 Q67 47 61 49" />
+                  <path class="cat-hand-finger" d="M75 50 Q67 47 61 49" />
+                  <path class="cat-hand-finger-edge" d="M74 57 Q66 55 60 57" />
+                  <path class="cat-hand-finger" d="M74 57 Q66 55 60 57" />
+                  <path class="cat-hand-finger-edge" d="M73 64 Q65 63 60 65" />
+                  <path class="cat-hand-finger" d="M73 64 Q65 63 60 65" />
+                  <path class="cat-hand-finger-edge" d="M72 70 Q65 70 61 71" />
+                  <path class="cat-hand-finger" d="M72 70 Q65 70 61 71" />
+                  <!-- the thumb, over the top of them all -->
+                  <path class="cat-hand-thumb" d="M77 45 Q70 39 64 42 Q61 44 64 47 Q70 49 75 49 Z" />
+                </g>
+
+                <!-- the outfit she wears when she says hello: a bow,
+                     because a new student is somebody to be pleased
+                     about.  The bell comes off for it. -->
+                <g class="pupa-cloth pupa-cloth-welcome">
+                  <path class="cat-bow-left" d="M50 45 L42 40.5 L42 49.5 Z" />
+                  <path class="cat-bow-right" d="M50 45 L58 40.5 L58 49.5 Z" />
+                  <circle class="cat-bow-knot" cx="50" cy="45" r="2.1" />
+                </g>
+
+                <!-- The clothes she wears for the weather.  A cat that is
+                     cold knits; a cat that is in the monsoon wears a
+                     raincoat; and the scarf is for both, because
+                     Dhaka is cold in December and wet in June. -->
+                <g class="pupa-cloth pupa-cloth-sweater">
+                  <path class="cat-sweater" d="M36.5 44 Q50 39 63.5 44 Q68.5 66 64 92.5 Q50 97.5 36 92.5 Q31.5 66 36.5 44 Z" />
+                  <path class="cat-sweater-rib" d="M37 43 Q50 52 63 43 L63.5 49 Q50 58 36.5 49 Z" />
+                  <path class="cat-sweater-knit" d="M42 58 L42 88 M50 56 L50 89 M58 58 L58 88" />
+                  <path class="cat-sweater-knit" d="M39 68 L61 68 M39 78 L61 78" />
+                </g>
+                <g class="pupa-cloth pupa-cloth-raincoat">
+                  <path class="cat-raincoat" d="M36.5 44 Q50 39 63.5 44 Q68.5 66 64 92.5 Q50 97.5 36 92.5 Q31.5 66 36.5 44 Z" />
+                  <path class="cat-raincoat-flap" d="M43 45 L50 76 L57 45 L60 46 L53 80 L47 80 L40 46 Z" />
+                  <circle class="cat-raindrop" cx="40" cy="64" r="1.2" />
+                  <circle class="cat-raindrop" cx="60.5" cy="72" r="1.2" />
+                  <circle class="cat-raindrop" cx="46" cy="86" r="1.2" />
+                  <circle class="cat-raindrop" cx="56" cy="56" r="1.2" />
+                </g>
+                <g class="pupa-cloth pupa-cloth-scarf">
+                  <path class="cat-scarf" d="M37 39 Q50 50 63 39 L64.5 49 Q50 60 35.5 49 Z" />
+                  <path class="cat-scarf-tail" d="M57 47 L64 48 L62.5 66 L56 61 Z" />
+                  <path class="cat-scarf-knit" d="M40 47 L60 47" />
+                </g>
+
+                <!-- the head -->
+                <g class="pupa-head">
+                  <g class="pupa-ears">
+                    <path class="cat-ear" d="M32 20 L35 3 L47 12 Z" />
+                    <path class="cat-ear-inner" d="M35.4 17.6 L37 8.4 L43.4 13.4 Z" />
+                    <path class="cat-ear" d="M68 20 L65 3 L53 12 Z" />
+                    <path class="cat-ear-inner" d="M64.6 17.6 L63 8.4 L56.6 13.4 Z" />
+                  </g>
+                  <ellipse class="cat-head" cx="50" cy="27" rx="18.5" ry="16.5" />
+                  <ellipse class="cat-muzzle" cx="50" cy="33" rx="8" ry="5.5" />
+                  <!-- The eyes sit in a group of their own, so that the
+                       gaze can be moved without touching the expression.
+                       An expression scales the eyes and the gaze slides
+                       them, and the two must not fight over one
+                       transform. -->
+                  <g class="pupa-gaze">
+                    <g class="pupa-eyes">
+                      <ellipse class="cat-eye" cx="43" cy="26" rx="3.3" ry="3.8" />
+                      <ellipse class="cat-eye" cx="57" cy="26" rx="3.3" ry="3.8" />
+                      <circle class="cat-glint" cx="44.2" cy="24.6" r="1.1" />
+                      <circle class="cat-glint" cx="58.2" cy="24.6" r="1.1" />
+                    </g>
+                  </g>
+                  <ellipse class="cat-cheek" cx="36.5" cy="32" rx="4.2" ry="2.6" />
+                  <ellipse class="cat-cheek" cx="63.5" cy="32" rx="4.2" ry="2.6" />
+                  <path class="cat-nose" d="M50 30 L46.8 33.4 L53.2 33.4 Z" />
+                  <g class="pupa-mouth">
+                    <path class="cat-mouth-line" d="M50 33.4 L50 36 M50 36 Q46.6 39 44 36.4 M50 36 Q53.4 39 56 36.4" />
+                  </g>
+                  <g class="pupa-mouth-open">
+                    <ellipse class="cat-mouth-gap" cx="50" cy="35.6" rx="3.8" ry="2.6" />
+                  </g>
+                  <g class="pupa-tongue">
+                    <path class="cat-tongue-shape" d="M46.8 36.4 Q50 44 53.2 36.4 Z" />
+                  </g>
+                  <g class="cat-whiskers">
+                    <path class="cat-whisker" d="M35 30 L24 27 M35 33 L23 34" />
+                    <path class="cat-whisker" d="M65 30 L76 27 M65 33 L77 34" />
+                  </g>
+                  <g class="pupa-glasses">
+                    <circle class="cat-lens" cx="43" cy="26" r="5.6" />
+                    <circle class="cat-lens" cx="57" cy="26" r="5.6" />
+                    <path class="cat-bridge" d="M48.6 26 L51.4 26" />
+                  </g>
+                  <g class="pupa-visor">
+                    <path class="cat-visor" d="M33 20 Q50 15 67 20 L67 28 Q50 23 33 28 Z" />
+                    <path class="cat-visor-edge" d="M33 28 Q50 23 67 28" />
+                  </g>
+                  <g class="pupa-hat">
+                    <path class="cat-hat-dome" d="M31 19 Q50 -4 69 19 Z" />
+                    <rect class="cat-hat-brim" x="26" y="17" width="48" height="5" rx="2.5" />
+                    <path class="cat-hat-ridge" d="M50 1 L50 17" />
+                  </g>
+                  <!-- the party hat, for the greeting -->
+                  <g class="pupa-hat-party">
+                    <path class="cat-party-hat" d="M39 18 Q50 -8 61 18 Z" />
+                    <path class="cat-party-band" d="M42.5 13 L57.5 13" />
+                    <circle class="cat-party-pom" cx="50" cy="4.5" r="3.4" />
+                  </g>
+                  <!-- the nightcap, for the small hours -->
+                  <g class="pupa-hat-nightcap">
+                    <path class="cat-nightcap" d="M33 19 Q50 1 67 19 Q50 13 33 19 Z" />
+                    <rect class="cat-nightcap-band" x="31" y="15" width="38" height="6" rx="3" />
+                    <circle class="cat-nightcap-pom" cx="50" cy="3" r="3.6" />
+                  </g>
+
+                  <!-- The paw that comes up over her face while she is
+                       being carried.  It is on the head and not beside
+                       it, because the head is what it covers, and it
+                       is the last thing drawn on her, because a paw in
+                       front of a face is in front of the face. -->
+                  <g class="pupa-carried-paw-up">
+                    <path class="cat-limb cat-limb-arm" d="M62 48 Q70 38 62 29" />
+                    <g class="pupa-carried-paw-face">
+                      <ellipse class="cat-paw-pad" cx="56.5" cy="25" rx="6" ry="5.2"
+                               transform="rotate(16 56.5 25)" />
+                      <path class="cat-toe" d="M52 22 L51 18.8 M55.6 20 L55.8 16.6 M59.2 21 L61 17.8" />
+                      <path class="cat-thumb" d="M61.8 28 Q64.6 28.6 63.8 30.8 Q61 32 59.6 29.6" />
+                    </g>
+                  </g>
+                </g>
+              </g>
+
+              <!-- The loaf.
+                   A sleeping cat is not a standing cat with her eyes
+                   shut.  She folds herself into a loaf: the body low
+                   and round on the floor, the paws tucked under her
+                   chin, the head sunk and tipped to one side, the ears
+                   laid back, and the tail curled round the front along
+                   the ground.  So the loaf is drawn as its own shape,
+                   and the standing shape is put away while she sleeps. -->
+              <g class="pupa-loaf">
+                <!-- the body: one low round mound -->
+                <path class="cat-loaf-body" d="M20 112 C 20 84 29 69 45 68 C 61 69 70 84 70 112 C 57 117 33 117 20 112 Z" />
+                <ellipse class="cat-loaf-belly" cx="37" cy="105" rx="15" ry="6.5" />
+
+                <!-- the tail, curled round the front along the floor -->
+                <g class="pupa-loaf-tail">
+                  <path class="cat-tail-stem" d="M22 102 C 24 113 38 117 55 113 C 65 110 67 103 61 100 C 59 98.8 57 99.6 56 101.4" />
+                  <circle class="cat-tail-tip" cx="56" cy="101.4" r="2.8" />
+                </g>
+
+                <!-- the collar, under her chin where a collar goes when
+                     a cat lies down, with the bell hanging from it -->
+                <path class="cat-collar" d="M26 100 Q37 109 48 100 L49 104 Q37 113 25 104 Z" />
+                <circle class="cat-bell" cx="37" cy="109.5" r="2.4" />
+
+                <!-- the head, sunk in front and tipped to one side -->
+                <g class="pupa-loaf-head">
+                  <g class="pupa-loaf-ears">
+                    <path class="cat-ear" d="M26 85 L22.5 73 L34 79 Z" />
+                    <path class="cat-ear-inner" d="M28.2 83 L26 76 L31.6 80 Z" />
+                    <path class="cat-ear" d="M48 85 L51.5 73 L40 79 Z" />
+                    <path class="cat-ear-inner" d="M45.8 83 L48 76 L42.4 80 Z" />
+                  </g>
+                  <ellipse class="cat-head" cx="37" cy="91" rx="13" ry="11" />
+                  <ellipse class="cat-muzzle" cx="37" cy="96" rx="5.4" ry="3.6" />
+                  <!-- her eyes are shut: two lines, not two eyes -->
+                  <g class="pupa-loaf-eyes">
+                    <path class="cat-eye-line" d="M30 88.5 Q33 91 36 88.5" />
+                    <path class="cat-eye-line" d="M38 88.5 Q41 91 44 88.5" />
+                  </g>
+                  <ellipse class="cat-cheek" cx="25.5" cy="94" rx="3" ry="1.8" />
+                  <ellipse class="cat-cheek" cx="48.5" cy="94" rx="3" ry="1.8" />
+                  <path class="cat-nose" d="M37 93 L34.6 95.2 L39.4 95.2 Z" />
+                  <path class="cat-mouth-line" d="M37 95.2 L37 97 M37 97 Q34.8 99 32.8 96.8 M37 97 Q39.2 99 41.2 96.8" />
+                  <g class="cat-whiskers">
+                    <path class="cat-whisker" d="M29 92.5 L23 91.5 M29 95 L23 96.5" />
+                    <path class="cat-whisker" d="M45 92.5 L51 91.5 M45 95 L51 96.5" />
+                  </g>
+                </g>
+
+                <!-- the front paws, tucked at the corners of the chest -->
+                <ellipse class="cat-foot" cx="25" cy="104" rx="5" ry="2.6" />
+                <ellipse class="cat-foot" cx="49" cy="105" rx="5" ry="2.6" />
+                <path class="cat-toe" d="M23 103.4 L23 105.4 M27 103.4 L27 105.4 M47 104.4 L47 106.4 M51 104.4 L51 106.4" />
+              </g>
+
+              <!-- only while she is asleep -->
+              <g class="pupa-zzz">
+                <text class="cat-z" x="58" y="60">z</text>
+                <text class="cat-z cat-z-big" x="66" y="50">Z</text>
+              </g>
+
+              <!-- The hearts, when she is being petted.  Each one is
+                   inside a group of its own, because the animation
+                   gives the heart a transform of its own and a
+                   transform on the heart itself would throw the
+                   place it is put away. -->
+              <g class="pupa-hearts">
+                <g transform="translate(76,16)">
+                  <path class="cat-heart" d="M0 3 C -3.2 -1.4 -10 0.8 -10 6 C -10 11.4 -4.4 15.6 0 19.6 C 4.4 15.6 10 11.4 10 6 C 10 0.8 3.2 -1.4 0 3 Z" />
+                </g>
+                <g transform="translate(78,34)">
+                  <path class="cat-heart cat-heart-small" d="M0 3 C -3.2 -1.4 -10 0.8 -10 6 C -10 11.4 -4.4 15.6 0 19.6 C 4.4 15.6 10 11.4 10 6 C 10 0.8 3.2 -1.4 0 3 Z" />
+                </g>
+              </g>
+            </svg>
+          </span>
+        </span>
+      </button>
+    </div>
+
+    <!-- ── the floor ─────────────────────────────────────────── -->
+    <!-- The strip of the page that belongs to PUPA and to nothing
+         else.  The conversation is 780px wide and centred in the main
+         column; this band is the empty part below it, made explicit,
+         so that the cat has a floor to walk on that no word can ever
+         be printed on. -->
+    <div class="pupa-floor" id="pupaFloor" aria-hidden="true"></div>
+
     <!-- ── composer ──────────────────────────────────────────── -->
     <div class="composer-wrap">
+      <!-- The commands.  These are not questions: they are the things
+           the student can tell PUPA to do, and they are done from the
+           account's own connections rather than answered by the model. -->
+      <div class="palette" id="palette">
+        <span class="palette-label">Ask PUPA to…</span>
+        <div class="palette-chips" id="paletteChips"></div>
+      </div>
       <form class="composer" id="composer">
+        <button class="voice-btn mic" id="micBtn" type="button"
+                title="Speak your question" aria-label="Speak your question" hidden>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="2.5" width="6" height="11" rx="3"/>
+            <path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/>
+          </svg>
+        </button>
+        <button class="voice-btn lang" id="langBtn" type="button"
+                title="The language the microphone listens for" hidden>EN</button>
         <textarea id="input" rows="1" placeholder="Ask about Presidency University…" autocomplete="off"></textarea>
+        <button class="voice-btn speaker" id="speakBtn" type="button"
+                title="Read the answers out loud" aria-label="Read the answers out loud"
+                aria-pressed="false" hidden>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/>
+            <path d="M16 9a4 4 0 0 1 0 6"/>
+            <path d="M18.6 6.4a8 8 0 0 1 0 11.2"/>
+          </svg>
+        </button>
         <button class="send" id="send" type="submit" title="Send" aria-label="Send">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <path d="M12 4l7 7-1.4 1.4L13 7.8V20h-2V7.8L6.4 12.4 5 11z" fill="currentColor"/>

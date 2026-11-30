@@ -146,7 +146,7 @@ class TestGroundedAssistant(unittest.TestCase):
         """A crash must never be scored as a refusal.
 
         This is not a distinction for its own sake.  During development
-        the Ollama server went down mid-run, and 27 unanswerable
+        the local model server went down mid-run, and 27 unanswerable
         questions "passed" the refusal test because every request to it
         failed.  A failure is the system being unable to try; a refusal
         is the system deciding not to answer.

@@ -335,15 +335,27 @@ class TestShippedDefaults(unittest.TestCase):
 
     The loader used to pass an empty string for ``llm_model``, which
     silently overrode the dataclass default and made the provider ask
-    Ollama for a model nobody had installed.  Every answer came back
-    empty with a warning, and the service looked healthy because the
-    health check does not generate anything.
+    for a model nobody had installed.  Every answer came back empty with
+    a warning, and the service looked healthy because the health check
+    does not generate anything.
+
+    The default is now an empty name, and the provider resolves it to
+    the Gemini default -- the model the benchmark was run against.  A
+    name that is not a Gemini model name is still ignored rather than
+    sent to Google and rejected with a 404.
     """
 
     def test_the_default_model_is_the_one_that_is_installed(self):
         from campus_pu.config import Settings
+        from campus_pu.llm.http_providers import DEFAULT_GEMINI_MODEL, resolve_gemini_model
 
-        self.assertEqual(Settings.from_env().llm_model, "gemma3:1b")
+        # The dataclass default is empty on purpose: the provider
+        # chooses the model rather than being handed a name that is not
+        # installed.
+        self.assertEqual(Settings().llm_model, "")
+        self.assertEqual(
+            resolve_gemini_model(Settings.from_env().llm_model), DEFAULT_GEMINI_MODEL
+        )
 
     def test_the_loader_does_not_override_the_dataclass_defaults(self):
         from dataclasses import fields

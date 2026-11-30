@@ -1,0 +1,167 @@
+"""Is this question about the university, about the student, or about neither?
+
+Why this exists
+---------------
+The assistant has three doors:
+
+* the **corpus** -- the university's own documents, and the open web for
+  questions about the world;
+* the **record** -- the signed-in student's own SIMS record, their
+  coursework, their messages;
+* and, for everything else, an honest answer that says what this
+  assistant is for.
+
+The third door had no name, and questions fell into the wrong one.  "Write
+me a poem about the rain" contains the word "me", and the word made the
+question a question about the student's record: the answer came back
+*"I could not find that in your own record"*, which is a true sentence
+about a poem.
+
+So the question is put in the open here, and the three doors are told
+apart by **what the question is about**:
+
+* a question about the university -- its rules, its fees, its courses,
+  its notices;
+* a question about the student -- their results, their dues, their
+  register, their messages;
+* a question about the world -- the capital of France, a world cup: this
+  assistant is for one university, and it does not answer for the
+  world.  The web is a tool for filling a gap in what the university
+  published, and not a search engine behind a university corpus;
+* and a question about **nothing the assistant knows** -- a poem, a
+  recipe, a joke: it is answered with a redirect, not with a refusal
+  that points at the Academic Office.
+
+The word "me" is a pronoun before it is a possessive, and the difference
+between "write me a poem" and "show me my results" is the difference
+between the third door and the second.
+"""
+
+from __future__ import annotations
+
+import re
+
+from .kinds import loose_kind
+
+#: A course code: two to four letters and three digits -- "CSE401",
+#: "ENG 105".  A question that names one is a question about the
+#: student's register, whatever else it says.
+COURSE_CODE_RE = re.compile(r"\b([A-Za-z]{2,4}\d{3})\b")
+SPACED_COURSE_CODE_RE = re.compile(r"\b([A-Z]{2,4})[ ](\d{3})\b")
+
+
+def names_a_course_code(question: str) -> bool:
+    """Does the question name a course?"""
+
+    text = question or ""
+    if COURSE_CODE_RE.search(text) or SPACED_COURSE_CODE_RE.search(text):
+        return True
+    return False
+
+#: The words that mean the question is about **this university**.
+UNIVERSITY_WORDS = (
+    "admission", "admissions", "admit", "admitted", "apply", "application",
+    "campus", "cgpa", "class", "classes", "credit", "credits", "curriculum",
+    "department", "doubt", "due", "dues", "exam", "examination", "exams",
+    "faculty", "fee", "fees", "grade", "grades", "hostel", "hall", "lab",
+    "laboratory", "library", "marks", "notice", "noticeboard", "notice board",
+    "offer", "programme", "program", "project", "question paper", "quiz",
+    "receipt", "register", "registration", "result", "results", "routine",
+    "schedule", "scholarship", "semester", "session", "sessional", "student",
+    "subject", "syllabus", "teacher", "transcript", "tuition", "university",
+    "vc", "vice chancellor", "waiver", "halls", "librar",
+)
+
+#: The words that mean the question is about **the student**.  These are
+#: the record's own subjects.
+RECORD_WORDS = (
+    "attendance", "cgpa", "credit", "credits", "due", "dues", "exam",
+    "grade", "grades", "marks", "result", "results", "schedule", "routine",
+    "message", "messages", "whatsapp", "group", "groups", "email", "mail",
+    "inbox", "class", "classes", "course", "courses", "register", "fee",
+    "fees", "due", "scholarship", "assignment", "assignments", "homework",
+    "calendar", "todo", "tasks", "notice", "notices",
+)
+
+#: The words that make a question a request for something to be **made**,
+#: rather than a question about a fact.
+_PRODUCE_WORDS = (
+    "write", "compose", "make", "create", "generate", "draw", "design",
+    "cook", "bake", "sing", "poem", "poetry", "joke", "recipe", "riddle",
+    "song", "story", "haiku", "sonnet", "limerick", "code", "programme in c",
+)
+
+#: A question that asks for a fact: a wh-word, or a place.
+_FACT_QUESTION = re.compile(
+    r"\b(what|which|who|whom|whose|when|where|why|how many|how much|how long|how old)\b"
+)
+
+#: The Bangla letters.  A question written in Bangla is never off topic:
+#: it is judged by its English reading, and the reading is what says
+#: whether it is about the university.
+_BANGLA = re.compile(r"[\u0980-\u09ff]")
+
+#: The first person words that are pronouns before they are possessives.
+FIRST_PERSON_WORDS = ("i", "me", "im", "i'm", "my", "mine", "myself")
+
+
+def _words(question: str) -> set[str]:
+    return set(re.findall(r"[a-z']+", (question or "").lower()))
+
+
+def mentions_university(question: str) -> bool:
+    """Does the question name something of the university's?"""
+
+    words = _words(question)
+    return any(word in words for word in UNIVERSITY_WORDS)
+
+
+def mentions_record(question: str) -> bool:
+    """Does the question name something only the student's record holds?"""
+
+    words = _words(question)
+    return any(word in words for word in RECORD_WORDS)
+
+
+def asks_for_a_fact(question: str) -> bool:
+    """Is the question asking for a fact rather than for something to be made?"""
+
+    return bool(_FACT_QUESTION.search((question or "").lower()))
+
+
+def is_off_topic(question: str) -> bool:
+    """Is this question about neither the university, nor the student, nor the world?
+
+    The three doors are: the corpus (the university, and the web for a
+    gap in it), the record (the student), and here.
+
+    A question is off topic when it names nothing of the university and
+    nothing of the record, and asks for nothing that is a fact.  "Write
+    me a poem about the rain" names nothing and asks for a poem.  "What
+    is the capital of France" names nothing and asks for a fact, so it
+    goes to the corpus -- which does not hold it, and which says so.
+
+    The ownership words are checked too: "show me my results" is about
+    the student whatever else it says, and "write me a poem" is not.
+    """
+
+    words = _words(question)
+    if _BANGLA.search(question or ""):
+        # A Bangla question is judged by its English reading, and this
+        # function reads English only.  Saying "off topic" about a
+        # question the assistant cannot read is how a refusal in the
+        # wrong language happens.
+        return False
+    if mentions_university(question) or mentions_record(question):
+        return False
+    if words & {"my", "mine", "myself"}:
+        return False
+    # A course code is the student's register, and the word that names a
+    # kind of schedule is their own examination.  Neither is off topic.
+    if names_a_course_code(question) or loose_kind(question):
+        return False
+    if asks_for_a_fact(question):
+        return False
+    # Bangla questions are judged by their English reading, the same way
+    # the retriever reads them.
+    return True

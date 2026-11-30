@@ -19,18 +19,129 @@ scale, so a threshold on it means the same thing on every machine.
 
 from __future__ import annotations
 
+import difflib
+import re
 import time
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Iterable
 
 import numpy as np
 
 from ..config import Settings
-from ..corpus.models import Chunk, SearchHit
+from ..corpus.models import OFFICIAL_AUTHORITIES, Chunk, SearchHit
 from ..corpus.store import CorpusIndex
-from ..textproc import content_tokens, is_bangla, tokenize
+from .. import bilingual
+from ..kinds import LAB, document_kind, question_kind
+from ..spelling import Vocabulary
+from ..textproc import (
+    QUESTION_VERBS,
+    SYNONYMS_EN,
+    content_tokens,
+    is_bangla,
+    stem,
+    tokenize,
+)
 from .bm25 import BM25Index
 from .dense import EmbeddingBackend, build_backend
+
+
+#: How much of the question a passage's **heading** has to cover before
+#: the heading counts as evidence that the passage is about the
+#: question.
+#:
+#: Two thirds, and not less.  A heading that shares one word with a
+#: two-word question is a coincidence more often than it is a sign:
+#: "When is my final exam?" has a heading -- the Controller of
+#: Examinations' contact page -- that covers the word "exam", and the
+#: contact page was then put in front of the model, which answered the
+#: question with "please contact the Controller of Examinations office".
+#: Two thirds means both of a two-word question's words have to be in
+#: the heading, and two of the three of a three-word one.
+HEADING_COVERAGE = 0.66
+
+
+#: The question a passage opens with, when it opens with one.
+#:
+#: The university publishes its questions and answers under the heading
+#: "Frequently Asked Questions", and the section heading says nothing
+#: about which question is in the passage.  The passage itself opens
+#: with the question: "What documents are needed at the time of
+#: admission for undergraduate programs?" -- which is *exactly* what a
+#: student asking "what is the requirement for taking admission?" is
+#: asking.
+#:
+#: So the question at the head of a passage counts as part of its
+#: heading.  It is the university's own words for what the passage is
+#: about.
+_FAQ_QUESTION = re.compile(r"^\s*\d{0,3}\s*[.)]?\s*(?P<question>[A-Z][^?]{8,300}\?)")
+
+#: How much of the passage's opening counts as part of its heading.
+#:
+#: **Only for a question-and-answer page.**  A page that opens with a
+#: question is headed by that question *and* by the start of its
+#: answer: "What documents are needed at the time of admission?
+#: Required: One filled out Application Form..." -- and "required" is
+#: the word the student asked for.
+#:
+#: It is tried on **every** passage and it is too permissive: "Notable
+#: Alumni -- Department of Computer Science & Engineering, 1
+#: distinguished graduates Mohammad Ashraful Islam CSE" covers two
+#: thirds of the words in "Who is the chairman of the CSE department?",
+#: so the alumni page became the passage the model was given, alone,
+#: and the model -- shown nothing but the alumni page -- answered "I
+#: could not find that in the Presidency University documents I have"
+#: about the chairman.
+#:
+#: So the opening counts only where the passage *is* a question and its
+#: answer, and not otherwise.  The heading is the name the university
+#: filed the passage under, and that name is the question in that case.
+LEAD_CHARS = 140
+
+
+def heading_label(chunk: Chunk) -> str:
+    """The name of the heading, for telling the model about it.
+
+    The section, and the question the passage opens with when it opens
+    with one -- and not the opening of the passage, which is a
+    paragraph and not a name.
+    """
+
+    parts: list[str] = []
+    section = (chunk.section or "").strip()
+    if section:
+        parts.append(section)
+    match = _FAQ_QUESTION.match((chunk.text or "").strip())
+    if match:
+        question = match.group("question").strip()
+        if question and question not in parts:
+            parts.append(question)
+    return " -- ".join(parts)
+
+
+def heading_text(chunk: Chunk) -> str:
+    """What the university filed this passage under.
+
+    The section heading, the question the passage opens with when it
+    opens with one, and the opening of the passage itself.
+    """
+
+    parts: list[str] = []
+    section = (chunk.section or "").strip()
+    if section:
+        parts.append(section)
+    text = (chunk.text or "").strip()
+    match = _FAQ_QUESTION.match(text)
+    if match:
+        question = match.group("question").strip()
+        if question and question not in parts:
+            parts.append(question)
+    if text and match:
+        # Only a question-and-answer page is headed by the opening of
+        # its answer; see LEAD_CHARS for why.
+        lead = re.sub(r"\s+", " ", text[:LEAD_CHARS]).strip()
+        if lead and lead not in parts:
+            parts.append(lead)
+    return " ".join(parts)
 
 
 @dataclass
@@ -39,6 +150,14 @@ class SearchResult:
 
     query: str
     hits: list[SearchHit] = field(default_factory=list)
+    #: The passages whose **heading** matches the question's words --
+    #: the passage the university filed under a heading that is about
+    #: the question.  They are reported separately from the hits
+    #: because they are shown to the model even when the fused score
+    #: put them just outside the cut: a passage filed under "Required
+    #: Documents at Time of Admission" is the answer to a question
+    #: about the admission requirements, whatever the numbers say.
+    heading_matches: list[SearchHit] = field(default_factory=list)
     confidence: float = 0.0
     lexical_confidence: float = 0.0
     dense_confidence: float = 0.0
@@ -63,6 +182,258 @@ class SearchResult:
         }
 
 
+def _spelling_variant(token: str, evidence_tokens: set[str]) -> bool:
+    """Is this word in the evidence under a different spelling?
+
+    The document says "Medical Center"; the student writes "medical
+    centre".  Refusing the answer over the spelling would be refusing it
+    for the wrong reason -- the evidence is right there, and the passage
+    was found.  Only a near-identical word counts: the bar is on the
+    meaning, not on the letter.
+
+    The comparison is against words of a similar length only, so a long
+    document does not turn this into a search over everything in it.
+
+    **The bar rises as the word gets shorter.**  A short word has more
+    near neighbours than a long one -- "grad" is close to "grade" and
+    also to "grip" -- so a four-letter word is held to a tighter
+    similarity than a seven-letter one, and a three-letter word to a
+    tighter one still.  And a short word is exactly where the light
+    stemmer leaves a fragment: the question says "grading" and the
+    stemmer says "grad", while the document says "Grade" and its stem
+    says "grade".  Without this, every question about a grading policy
+    is refused for a letter.
+    """
+
+    if len(token) < 3:
+        return False
+    if len(token) >= 5:
+        cutoff = 0.8
+    elif len(token) == 4:
+        cutoff = 0.88
+    else:
+        cutoff = 0.9
+    nearby = {
+        word
+        for word in evidence_tokens
+        # A variant is a *different* spelling.  The word itself is not
+        # one, and the caller has already looked for it.
+        if word != token and abs(len(word) - len(token)) <= 2
+    }
+    if not nearby:
+        return False
+    # 0.80 on a word of five letters or more means at most a letter or
+    # two are out of place: "centre" against "center", "admission"
+    # against "admissions".  Anything further apart is a different word
+    # and the gate should still refuse.
+    return bool(difflib.get_close_matches(token, nearby, n=1, cutoff=cutoff))
+
+
+def word_covered(
+    token: str,
+    evidence_tokens: set[str],
+    alternatives: Iterable[str] = (),
+) -> bool:
+    """Is this word of the question covered by the words of a passage?
+
+    The word counts when the passage has it -- spelled the same way, or
+    spelled a different way but obviously the same word.
+
+    The *alternatives* are the words that stand for it in another
+    language: "পরীক্ষা" is covered by a passage that says "exam" or
+    "examination".  They are tried one at a time, and one of them being
+    in the passage is enough.
+
+    The rule lives here, in one place, because the gate and the
+    student's-own-document fallback both have to judge a question the
+    same way.  Two rules would give two answers.
+    """
+
+    if token in evidence_tokens or _spelling_variant(token, evidence_tokens):
+        return True
+    for word in alternatives:
+        stemmed = stem(word)
+        if stemmed in evidence_tokens or _spelling_variant(stemmed, evidence_tokens):
+            return True
+    # The English synonyms: "circular" is the word a student uses and
+    # "notice" is the word the university publishes, and they are the
+    # same thing.  Without this the question "what is the latest
+    # circular on the university website?" was refused over a word --
+    # with the notice sitting in the corpus.
+    for word in SYNONYMS_EN.get(token, ()):
+        stemmed = stem(word)
+        if stemmed in evidence_tokens or _spelling_variant(stemmed, evidence_tokens):
+            return True
+    return False
+
+
+def _coverage(
+    content: list[str],
+    hits: list[SearchHit],
+    top_k: int,
+    groups: dict[str, list[str]] | None = None,
+) -> tuple[float, list[str]]:
+    """Share of the question's content words the passages cover.
+
+    A word the student spelled differently from the document still
+    counts as covered: the document says "Medical Center" and the
+    student writes "medical centre", and refusing the question over
+    the spelling would be refusing it for the wrong reason.
+
+    Two rules decide what counts as evidence.
+
+    **The passage.**  That is the evidence, and for the student's own
+    material the *name* of the document as well -- but only when the
+    question is a reference to that document by name.  A student asks
+    about "my lab exam routine" by the name they gave the file, and the
+    rows of that document do not repeat the name in every row, so
+    without the name the gate refuses a question the document answers,
+    on the grounds that the rows do not happen to say "lab" and
+    "exam".
+
+    **The name is not a topic word.**  A document called "LAB Exam
+    routine" does not answer "what is the exam centre", and a title
+    that shares one word with the question must not carry it past the
+    gate.  So the name counts only when it carries *most* of the
+    question's meaning -- when the question is a reference to that
+    material rather than a question about a subject the material
+    happens to mention.  Measured on the 160-question benchmark, this
+    leaves the refusal side exactly where it was: 112 of the 120
+    answerable questions pass the gate, and 16 of the 40 unanswerable
+    ones reach the model, the same as before the name was counted.
+
+    The name of an *official* document is never counted.  It is a label
+    the corpus chose, not the way the student refers to anything.
+
+    **A word in another language.**  A Bangla question asks about
+    "পরীক্ষার ফি", and the document says "exam fee".  The groups say
+    which English words stand for which Bangla words, and a passage
+    holding one of them covers the Bangla word.  The rule is per word,
+    not per question: a passage that says "exam" covers "পরীক্ষা" but
+    not "ফি", so a question about the exam *fee* is still refused by a
+    passage that only ever mentions exams.  A Bangla word the groups
+    do not know is covered only by that word itself -- in Bangla.
+    """
+
+    hits = hits[:top_k]
+    wanted = set(content)
+    if not wanted:
+        return 1.0, []
+
+    # The evidence is the passage **and the heading it sits under**.
+    #
+    # The heading is counted for every document, and that is the point:
+    # the section is a heading the university wrote on the page
+    # ("Required Documents at Time of Admission", "Minimum Grade
+    # Requirement", "Library Rules & Regulations"), and the model is
+    # shown it -- :func:`campus_pu.grounding.answerer._source_body`
+    # puts the section in front of the passage text.  A gate that
+    # ignored it would be judging the question against less than the
+    # model is given, and it refused questions the passages answered:
+    # "What is the grading policy?" was refused for not covering
+    # "grading", and the passage it refused was headed "Minimum Grade
+    # Requirement".
+    #
+    # The *title* is still not counted for an official document: that
+    # is a label the corpus chose ("Admissions", "Careers"), not
+    # something the university wrote under the question.
+    passage_tokens = set(
+        tokenize(
+            " ".join(
+                f"{hit.chunk.section or ''} {hit.chunk.text}"
+                for hit in hits
+            )
+        )
+    )
+    covered = {
+        token for token in wanted if word_covered(token, passage_tokens)
+    }
+
+    # The words that stand for a Bangla word in English.  They are
+    # stemmed because the passage tokens are stemmed, and "fees" and
+    # "fee" have to meet.
+    if groups:
+        for token in wanted:
+            if token in covered:
+                continue
+            if word_covered(token, passage_tokens, groups.get(token, ())):
+                covered.add(token)
+
+    for hit in hits:
+        chunk = hit.chunk
+        authority = (getattr(chunk, "authority", "") or "").strip().lower()
+        if authority in OFFICIAL_AUTHORITIES:
+            continue
+        name_tokens = set(tokenize(f"{chunk.title} {chunk.section or ''}"))
+        named = {
+            token
+            for token in wanted
+            if token in name_tokens or _spelling_variant(token, name_tokens)
+        }
+        # The name carries the question when it says most of it.
+        if named and len(named) * 2 >= len(wanted):
+            covered |= named
+
+    missing = sorted(wanted - covered)
+    return (len(wanted) - len(missing)) / len(wanted), missing
+
+
+def coverage_ratio(content: list[str], hits: list[SearchHit], top_k: int = 6) -> float:
+    """How much of the question the retrieved passages cover."""
+
+    ratio, _missing = _coverage(content, hits, top_k)
+    return ratio
+
+
+def _surface_frequencies(chunks: Any) -> dict[str, int]:
+    """How many passages each **word as written** is in.
+
+    The passage's own text and its section heading.  The heading counts
+    because it is a heading the university wrote on the page -- "Required
+    Documents at Time of Admission" -- and the words in it are words a
+    student uses.
+    """
+
+    counts: dict[str, int] = {}
+    for chunk in chunks:
+        words = set()
+        for source in (chunk.text or "", chunk.section or ""):
+            for word in re.findall(r"[A-Za-z]{3,}", source):
+                words.add(word.lower())
+        for word in words:
+            counts[word] = counts.get(word, 0) + 1
+    return counts
+
+
+def _document_kinds(index: CorpusIndex) -> dict[str, str]:
+    """The kind of schedule each document declares, by its own header.
+
+    The university puts the title of a document at the top of it, and the
+    first passages of a document carry it.  Two passages are read per
+    document, because a title that is long enough to be its own
+    paragraph is split away from the rows that follow it.
+
+    A document that declares no kind -- every document that is not an
+    exam schedule -- is simply absent from the map.  It is never
+    guessed at, and it is never held against a question that names a
+    kind.
+    """
+
+    kinds: dict[str, str] = {}
+    seen: dict[str, int] = {}
+    for chunk in index.chunks:
+        count = seen.get(chunk.doc_id, 0)
+        if count >= 2:
+            continue
+        seen[chunk.doc_id] = count + 1
+        if chunk.doc_id in kinds:
+            continue
+        kind = document_kind(chunk.text or "")
+        if kind:
+            kinds[chunk.doc_id] = kind
+    return kinds
+
+
 class HybridRetriever:
     """The retrieval stage of CAMPUS.PU."""
 
@@ -83,7 +454,37 @@ class HybridRetriever:
             b=settings.bm25_b,
         )
 
+        #: The words the index holds, with how many passages each one is
+        #: in.  This is the vocabulary a misspelling is repaired
+        #: against, and it is the index's own rather than a word list
+        #: written by hand: a suggestion the corpus does not hold is
+        #: not a suggestion, it is a guess that retrieves nothing.
+        #:
+        #: It is built from the words **as they are written** -- the
+        #: passage text and the section heading -- and not from the
+        #: index's stems.  A distance can only be measured between two
+        #: things that are written the same way: "requirment" is one
+        #: letter from "requirement" and three letters from the stem
+        #: "require", so a vocabulary that held only the stem could
+        #: never repair it.  The repair is stemmed again on its way
+        #: into the query, so the index is still asked for a stem.
+        self.vocabulary = Vocabulary(
+            frequencies=_surface_frequencies(index.chunks)
+        )
+
         self._matrix: np.ndarray | None = None
+        #: The kind of schedule each document declares, read from its own
+        #: header.  The university writes "LAB. FINAL Examination
+        #: Schedule" at the top of the laboratory schedule and "FINAL
+        #: Examination Schedule" at the top of the written one, and that
+        #: word is the only thing that tells the two apart -- so the
+        #: passages are told apart by it too.
+        self.document_kinds = _document_kinds(index)
+        #: Why the dense half was switched off, when it was.  Empty when it
+        #: is running.  The reason is reported rather than swallowed: a
+        #: half-disabled retrieval that says nothing looks like a working
+        #: one that is simply worse.
+        self.dense_disabled_reason: str = ""
         if index.embeddings is not None and len(index.embeddings):
             matrix = np.asarray(index.embeddings, dtype=np.float32)
             if matrix.shape[0] == len(index.chunks):
@@ -92,6 +493,56 @@ class HybridRetriever:
                 self._matrix = matrix / norms
 
     # -- dense ----------------------------------------------------------
+    def _index_embedding_identity(self) -> tuple[str, str]:
+        """The backend and model the stored vectors were built with.
+
+        The index keeps its build stamp in the manifest, and the stamp is
+        the only honest way to know what the stored vectors are.
+        """
+
+        manifest = getattr(self.index, "manifest", None) or {}
+        backend = str(manifest.get("embedding_backend", "") or "")
+        model = str(manifest.get("embedding_model", "") or "")
+        return backend, model
+
+    def _backend_matches_index(self, backend: EmbeddingBackend) -> bool:
+        """Can this backend compare a query with the stored vectors?
+
+        Vectors from two different models are not comparable, and nothing
+        downstream can tell the difference: the cosine of a hash vector
+        against a fastembed vector is a number, it is just noise.  The
+        widths often match -- the hash fallback is deliberately the same
+        width as the model it replaces -- so a shape check does not catch
+        it, and the noise then competes in the fusion exactly like a real
+        score does.
+
+        Measured on the shipped index with fastembed not installed: the
+        retrieval hit rate fell from 0.925 to 0.792 and three questions
+        passed the grounding gate with answers that did not contain the
+        answer.  So the comparison is refused instead, and the dense half
+        is switched off rather than fed noise.
+        """
+
+        index_backend, index_model = self._index_embedding_identity()
+        if not index_backend:
+            # Nothing to compare against: an index built by hand, or one
+            # whose stamp was lost.  Keep the old behaviour rather than
+            # disabling a half of the retrieval on a guess.
+            return True
+
+        # The stamp can read "fastembed (failed: RuntimeError)" when the
+        # build fell over, so only the leading name is compared.
+        name = index_backend.split(" (")[0].strip().lower()
+        if name != str(getattr(backend, "name", "")).strip().lower():
+            return False
+
+        # The same backend with a different model is a different vector
+        # space, so the model has to match as well.
+        backend_model = str(getattr(backend, "model", "") or "")
+        if index_model and backend_model and index_model != backend_model:
+            return False
+        return True
+
     def _ensure_backend(self) -> EmbeddingBackend | None:
         if self._matrix is None:
             return None
@@ -100,6 +551,15 @@ class HybridRetriever:
                 self.backend = build_backend(self.settings)
             except Exception:
                 self.backend = None
+        if self.backend is not None and not self._backend_matches_index(self.backend):
+            self.dense_disabled_reason = (
+                "the index was built with "
+                f"{self._index_embedding_identity()[0] or 'another backend'} "
+                f"({self._index_embedding_identity()[1] or 'n/a'}), and this machine "
+                f"has {self.backend.name} ({self.backend.model or 'n/a'}) -- "
+                "the two cannot be compared, so the dense half is off"
+            )
+            self.backend = None
         return self.backend
 
     def _dense_can_read(self, query: str, backend: object | None) -> bool:
@@ -127,6 +587,7 @@ class HybridRetriever:
         *,
         gate_query: str | None = None,
         min_coverage: float | None = None,
+        gate_groups: dict[str, list[str]] | None = None,
     ) -> SearchResult:
         """Retrieve evidence for ``query`` and decide whether it is enough.
 
@@ -136,6 +597,12 @@ class HybridRetriever:
         the previous turn, but the student is still asking about the
         words in front of them, and widening the search must not make the
         gate more forgiving about those words.
+
+        ``gate_groups`` says which English words stand for which of the
+        gate's words.  It is how a Bangla question is judged against an
+        English corpus: the passage has to hold the English equivalent
+        of the Bangla word, word by word, and not merely something that
+        looks like an answer.
 
         ``min_coverage`` overrides the share of the question's content
         words the evidence must contain.  It is used by the widened
@@ -147,9 +614,53 @@ class HybridRetriever:
 
         tokens = tokenize(query)
         content = content_tokens(gate_query if gate_query is not None else query)
+        # A question word says how the question is put, not what it is
+        # about.  The English side gets this from the stopword list --
+        # "what" and "how" never reach the content -- and the Bangla
+        # side has to be told the same rule, or a question that asks
+        # "how much" is refused by a passage that never says "how
+        # much".  That refusal has nothing to do with whether the
+        # corpus holds the answer.
+        #
+        # The same goes for a word that says how the question is put in
+        # its verb: "what happens if I fail a course?" is a question
+        # about failing a course, and no document says "happen".
+        content = [
+            token
+            for token in content
+            if not bilingual.is_question_word(token)
+            and token not in QUESTION_VERBS
+        ]
 
         # --- lexical ---
-        bm25_scores = self.bm25.score(tokens)
+        # A word the student spelled differently scores nothing here:
+        # BM25 can only score a term the index holds, and "scheuled" is
+        # not in it.  The question is therefore widened with the corpus
+        # word it was probably meant to be, so the passage that holds
+        # the answer is found at all.
+        #
+        # The widening is for the *retrieval* only.  The gate below
+        # still judges the words the student actually used, so a
+        # misspelling cannot make the gate more forgiving about the
+        # question: the passage has to hold the answer to the question
+        # as it was asked.
+        expanded = self.vocabulary.expand(tokens)
+        # The search carries the words the **university** uses for the
+        # words the **student** uses.
+        #
+        # A student asks for the "latest circular" and the university
+        # publishes a "Notice".  The gate already knows they are the
+        # same word -- that is what the synonym list is for -- but the
+        # *search* was still looking for the word "circular", and the
+        # passage was found by the dense channel alone or not at all.
+        # The synonym is added to the query, not to the gate: the gate
+        # still judges the student's words.
+        for token in tokens:
+            for word in SYNONYMS_EN.get(token, ()):
+                stemmed = stem(word)
+                if stemmed not in expanded:
+                    expanded.append(stemmed)
+        bm25_scores = self.bm25.score(expanded)
         max_lexical = float(bm25_scores.max()) if bm25_scores.size else 0.0
         lexical_norm = bm25_scores / max_lexical if max_lexical > 0 else bm25_scores
 
@@ -176,10 +687,79 @@ class HybridRetriever:
                         dense_rank[int(doc_index)] = position + 1
             timings["dense"] = (time.perf_counter() - dense_started) * 1000
 
+        # --- heading ---
+        #
+        # The third channel.  A passage on the university's own website
+        # sits under a heading the university wrote: "Required Documents
+        # at Time of Admission", "Tuition Fees & Waiver", "Minimum Grade
+        # Requirement".  That heading says what the passage is *about*,
+        # and it says it more plainly than anything in the body does.
+        #
+        # It matters because the body of a passage is often a list of
+        # names and numbers -- "Photo copies of SSC Academic Transcript,
+        # Certificate; Two copies of passport-size photograph" -- and a
+        # question about the admission requirements shares almost no
+        # words with it.  The heading shares two of the three.  So the
+        # passage the university filed under "Required Documents at Time
+        # of Admission" was ranked below a careers page whose heading
+        # said "Requirements" and whose job advertisements happened to
+        # mention CSE.
+        #
+        # The channel only ever *re-ranks*: a heading that covers half
+        # or more of the question's content words earns a place in it,
+        # and a passage with no heading, or a heading that shares
+        # nothing, is not in it at all.
+        heading_scores = np.zeros(len(self.index.chunks), dtype=np.float32)
+        if content:
+            for position, chunk in enumerate(self.index.chunks):
+                heading = heading_text(chunk)
+                if not heading:
+                    continue
+                heading_tokens = set(tokenize(heading))
+                covered = 0
+                for token in content:
+                    if word_covered(token, heading_tokens):
+                        covered += 1
+                        continue
+                    # A word the student spelled differently still has a
+                    # heading: "requirment" is one letter from
+                    # "requirement", and the heading says "Required".
+                    # The repair is the corpus's own vocabulary doing
+                    # the work -- a suggestion the index does not hold
+                    # is not a suggestion, it is a guess.
+                    repaired = self.vocabulary.repair(token)
+                    if repaired and repaired != token:
+                        if word_covered(stem(repaired), heading_tokens):
+                            covered += 1
+                if covered:
+                    heading_scores[position] = covered / len(content)
+
+        heading_candidates = [
+            position
+            for position in range(len(self.index.chunks))
+            if heading_scores[position] >= HEADING_COVERAGE
+            # The heading channel **reorders** the passages; it does not
+            # add any.  A passage that was in neither the lexical nor
+            # the dense list is not evidence, however well its heading
+            # matches -- letting it in widened the gate and let three
+            # more unanswerable questions through.
+            and (position in lexical_rank or position in dense_rank)
+        ]
+        # The best heading first; a tie is broken by the lexical score,
+        # so the channel keeps the order the other channels agree on.
+        heading_candidates.sort(
+            key=lambda position: (-heading_scores[position], -lexical_norm[position])
+        )
+        heading_rank: dict[int, int] = {}
+        for position, doc_index in enumerate(heading_candidates):
+            heading_rank[doc_index] = position + 1
+
         # --- fusion ---
         k = self.settings.rrf_k
         w_lex = self.settings.lexical_weight
         w_dense = self.settings.dense_weight
+        w_head = self.settings.heading_weight
+        w_kind = self.settings.kind_weight
 
         # A channel that cannot read the script gets no vote.  The default
         # embedding model is English-only, so for a Bangla query it returns
@@ -192,7 +772,24 @@ class HybridRetriever:
         if not dense_usable:
             w_lex, w_dense = 1.0, 0.0
 
-        candidates = set(lexical_rank) | set(dense_rank)
+        # The kind of schedule the question is about.  The university
+        # publishes two exam schedules for the same programme -- the
+        # laboratory one and the written (theory) one -- and they say
+        # almost the same words, so the words of the question match
+        # both.  The word that tells them apart is in the corpus itself:
+        # "LAB" is written into the header of the laboratory schedule.
+        #
+        # So a question that says "lab" asks for the laboratory
+        # schedule and a question that says "theory" or "final" asks for
+        # the written one, and the passages of the other schedule are
+        # not evidence for it.  They used to be handed to the model
+        # together, and the model answered a theory question with the
+        # LAB date, the LAB room and the LAB teacher -- right words,
+        # wrong schedule.
+        wanted_kind = question_kind(query)
+        kind_term = w_kind / (k + 1) if wanted_kind else 0.0
+
+        candidates = set(lexical_rank) | set(dense_rank) | set(heading_rank)
         scored: list[tuple[float, int]] = []
         for doc_index in candidates:
             fused = 0.0
@@ -200,6 +797,18 @@ class HybridRetriever:
                 fused += w_lex / (k + lexical_rank[doc_index])
             if doc_index in dense_rank:
                 fused += w_dense / (k + dense_rank[doc_index])
+            if doc_index in heading_rank:
+                fused += w_head / (k + heading_rank[doc_index])
+            if kind_term:
+                kind = self.document_kinds.get(self.index.chunks[doc_index].doc_id)
+                if kind == wanted_kind:
+                    fused += kind_term
+                elif kind is not None:
+                    # The other schedule.  Its passages are pushed down,
+                    # not thrown away: a question about the laboratory
+                    # exam that mentions the final one still has to be
+                    # able to find the laboratory rows.
+                    fused -= kind_term
             scored.append((fused, doc_index))
 
         scored.sort(key=lambda item: item[0], reverse=True)
@@ -217,13 +826,80 @@ class HybridRetriever:
                 )
             )
 
+        # The passages of the *other* schedule are not evidence for this
+        # question, and they are taken out of the cut rather than left
+        # in it.
+        #
+        # They used to be handed to the model together with the right
+        # ones: the laboratory schedule and the written schedule say
+        # almost the same words, so both matched, and the model was
+        # shown the laboratory rows while it answered a theory
+        # question.  It picked them -- they carry more detail, and they
+        # carried the courses the student is registered for -- and the
+        # student was told the laboratory date.
+        #
+        # The passages are only taken out when the question names a
+        # kind *and* the corpus has a passage of that kind: a question
+        # that names a kind the corpus does not have is answered by the
+        # corpus it does have, not by nothing.
+        if wanted_kind:
+            kinds = self.document_kinds
+            if any(
+                kinds.get(hit.chunk.doc_id) == wanted_kind for hit in hits
+            ):
+                hits = [
+                    hit
+                    for hit in hits
+                    if kinds.get(hit.chunk.doc_id) in (None, wanted_kind)
+                ]
+
+        # The passages whose heading matches the question, whether or not
+        # the fused score put them inside the cut.  They are reported
+        # here so that the answering layer can put one of them in front
+        # of the model: the passage the university filed under "Required
+        # Documents at Time of Admission" is the answer to a question
+        # about the admission requirements, and a careers page headed
+        # "Requirements" is not.
+        heading_matches: list[SearchHit] = []
+        fused_by_index = dict(scored)
+        for doc_index in heading_candidates:
+            chunk = self.index.chunks[doc_index]
+            if wanted_kind and self.document_kinds.get(chunk.doc_id) not in (
+                None,
+                wanted_kind,
+            ):
+                continue
+            heading_matches.append(
+                SearchHit(
+                    chunk=chunk,
+                    score=float(fused_by_index.get(doc_index, 0.0)),
+                    lexical_score=float(lexical_norm[doc_index]),
+                    dense_score=float(dense_scores[doc_index]),
+                    rank=heading_rank[doc_index],
+                    heading_coverage=float(heading_scores[doc_index]),
+                )
+            )
+
         # --- confidence and the refusal gate ---
         lexical_confidence = float(lexical_norm.max()) if lexical_norm.size else 0.0
         dense_confidence = float(dense_scores.max()) if dense_scores.size else 0.0
-        best_hit = hits[0] if hits else None
-        if best_hit is not None:
-            confidence = (
-                w_lex * best_hit.lexical_score + w_dense * best_hit.dense_score
+        # The confidence is the best **evidence**, and it is taken over
+        # every passage rather than from the first one.
+        #
+        # The heading channel reorders the passages, and the first
+        # passage is no longer the one with the best evidence: it is
+        # the one the university filed under the matching heading.  A
+        # heading is not evidence of *how well* a passage matches the
+        # question -- it is evidence of *what the passage is about* --
+        # so it must not be allowed to move the gate's own measure.
+        #
+        # When it was, the gate opened on two more unanswerable
+        # questions and closed on one more answerable one, for no reason
+        # that had anything to do with the evidence.
+        if hits:
+            confidence = max(
+                w_lex * hit.lexical_score + w_dense * hit.dense_score
+                for hit in hits
             )
         else:
             confidence = 0.0
@@ -235,6 +911,7 @@ class HybridRetriever:
             content=content,
             hits=hits,
             min_coverage=min_coverage,
+            groups=gate_groups,
         )
 
         timings["total"] = (time.perf_counter() - started) * 1000
@@ -242,6 +919,7 @@ class HybridRetriever:
         return SearchResult(
             query=query,
             hits=hits,
+            heading_matches=heading_matches,
             confidence=confidence,
             lexical_confidence=lexical_confidence,
             dense_confidence=dense_confidence,
@@ -259,6 +937,7 @@ class HybridRetriever:
         content: list[str],
         hits: list[SearchHit],
         min_coverage: float | None = None,
+        groups: dict[str, list[str]] | None = None,
     ) -> tuple[bool, str]:
         """Decide whether the retrieved evidence supports an answer.
 
@@ -289,16 +968,16 @@ class HybridRetriever:
         required = (
             self.settings.refuse_min_coverage if min_coverage is None else min_coverage
         )
-        evidence_text = " ".join(hit.chunk.text.lower() for hit in hits[: self.settings.top_k_final])
-        evidence_tokens = set(tokenize(evidence_text))
+        # The evidence is the passage itself.  A word the student spelled
+        # differently from the document still counts as covered.
         if content:
-            covered = sum(1 for token in set(content) if token in evidence_tokens)
-            ratio = covered / len(set(content))
+            ratio, missing = _coverage(
+                content, hits, self.settings.top_k_final, groups
+            )
             if ratio < required:
-                missing = sorted({t for t in set(content) if t not in evidence_tokens})[:6]
                 return False, (
                     "The corpus passages do not cover the key terms of the "
-                    f"question ({', '.join(missing)})."
+                    f"question ({', '.join(missing[:6])})."
                 )
 
         return True, "The corpus contains passages that support an answer."

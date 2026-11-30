@@ -1,0 +1,15 @@
+{
+  "name": "campus-pu-whatsapp-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Links a phone to CAMPUS.PU over WhatsApp Web, so the assistant can read the student's own group messages.",
+  "type": "module",
+  "main": "bridge.js",
+  "scripts": {
+    "start": "node bridge.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.0.0-rc14",
+    "qrcode": "^1.5.4"
+  }
+}

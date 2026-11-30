@@ -23,6 +23,7 @@ says so and the share door still works.
 from __future__ import annotations
 
 import json
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -31,9 +32,267 @@ from typing import Any
 
 GRAPH_VERSION = "v21.0"
 
+#: The words that make a group **this university's**.
+#:
+#: A WhatsApp group is the university's when its name says so: "CSE401 --
+#: Presidency University", "Presidency University CSE", "CSE-401 Fall-26".
+#: The university's own name and its departments are what the name is made
+#: of, and a group named after any of them is the university's group.
+UNIVERSITY_WORDS: tuple[str, ...] = (
+    "presidency",
+    "pu cse",
+    "cse",
+    "computer science",
+    "eee",
+    "electrical",
+    "civil",
+    "bba",
+    "mba",
+    "matt",
+    "mathematics",
+    "math",
+    "physics",
+    "english",
+    "law",
+    "accounting",
+    "management",
+    "economics",
+    "sociology",
+    "bangla",
+)
+
+#: A course code, the way the university writes them.
+COURSE_CODE = re.compile(r"\b([A-Za-z]{2,5})(\d{2,4})\b")
+
+#: The prefixes the university's own course codes carry.  A message that
+#: names "CSE401" is about this university's course; one that names
+#: "WIN1234" is about something else.
+COURSE_PREFIXES: tuple[str, ...] = (
+    "cse", "eee", "mat", "phy", "eng", "bng", "ban", "che", "civ", "mgt",
+    "acc", "soc", "bus", "law", "eco", "llm", "mth", "eng",
+)
+
+
+def is_university_group(name: str) -> bool:
+    """Is this group one of this university's groups?
+
+    The group's **name** is what says so.  A group named after the
+    university or one of its departments is the university's group; a
+    group named after anything else is somebody else's, and what is said
+    in it is not evidence about this student's course.
+    """
+
+    lowered = (name or "").strip().lower()
+    if not lowered:
+        return False
+    if "presidency" in lowered:
+        return True
+    return any(word in lowered for word in UNIVERSITY_WORDS)
+
+
+def course_codes(text: str) -> list[str]:
+    """The course codes a message names, upper-cased.
+
+    Only the codes that carry one of the university's prefixes count: a
+    message that says "WIN1234" is not about this university's course,
+    however much it looks like a course code.
+    """
+
+    found: list[str] = []
+    for prefix, number in COURSE_CODE.findall(text or ""):
+        if prefix.lower() not in COURSE_PREFIXES:
+            continue
+        code = f"{prefix.upper()}{number}"
+        if code not in found:
+            found.append(code)
+    return found
+
+
+def is_university_message(
+    message: dict[str, Any],
+    *,
+    known_codes: tuple[str, ...] = (),
+    group_is_university: bool | None = None,
+) -> bool:
+    """Is this message the university's own business?
+
+    Two things have to be true.  The message must come from a group that
+    is the university's -- its **name** says so -- and it must name a
+    **course code** of this university.  A group that is not the
+    university's is somebody else's, and a message in the university's
+    group that names no course is chatter: a photograph of a cat, a
+    "good morning", a sticker.
+
+    The codes the student is registered for are accepted as well as the
+    university's own prefixes, so a course code this student takes is
+    enough on its own.
+
+    ``group_is_university`` is for the caller that has already decided
+    it -- by the name, or by what the group talks about, which is the
+    only thing there is to go by when the phone gives a group no name
+    but its identifier.
+    """
+
+    group = str(message.get("group") or "")
+    if group_is_university is None:
+        group_is_university = is_university_group(group)
+    if not group_is_university:
+        return False
+    text = str(message.get("text") or "")
+    codes = course_codes(text)
+    if known_codes:
+        for code in codes:
+            if code in {str(item).upper() for item in known_codes}:
+                return True
+    return bool(codes)
+
+
+def group_names(groups: list[dict[str, Any]] | None) -> dict[str, str]:
+    """The names of the groups, by their identifiers.
+
+    A message that comes out of the phone's history carries the group's
+    **identifier** and nothing else, and "120363430327722567@g.us" is not
+    a name: a student cannot look that up, and it says nothing about
+    which class the message was about.  The names the phone knows are in
+    the group list, so the identifier is looked up there.
+    """
+
+    names: dict[str, str] = {}
+    for group in groups or []:
+        if not isinstance(group, dict):
+            continue
+        identifier = str(group.get("id") or "").strip()
+        name = str(group.get("name") or "").strip()
+        if identifier and name:
+            names[identifier] = name
+    return names
+
+
+def group_name(message: dict[str, Any], names: dict[str, str] | None = None) -> str:
+    """The name of the group a message was sent in.
+
+    A message that already carries the name keeps it -- the live messages
+    do -- and a message that carries only the identifier is looked up in
+    the names.  A message with neither is a one-to-one chat, and it is
+    left as it is.
+    """
+
+    group = str(message.get("group") or "").strip()
+    if group and "@g.us" not in group:
+        return group
+    identifier = str(message.get("group_id") or "").strip() or group
+    return str((names or {}).get(identifier) or "").strip()
+
+
+def normalise(messages: list[dict[str, Any]], names: dict[str, str] | None = None) -> list[dict[str, Any]]:
+    """The messages in the shape the record keeps them in.
+
+    Both doors into the messages -- the refresher that collects them and
+    the live reading that answers with them -- write the same shape, so
+    that a message read live and a message kept are the same thing.  A
+    message carries the **name** of its group, never its identifier: an
+    identifier is not a name, and the student cannot look it up.
+    """
+
+    kept: list[dict[str, Any]] = []
+    for message in messages or []:
+        if not isinstance(message, dict):
+            continue
+        identifier = str(message.get("id") or "")
+        group = group_name(message, names) or str(message.get("group") or "")
+        kept.append(
+            {
+                "id": identifier,
+                "from": str(message.get("from") or "a contact"),
+                "group": group,
+                "group_id": str(message.get("group_id") or ""),
+                "text": str(message.get("text") or ""),
+                "timestamp": str(message.get("timestamp") or ""),
+                # "history" for a message the phone pushed from its
+                # past, "live" for one that arrived just now.
+                "kind": str(message.get("kind") or ""),
+            }
+        )
+    return kept
+
+
+def university_groups(
+    messages: list[dict[str, Any]],
+    *,
+    known_codes: tuple[str, ...] = (),
+    names: dict[str, str] | None = None,
+) -> set[str]:
+    """The groups that are this university's, by name or by what is said.
+
+    The group's **name** is what says so, and it usually does.  But the
+    phone does not always give the name of a group -- only its
+    identifier -- and a group that is an identifier cannot be recognised
+    as anybody's, so the messages of the university would never be shown
+    and the university would look as if it had said nothing.
+
+    What a group **talks about** says so as well: a group in which
+    CSE401 is discussed is this university's CSE group, whatever the
+    phone calls it.  The code has to be one of this university's own --
+    a message that names "WIN1234" is about something else.
+
+    The names the phone knows are used when they are given: an identifier
+    that has a name behind it is read by that name, so a group that is
+    this university's is recognised by the name the student knows.
+    """
+
+    groups: set[str] = set()
+    by_group: dict[str, list[dict[str, Any]]] = {}
+    for message in messages:
+        key = group_name(message, names)
+        by_group.setdefault(key, []).append(message)
+
+    known = {str(item).upper() for item in known_codes}
+    for name, group_messages in by_group.items():
+        if not name:
+            continue
+        if is_university_group(name):
+            groups.add(name)
+            continue
+        for message in group_messages:
+            text = str(message.get("text") or "")
+            codes = course_codes(text)
+            if known and any(code in known for code in codes):
+                groups.add(name)
+                break
+            if codes:
+                groups.add(name)
+                break
+    return groups
+
 
 class WhatsAppError(Exception):
     """Something went wrong talking to the WhatsApp Cloud API."""
+
+
+def _media_of(message: dict[str, Any]) -> dict[str, Any]:
+    """The file a message carries, if it carries one.
+
+    Meta names the kind of the attachment and gives it an id; the file
+    itself is fetched with :meth:`CloudApi.download_media`.  The
+    caption of a picture is the text of the message, so it is kept as
+    the text too.
+    """
+
+    for kind in ("image", "document", "audio", "video", "sticker"):
+        part = message.get(kind)
+        if not isinstance(part, dict):
+            continue
+        identifier = str(part.get("id") or "")
+        if not identifier:
+            continue
+        return {
+            "id": identifier,
+            "kind": kind,
+            "filename": str(part.get("filename") or part.get("caption") or ""),
+            "mimetype": str(part.get("mimetype") or ""),
+            "caption": str(part.get("caption") or ""),
+        }
+    return {}
 
 
 def share_url(text: str, *, phone: str = "") -> str:
@@ -113,6 +372,55 @@ class CloudApi:
 
     # -- receiving ------------------------------------------------------
 
+    def download_media(self, media_id: str) -> tuple[bytes, str, str]:
+        """The file of a message: its bytes, the name it has and its type.
+
+        Meta gives a link to the file and the link is followed.  The name
+        comes from the link when there is one, and the type from the
+        answer, so a file that arrives as "IMG-20261129-WA0007.jpg"
+        keeps that name and not a name this module made up.
+        """
+
+        if not self.access_token:
+            raise WhatsAppError("WhatsApp is not connected yet")
+        if not str(media_id or "").strip():
+            raise WhatsAppError("there is no file to download")
+
+        request = urllib.request.Request(
+            f"https://graph.facebook.com/{self.version}/{media_id}",
+            headers={"Authorization": f"Bearer {self.access_token}"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as error:
+            detail = error.read().decode("utf-8", errors="replace")[:200]
+            raise WhatsAppError(f"WhatsApp answered {error.code}: {detail}") from error
+        except urllib.error.URLError as error:
+            raise WhatsAppError(f"WhatsApp could not be reached: {error.reason}") from error
+
+        link = str(payload.get("url") or "")
+        if not link:
+            raise WhatsAppError("WhatsApp did not give a link to the file")
+
+        try:
+            with urllib.request.urlopen(link, timeout=90) as response:
+                data = response.read()
+                mime = str(response.headers.get("Content-Type") or "")
+                disposition = str(response.headers.get("Content-Disposition") or "")
+        except urllib.error.HTTPError as error:
+            raise WhatsAppError(f"the file could not be fetched: {error.code}") from error
+        except urllib.error.URLError as error:
+            raise WhatsAppError(f"the file could not be fetched: {error.reason}") from error
+
+        name = ""
+        match = re.search(r'filename="?([^";]+)"?', disposition)
+        if match:
+            name = match.group(1)
+        if not name:
+            name = link.split("/")[-1].split("?")[0]
+        return data, name, mime.split(";")[0].strip()
+
     @staticmethod
     def verify_webhook(mode: str, token: str, challenge: str, expected: str) -> str:
         """Meta's webhook handshake.
@@ -136,14 +444,21 @@ class CloudApi:
                 value = change.get("value") or {}
                 for message in value.get("messages", []) or []:
                     text = (message.get("text") or {}).get("body", "")
-                    if not text:
+                    # A message that carries a file is kept as well.  The
+                    # university tells a student a great deal through
+                    # files -- the exam notice is a PDF, the marks sheet
+                    # is a spreadsheet -- and a delivery that carried
+                    # only a file was dropped on the floor.
+                    media = _media_of(message)
+                    if not text and not media:
                         continue
-                    messages.append(
-                        {
-                            "from": message.get("from", ""),
-                            "group": (message.get("context") or {}).get("id", ""),
-                            "text": text,
-                            "timestamp": message.get("timestamp", ""),
-                        }
-                    )
+                    kept = {
+                        "from": message.get("from", ""),
+                        "group": (message.get("context") or {}).get("id", ""),
+                        "text": text,
+                        "timestamp": message.get("timestamp", ""),
+                    }
+                    if media:
+                        kept["media"] = media
+                    messages.append(kept)
         return messages

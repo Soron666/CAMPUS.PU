@@ -4,8 +4,9 @@ The student asked for a faster reply.  Three things were changed, and
 each of them is tested here for the property that matters -- not that
 the code runs, but that the answer is the *same* answer, sooner:
 
-* ``keep_alive`` -- the model stays in memory between questions, so
-  the second question does not pay for loading it again;
+* the backend that answers -- with a local model gone, the choice is
+  between Google Gemini and the deterministic fallback, and it is made
+  once, when the process starts;
 * the answer-token cap -- the tail of the distribution is cut, because
   a small model asked a narrow question pads until it hits the cap;
 * the repetition stop -- a loop is stopped while it is being produced
@@ -18,10 +19,11 @@ two directly.
 
 from __future__ import annotations
 
-import json
+import os
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest import mock
 
 from campus_pu.config import Settings
 from campus_pu.grounding.answerer import (
@@ -88,35 +90,38 @@ class TestRepetitionDetection(unittest.TestCase):
                 self.assertTrue(cut_repetition(text)[1])
 
 
-class TestKeepingTheModelWarm(unittest.TestCase):
-    def test_the_provider_asks_the_server_to_keep_the_model_in_memory(self):
-        from campus_pu.llm.provider import OllamaProvider
-
-        provider = OllamaProvider(model="gemma3:1b", keep_alive="10m")
-        payload = json.loads(
-            provider._payload(
-                [{"role": "user", "content": "hello"}],
-                stream=True,
-                temperature=0.1,
-                max_tokens=400,
-            ).decode("utf-8")
-        )
-        self.assertEqual(payload["keep_alive"], "10m")
-        self.assertTrue(payload["stream"])
-
-    def test_the_setting_reaches_the_provider(self):
-        settings = Settings.from_env()
+class TestChoosingTheBackend(unittest.TestCase):
+    def test_an_explicit_gemini_asks_for_gemini(self):
+        from campus_pu.llm.http_providers import DEFAULT_GEMINI_MODEL
         from campus_pu.llm.provider import build_provider
 
-        provider = build_provider(settings)
-        self.assertEqual(provider.keep_alive, settings.ollama_keep_alive)
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
+            provider = build_provider(Settings.from_env(llm_provider="gemini"))
+        self.assertEqual(provider.name, "gemini")
+        self.assertEqual(provider.model, DEFAULT_GEMINI_MODEL)
+
+    def test_auto_asks_for_gemini_when_the_key_is_there(self):
+        from campus_pu.llm.provider import build_provider
+
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
+            provider = build_provider(Settings.from_env(llm_provider="auto"))
+        self.assertEqual(provider.name, "gemini")
+
+    def test_auto_falls_back_to_the_offline_answerer_without_a_key(self):
+        from campus_pu.llm.provider import build_provider
+
+        with mock.patch.dict(os.environ, {}, clear=True):
+            provider = build_provider(Settings.from_env(llm_provider="auto"))
+        self.assertEqual(provider.name, "extractive")
 
     def test_the_answer_cap_is_the_measured_one(self):
-        # 900 tokens was a minute of the student's time on a machine
-        # that generates about 15 tokens a second, and the answers
-        # measured on the benchmark average 87.
+        # The old 400-token cap was measured against a 1B model generating
+        # on this machine's CPU.  Gemini generates on Google's hardware, so
+        # the cap now decides how much can be said rather than how long the
+        # student waits, and it is raised to 1500 so an answer with a table
+        # in it fits.
         settings = Settings.from_env()
-        self.assertLessEqual(settings.llm_max_tokens, 400)
+        self.assertEqual(settings.llm_max_tokens, 1500)
 
 
 class TestStoppingALoopEarly(unittest.TestCase):

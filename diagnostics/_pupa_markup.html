@@ -1,0 +1,197 @@
+    <!-- ── PUPA ────────────────────────────────────────────── -->
+    <!-- The cat is not decoration: she is the thing that talks.  Every
+         state the assistant is in has a pose, and every answer gets a
+         line of her own.
+
+         She is front-on and upright on her hind legs, the way a cat
+         stands up to look at something interesting, and she walks that
+         way too: one hind leg and then the other, the body rising and
+         falling over them and the arms swinging against them.
+
+         She keeps to her own shelf.  The conversation column is 780px
+         wide and centred, so the margins beside it and the floor below
+         it are empty; she walks on those and on nothing else.  When an
+         answer comes she walks to the edge nearest it and points at
+         it with the pointer that comes out of her paw. -->
+    <div class="pupa-stage" id="pupaStage">
+      <!-- the pointer she holds.  It is drawn in the stage rather than
+           inside the cat so that it can be as long as the answer is
+           far away, and so that it does not turn upside down when she
+           turns round. -->
+      <div class="pupa-pointer" id="pupaPointer" aria-hidden="true"></div>
+      <div class="pupa-bubble" id="pupaBubble" aria-hidden="true"><span id="pupaBubbleText"></span></div>
+      <button class="pupa" id="pupa" type="button" draggable="false"
+              title="PUPA — drag her anywhere, or click for what she can do"
+              aria-label="PUPA, the assistant. Drag her anywhere, or click for what she can do.">
+        <span class="pupa-kit" id="pupaKit">
+          <span class="pupa-hop" id="pupaHop">
+            <svg class="pupa-art" viewBox="14 0 72 122"
+                 preserveAspectRatio="xMidYMax meet"
+                 xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+              <g class="pupa-stand"
+                 style="--j-torso: 50px 68px; --j-head: 50px 44px;
+                        --j-tail: 38px 84px; --j-ears: 50px 20px;
+                        --j-eyes: 50px 26px; --j-tongue: 50px 36px;
+                        --j-mouth: 50px 35px; --j-forepaw: 69px 72px;">
+
+                <!-- the tail, behind everything, coming off her back -->
+                <g class="pupa-tail">
+                  <path class="cat-tail-stem" d="M38 84 C 25 90 17 78 24 68" />
+                  <circle class="cat-tail-tip" cx="24" cy="66" r="3.4" />
+                </g>
+
+                <!-- the far leg, behind the body -->
+                <g class="pupa-leg pupa-leg-back">
+                  <path class="cat-limb cat-limb-back" d="M40 88 L38 112" />
+                  <ellipse class="cat-foot" cx="38" cy="115" rx="6" ry="3.4" />
+                </g>
+
+                <!-- the body -->
+                <g class="pupa-torso">
+                  <path class="cat-body" d="M38 44 Q50 40 62 44 Q67 66 63 92 Q50 97 37 92 Q33 66 38 44 Z" />
+                  <ellipse class="cat-belly" cx="50" cy="72" rx="10.5" ry="13" />
+                </g>
+
+                <!-- the clothes she wears for the work -->
+                <g class="pupa-cloth pupa-cloth-coat">
+                  <path class="cat-coat" d="M36.5 44 Q50 39 63.5 44 Q68.5 66 64 92.5 Q50 97.5 36 92.5 Q31.5 66 36.5 44 Z" />
+                  <path class="cat-fur" d="M50 45 L44 60 L50 72 L56 60 Z" />
+                  <path class="cat-coat-seam" d="M50 72 L50 94" />
+                </g>
+                <g class="pupa-cloth pupa-cloth-vest">
+                  <path class="cat-vest" d="M36.5 44 Q50 39 63.5 44 Q68.5 66 64 92.5 Q50 97.5 36 92.5 Q31.5 66 36.5 44 Z" />
+                  <path class="cat-fur" d="M50 45 L44 60 L50 72 L56 60 Z" />
+                  <rect class="cat-vest-pocket" x="38" y="80" width="8" height="6" rx="1.5" />
+                  <rect class="cat-vest-pocket" x="54" y="80" width="8" height="6" rx="1.5" />
+                </g>
+                <g class="pupa-cloth pupa-cloth-overalls">
+                  <path class="cat-overalls" d="M36.5 44 Q50 39 63.5 44 Q68.5 66 64 92.5 Q50 97.5 36 92.5 Q31.5 66 36.5 44 Z" />
+                  <path class="cat-overalls-strap" d="M43 46 L46 60" />
+                  <path class="cat-overalls-strap" d="M57 46 L54 60" />
+                  <path class="cat-overalls-bib" d="M43 58 L57 58 L59 74 L41 74 Z" />
+                </g>
+
+                <!-- the far arm, behind the body and a shade darker -->
+                <g class="pupa-arm pupa-arm-back">
+                  <path class="cat-limb cat-limb-back" d="M37 52 Q29 60 30 70" />
+                  <circle class="cat-paw-pad cat-paw-back" cx="29.5" cy="71.5" r="4.4" />
+                </g>
+
+                <!-- the badge that says what she is doing this minute -->
+                <g class="pupa-badge">
+                  <circle class="cat-badge-disc" cx="50" cy="60" r="5.6" />
+                  <text class="cat-badge-letter" id="pupaBadge" x="50" y="62.8">T</text>
+                </g>
+
+                <!-- the props: what she holds in her paw while she works -->
+                <g class="pupa-prop pupa-prop-wrench">
+                  <path class="cat-wrench" d="M69 72 L76 65" />
+                  <path class="cat-wrench-head" d="M74.4 66.4 a 3.4 3.4 0 1 0 4.2 4.2 l -2.6 -2.6" />
+                </g>
+                <g class="pupa-prop pupa-prop-calculator">
+                  <rect class="cat-calc" x="63" y="58" width="15" height="20" rx="3" />
+                  <rect class="cat-calc-screen" x="65.5" y="60.5" width="10" height="5" rx="1" />
+                  <g class="cat-calc-keys">
+                    <circle class="cat-calc-key" cx="66.8" cy="68.5" r="1.1" />
+                    <circle class="cat-calc-key" cx="70.8" cy="68.5" r="1.1" />
+                    <circle class="cat-calc-key" cx="74.8" cy="68.5" r="1.1" />
+                    <circle class="cat-calc-key" cx="66.8" cy="72.5" r="1.1" />
+                    <circle class="cat-calc-key" cx="70.8" cy="72.5" r="1.1" />
+                    <circle class="cat-calc-key" cx="74.8" cy="72.5" r="1.1" />
+                  </g>
+                </g>
+                <g class="pupa-prop pupa-prop-book">
+                  <path class="cat-book-page" d="M50 68 Q42 63 33 66 L33 82 Q42 79 50 84 Z" />
+                  <path class="cat-book-page" d="M50 68 Q58 63 67 66 L67 82 Q58 79 50 84 Z" />
+                  <path class="cat-book-line" d="M50 68 L50 84" />
+                </g>
+
+                <!-- the near leg -->
+                <g class="pupa-leg pupa-leg-front">
+                  <path class="cat-limb" d="M62 88 L64 112" />
+                  <ellipse class="cat-foot" cx="64" cy="115" rx="6" ry="3.4" />
+                </g>
+
+                <!-- the near arm, in front of the body, with the paw that
+                     holds whatever she is working with -->
+                <g class="pupa-arm pupa-arm-front">
+                  <path class="cat-limb cat-limb-arm" d="M63 52 Q73 60 70 71" />
+                  <g class="pupa-forepaw">
+                    <circle class="cat-paw-pad" cx="69" cy="72.5" r="4.8" />
+                    <path class="cat-toe" d="M66.6 74.8 L67 77 M69 75.4 L69 77.6 M71.4 74.8 L70.8 77" />
+                  </g>
+                </g>
+
+                <!-- the collar and the bell, worn every day -->
+                <g class="pupa-collar">
+                  <path class="cat-collar" d="M37 40 Q50 48 63 40 L63 46 Q50 54 37 46 Z" />
+                  <circle class="cat-bell" cx="50" cy="50" r="3.2" />
+                </g>
+
+                <!-- the head -->
+                <g class="pupa-head">
+                  <g class="pupa-ears">
+                    <path class="cat-ear" d="M32 20 L35 3 L47 12 Z" />
+                    <path class="cat-ear-inner" d="M35.4 17.6 L37 8.4 L43.4 13.4 Z" />
+                    <path class="cat-ear" d="M68 20 L65 3 L53 12 Z" />
+                    <path class="cat-ear-inner" d="M64.6 17.6 L63 8.4 L56.6 13.4 Z" />
+                  </g>
+                  <ellipse class="cat-head" cx="50" cy="27" rx="18.5" ry="16.5" />
+                  <ellipse class="cat-muzzle" cx="50" cy="33" rx="8" ry="5.5" />
+                  <g class="pupa-eyes">
+                    <ellipse class="cat-eye" cx="43" cy="26" rx="3.3" ry="3.8" />
+                    <ellipse class="cat-eye" cx="57" cy="26" rx="3.3" ry="3.8" />
+                    <circle class="cat-glint" cx="44.2" cy="24.6" r="1.1" />
+                    <circle class="cat-glint" cx="58.2" cy="24.6" r="1.1" />
+                  </g>
+                  <ellipse class="cat-cheek" cx="36.5" cy="32" rx="4.2" ry="2.6" />
+                  <ellipse class="cat-cheek" cx="63.5" cy="32" rx="4.2" ry="2.6" />
+                  <path class="cat-nose" d="M50 30 L46.8 33.4 L53.2 33.4 Z" />
+                  <g class="pupa-mouth">
+                    <path class="cat-mouth-line" d="M50 33.4 L50 36 M50 36 Q46.6 39 44 36.4 M50 36 Q53.4 39 56 36.4" />
+                  </g>
+                  <g class="pupa-mouth-open">
+                    <ellipse class="cat-mouth-gap" cx="50" cy="35.6" rx="3.8" ry="2.6" />
+                  </g>
+                  <g class="pupa-tongue">
+                    <path class="cat-tongue-shape" d="M46.8 36.4 Q50 44 53.2 36.4 Z" />
+                  </g>
+                  <g class="cat-whiskers">
+                    <path class="cat-whisker" d="M35 30 L24 27 M35 33 L23 34" />
+                    <path class="cat-whisker" d="M65 30 L76 27 M65 33 L77 34" />
+                  </g>
+                  <g class="pupa-glasses">
+                    <circle class="cat-lens" cx="43" cy="26" r="5.6" />
+                    <circle class="cat-lens" cx="57" cy="26" r="5.6" />
+                    <path class="cat-bridge" d="M48.6 26 L51.4 26" />
+                  </g>
+                  <g class="pupa-visor">
+                    <path class="cat-visor" d="M33 20 Q50 15 67 20 L67 28 Q50 23 33 28 Z" />
+                    <path class="cat-visor-edge" d="M33 28 Q50 23 67 28" />
+                  </g>
+                  <g class="pupa-hat">
+                    <path class="cat-hat-dome" d="M31 19 Q50 -4 69 19 Z" />
+                    <rect class="cat-hat-brim" x="26" y="17" width="48" height="5" rx="2.5" />
+                    <path class="cat-hat-ridge" d="M50 1 L50 17" />
+                  </g>
+                </g>
+              </g>
+
+              <!-- only while she is asleep -->
+              <g class="pupa-zzz">
+                <text class="cat-z" x="66" y="14">z</text>
+                <text class="cat-z cat-z-big" x="74" y="6">Z</text>
+              </g>
+            </svg>
+          </span>
+        </span>
+      </button>
+    </div>
+
+    <!-- ── the floor ─────────────────────────────────────────── -->
+    <!-- The strip of the page that belongs to PUPA and to nothing
+         else.  The conversation is 780px wide and centred in the main
+         column; this band is the empty part below it, made explicit,
+         so that the cat has a floor to walk on that no word can ever
+         be printed on. -->
+    <div class="pupa-floor" id="pupaFloor" aria-hidden="true"></div>
