@@ -60,6 +60,13 @@ class UploadTestCase(unittest.TestCase):
         self._tmp.cleanup()
 
     def _reindex(self):
+        # The upload schedules its own background rebuild.  Building here
+        # at the same time wrote the same index files twice at once (the
+        # test was flaky about 1 run in 4); wait for that build, then do
+        # the one the test needs.
+        from campus_pu.knowledge import wait_for_reindex
+
+        wait_for_reindex()
         build_corpus(self.settings)
 
 

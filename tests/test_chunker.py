@@ -37,6 +37,64 @@ def _document(source_type: str = "html") -> Document:
     )
 
 
+class TestTheNameOfTheStudentsOwnDocument(unittest.TestCase):
+    """A document the student named has to be findable by that name.
+
+    The index holds the words of the text of each passage.  The words a
+    student used for their own file -- "LAB Exam routine" -- are in its
+    title, and a question that uses them has to find the document and
+    not just the heading of its first page.
+    """
+
+    def _document(self, authority: str, title: str) -> Document:
+        return Document(
+            doc_id="lab",
+            title=title,
+            path="lab.pdf",
+            source_type="pdf",
+            authority=authority,
+        )
+
+    def test_the_name_of_the_students_own_document_is_searched_for(self):
+        pages = [
+            Page(
+                text="SL: 1; Course Code: EEE311; Section: 16; Time: 2:15 PM - 3:45 PM",
+                section="Table 1",
+            )
+        ]
+        document = self._document("supplied", "LAB Exam routine")
+
+        chunks = chunk_document(document, _loaded(pages))
+
+        self.assertTrue(chunks)
+        for token in ("lab", "exam", "routin"):
+            self.assertIn(token, chunks[0].tokens, token)
+
+    def test_the_name_of_a_collected_page_is_not(self):
+        """The collector chose those names, and they are long and general."""
+
+        pages = [Page(text="Library resources and opening hours.")]
+        document = self._document(
+            "official", "Curriculum - Department of Electrical & Electronic Engineering"
+        )
+
+        chunks = chunk_document(document, _loaded(pages))
+
+        self.assertTrue(chunks)
+        for token in ("curriculum", "electrical"):
+            self.assertNotIn(token, chunks[0].tokens, token)
+
+    def test_the_text_the_model_is_shown_is_not_the_name(self):
+        """The name is a label on the document, not part of what it says."""
+
+        pages = [Page(text="SL: 1; Course Code: EEE311; Time: 2:15 PM")]
+        document = self._document("supplied", "LAB Exam routine")
+
+        chunks = chunk_document(document, _loaded(pages))
+
+        self.assertNotIn("LAB Exam routine", chunks[0].text)
+
+
 class TestNothingIsLost(unittest.TestCase):
     def test_every_paragraph_survives_a_section_change(self):
         """The bug: the buffer was dropped when the location changed."""
@@ -131,6 +189,52 @@ class TestChunksAreFiledCorrectly(unittest.TestCase):
 
         self.assertEqual(len(chunks), 1)
         self.assertIn("short tail", chunks[0].text)
+
+
+class TestARowIsNeverCutInHalf(unittest.TestCase):
+    """The overlap must not cut a row of a table in half.
+
+    The passages of an exam routine are quoted verbatim in the answer,
+    and a row cut in half is quoted as "26 Friday; Course Code: CSE401;
+    Sec.: 19" -- the date and the row number gone, and the student told
+    something wrong with the right fields in it.
+    """
+
+    def _rows(self, count: int) -> list[Page]:
+        return [
+            Page(
+                text=(
+                    f"No.: {number}; Date: 18 January 27 Friday; Course Code: CSE401; "
+                    f"Sec.: 19; Time: 10:30 AM - 12:30 PM; Room: 215; "
+                    f"Invigilator: owaliur, hossan; Course Teacher: owaliur"
+                ),
+                section="Table 1",
+            )
+            for number in range(1, count + 1)
+        ]
+
+    def test_every_chunk_starts_at_the_beginning_of_a_row(self):
+        chunks = chunk_document(_document(), _loaded(self._rows(12)))
+
+        self.assertGreater(len(chunks), 1)
+        for chunk in chunks:
+            self.assertTrue(
+                chunk.text.lstrip().startswith("No.:"),
+                f"a chunk starts inside a row: {chunk.text[:80]!r}",
+            )
+
+    def test_no_row_loses_its_date(self):
+        chunks = chunk_document(_document(), _loaded(self._rows(12)))
+
+        for chunk in chunks:
+            for block in chunk.text.split("\n\n"):
+                if "Course Code" not in block:
+                    continue
+                self.assertIn(
+                    "Date: 18 January 27 Friday",
+                    block,
+                    f"a row lost its date: {block[:80]!r}",
+                )
 
 
 def _loaded(pages: list[Page]):

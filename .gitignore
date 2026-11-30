@@ -34,3 +34,25 @@ diagnostics/_*.md
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# API keys
+.env
+
+# The packages the WhatsApp bridge installs.  They are installed where
+# they are used, not kept in git history: they are thousands of files
+# and none of them are this project.
+node_modules/
+
+# The bridge's own token.  It is a secret -- it is the thing that lets
+# the assistant post into the student's groups -- and it belongs to the
+# machine, not to the repository.
+whatsapp/token
+
+# The student's own uploaded documents.  They are the student's files
+# and not the project's, and they are put in the corpus by the student
+# herself through the app.
+corpus/manual/
+
+# The scratch directories the tools leave behind.
+.pytest_cache/
+.mypy_cache/

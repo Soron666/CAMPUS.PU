@@ -1,0 +1,2731 @@
+{
+ "answerable_gate_open": 111,
+ "answerable_total": 120,
+ "unanswerable_gate_open": 18,
+ "unanswerable_total": 40,
+ "expected_in_top": 109,
+ "expected_in_top_six": 111,
+ "expected_total": 120,
+ "detail": [
+  {
+   "id": "A001",
+   "question": "How many faculty members does the CSE department have?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A002",
+   "question": "What does the CSE department say it is committed to?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Careers"
+   ]
+  },
+  {
+   "id": "A003",
+   "question": "When was the CSE department established?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Department of Civil Engineering",
+    "Department of Computer Science & Engineering",
+    "Careers"
+   ]
+  },
+  {
+   "id": "A004",
+   "question": "Who is the Chairman of the Department of CSE?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Dean of Faculties",
+    "Department of Computer Science & Engineering",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A005",
+   "question": "What is the name of the Dean of the School of Engineering who also chairs the CSE department?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Department of Computer Science & Engineering",
+    "Dean of Faculties",
+    "Department of Computer Science & Engineering",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Department of Electrical & Electronic Engineering",
+    "Department of Civil Engineering"
+   ]
+  },
+  {
+   "id": "A006",
+   "question": "Which professor leads the CSE department's Artificial Intelligence and Machine Learning research?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Research - Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A007",
+   "question": "Name a professor listed in the CSE faculty list besides the chairman.",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Dean of Faculties",
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Department of Computer Science & Engineering",
+    "Department of Electrical & Electronic Engineering"
+   ]
+  },
+  {
+   "id": "A008",
+   "question": "Name an associate professor listed in the CSE faculty list.",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Department of Computer Science & Engineering",
+    "Department of Electrical & Electronic Engineering",
+    "Careers",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Department of Economics",
+    "Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A009",
+   "question": "Who is listed as the Assistant Professor and Coordinator in the CSE department?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Careers",
+    "Presidency University: Campus, Faculties, Admission and CSE Faculty",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Careers",
+    "Admissions",
+    "Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A010",
+   "question": "Which CSE faculty member teaches mathematics as a lecturer?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Department of Computer Science & Engineering",
+    "Department of Electrical & Electronic Engineering",
+    "Department of Computer Science & Engineering",
+    "Department of Economics",
+    "Department of Electrical & Electronic Engineering",
+    "Research - Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A011",
+   "question": "What research areas does the CSE department list?",
+   "answerable": true,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (area, list).",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Electrical & Electronic Engineering",
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A012",
+   "question": "What does the CSE department say about cybersecurity research?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Research - Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Curriculum - Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A013",
+   "question": "How many MOU partner organisations does the CSE department list?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "MOU Partners - Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Department of Civil Engineering",
+    "Department of English",
+    "Department of Business Administration",
+    "MOU Partners - Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A014",
+   "question": "Name a student listed among the notable alumni of the CSE department.",
+   "answerable": true,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (among, list, student).",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Alumni - Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Department of Law and Justice",
+    "Department of Economics",
+    "Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A015",
+   "question": "What does the notable CSE alumnus do professionally?",
+   "answerable": true,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (alumnus, professionally).",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Alumni - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Careers",
+    "Programs Offering - Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A016",
+   "question": "How many notices are listed on the CSE department's notice and events page?",
+   "answerable": true,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (cse, list, page).",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Department of Law and Justice",
+    "Notice & Events - Department of Electrical & Electronic Engineering",
+    "Notice & Events - Department of Computer Science & Engineering",
+    "Department of Civil Engineering",
+    "Department of Business Administration",
+    "Department of English"
+   ]
+  },
+  {
+   "id": "A017",
+   "question": "What is the most recent notice listed on the CSE department page?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Notice & Events - Department of Electrical & Electronic Engineering",
+    "Department of Computer Science & Engineering",
+    "Events & Activities",
+    "Notices & Events",
+    "Notices & Events",
+    "Presidency University | UGC Approved Private University in Dhaka"
+   ]
+  },
+  {
+   "id": "A018",
+   "question": "Which notice mentions the Tobacco Control Amendment Act?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Department of Business Administration",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Department of Civil Engineering",
+    "Notice & Events - Department of Computer Science & Engineering",
+    "Notices & Events"
+   ]
+  },
+  {
+   "id": "A019",
+   "question": "Which notice announces the summer vacation and Janmashtami?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Events & Activities",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Notices & Events",
+    "Notices & Events",
+    "Department of Law and Justice",
+    "Notice & Events - Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A020",
+   "question": "Which CSE event mentions scholarships and waivers?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Department of Economics",
+    "Department of Computer Science & Engineering",
+    "Admissions",
+    "Admissions",
+    "Admissions",
+    "Department of Law and Justice"
+   ]
+  },
+  {
+   "id": "A021",
+   "question": "How many credit hours does the BSc in CSE curriculum have?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Department of Business Administration",
+    "Curriculum - Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A022",
+   "question": "Over how many semesters is the BSc in CSE curriculum spread?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Curriculum - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Electrical & Electronic Engineering"
+   ]
+  },
+  {
+   "id": "A023",
+   "question": "How many credits does the BSc in CSE programme carry?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Admissions",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A024",
+   "question": "How long does the BSc in CSE programme take, and how many semesters does it have?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Admissions",
+    "Programs Offering - Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A025",
+   "question": "Is the BSc in CSE programme UGC approved?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "UGC Compliance",
+    "Programs Offering - Department of Electrical & Electronic Engineering",
+    "Admissions",
+    "Programs Offering - Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A026",
+   "question": "Which syllabus version does the CSE curriculum page archive for reference?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Curriculum - Department of Computer Science & Engineering",
+    "Curriculum - Department of Business Administration",
+    "Curriculum - Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A027",
+   "question": "On which days are classes held for the BSc in CSE weekend batch?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Programs Offering - Department of Computer Science & Engineering",
+    "All Programs",
+    "Programs Offering - Department of Electrical & Electronic Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "All Programs"
+   ]
+  },
+  {
+   "id": "A028",
+   "question": "Which batch is designed for working professionals with flexible evening scheduling?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "All Programs",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "All Programs",
+    "Programs Offering - Department of Electrical & Electronic Engineering",
+    "Department of Business Administration"
+   ]
+  },
+  {
+   "id": "A029",
+   "question": "Who is the weekend batch of BSc in CSE intended for?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "All Programs",
+    "Curriculum - Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A030",
+   "question": "Is there a separate curriculum for the weekend batch of CSE?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Curriculum - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "All Programs",
+    "Programs Offering - Department of Electrical & Electronic Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A031",
+   "question": "Which faculty offers a Weekend and Evening Batch MBA for BBA holders?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Department of Business Administration",
+    "All Programs",
+    "Admissions",
+    "Department of Business Administration",
+    "Department of Business Administration"
+   ]
+  },
+  {
+   "id": "A032",
+   "question": "How many credits does the MBA for BBA holders programme have?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Curriculum - Department of Business Administration",
+    "All Programs",
+    "Department of Business Administration",
+    "Department of Business Administration",
+    "Admissions",
+    "Department of Business Administration"
+   ]
+  },
+  {
+   "id": "A033",
+   "question": "How many departments does Presidency University have?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "All Programs",
+    "Department of Law and Justice",
+    "Department of Business Administration",
+    "Department of Law and Justice",
+    "Department of Economics",
+    "Department of Law and Justice"
+   ]
+  },
+  {
+   "id": "A034",
+   "question": "How many credits does the BBA programme carry?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Department of Business Administration",
+    "Curriculum - Department of Business Administration",
+    "All Programs",
+    "Department of Business Administration",
+    "Admissions",
+    "Department of Business Administration"
+   ]
+  },
+  {
+   "id": "A035",
+   "question": "Which programme has 141 credits for diploma-holding civil engineers?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "All Programs",
+    "Admissions",
+    "Department of Civil Engineering",
+    "Admissions",
+    "Curriculum - Department of Civil Engineering",
+    "All Programs"
+   ]
+  },
+  {
+   "id": "A036",
+   "question": "What is the per-credit fee for the BSc in CSE weekend batch in BDT?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Department of Computer Science & Engineering",
+    "Department of Electrical & Electronic Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Admissions",
+    "Department of Civil Engineering",
+    "Admissions"
+   ]
+  },
+  {
+   "id": "A037",
+   "question": "What is the per-credit fee for the BSc in CSE evening batch in BDT?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Department of Computer Science & Engineering",
+    "Admissions",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Department of Electrical & Electronic Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Department of Civil Engineering"
+   ]
+  },
+  {
+   "id": "A038",
+   "question": "What is the per-credit fee for the BBA programme in BDT?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Department of Business Administration",
+    "Department of Business Administration",
+    "Admissions",
+    "Admissions",
+    "Department of English",
+    "Department of Law and Justice"
+   ]
+  },
+  {
+   "id": "A039",
+   "question": "What is the total cost of the BBA programme in BDT?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Department of Business Administration",
+    "Department of Business Administration",
+    "Admissions",
+    "Department of English",
+    "Admissions",
+    "Department of Law and Justice"
+   ]
+  },
+  {
+   "id": "A040",
+   "question": "What is the per-credit fee for the MBA for BBA holders programme in BDT?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Department of Business Administration",
+    "Department of Business Administration",
+    "Admissions",
+    "Admissions",
+    "Department of English",
+    "Department of Economics"
+   ]
+  },
+  {
+   "id": "A041",
+   "question": "Does the weekend batch of BSc in CSE have the same credit total as the regular batch?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Electrical & Electronic Engineering",
+    "Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Admissions"
+   ]
+  },
+  {
+   "id": "A042",
+   "question": "Who is the Registrar of Presidency University?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Department of English",
+    "Department of Economics",
+    "Admissions",
+    "Chancellor",
+    "History & Heritage"
+   ]
+  },
+  {
+   "id": "A043",
+   "question": "What is the email address of the Registrar's office?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Office of the Registrar",
+    "Administration",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Treasurer",
+    "Admissions",
+    "Office of the Library"
+   ]
+  },
+  {
+   "id": "A044",
+   "question": "Who is the Controller of Examinations?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Controller of Examinations",
+    "Proctorial Body",
+    "Administration",
+    "LAB Exam routine",
+    "Administration",
+    "Board of Trustees"
+   ]
+  },
+  {
+   "id": "A045",
+   "question": "What is the email address of the Controller of Examinations?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Controller of Examinations",
+    "Proctorial Body",
+    "Treasurer",
+    "Academic Council",
+    "Contact Us",
+    "Admissions"
+   ]
+  },
+  {
+   "id": "A046",
+   "question": "Who is the Deputy Controller of Examinations?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Controller of Examinations",
+    "Proctorial Body",
+    "Finance & Accounts",
+    "Admissions",
+    "Student Affairs",
+    "Administration"
+   ]
+  },
+  {
+   "id": "A047",
+   "question": "Who is the head of the Admission and Promotion Team?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Admission & Promotion Team",
+    "Admissions",
+    "Admissions",
+    "Administration",
+    "Student Affairs",
+    "Student Affairs"
+   ]
+  },
+  {
+   "id": "A048",
+   "question": "Which phone number is listed for the head of the Admission and Promotion Team?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Admission & Promotion Team",
+    "Admissions",
+    "Admissions",
+    "Admissions",
+    "Careers",
+    "Contact Us"
+   ]
+  },
+  {
+   "id": "A049",
+   "question": "What is the general phone number of the university?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Academic Council",
+    "Administration",
+    "Contact Us",
+    "Vice Chancellor",
+    "Vision & Mission",
+    "Admissions"
+   ]
+  },
+  {
+   "id": "A050",
+   "question": "Which email address is listed for the Coordinator of Academic Outreach, Md. Tanvir Sazzat?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Admissions",
+    "Admission & Promotion Team",
+    "Admissions",
+    "Academic Council",
+    "Admission & Promotion Team",
+    "Vice Chancellor"
+   ]
+  },
+  {
+   "id": "A051",
+   "question": "Which semesters does the day batch of BSc in CSE run in, and when do they start?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Curriculum - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A052",
+   "question": "On which days are the weekend batch classes held?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "All Programs",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Electrical & Electronic Engineering",
+    "All Programs",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Department of Business Administration"
+   ]
+  },
+  {
+   "id": "A053",
+   "question": "Who is the Proctor of Presidency University?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Proctorial Body",
+    "Department of Economics",
+    "Chancellor",
+    "Department of English",
+    "Admissions",
+    "Board of Trustees"
+   ]
+  },
+  {
+   "id": "A054",
+   "question": "What is the email address of the Proctorial Office?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Proctorial Body",
+    "Administration",
+    "Proctorial Body",
+    "Treasurer",
+    "Admissions",
+    "Contact Us"
+   ]
+  },
+  {
+   "id": "A055",
+   "question": "What is the phone extension of the Deputy Proctor?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Proctorial Body",
+    "Proctorial Body",
+    "Treasurer",
+    "Admissions",
+    "Administration",
+    "Student Affairs"
+   ]
+  },
+  {
+   "id": "A056",
+   "question": "Which email address should students use to contact the Office of Student Affairs?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Admissions",
+    "Administration",
+    "Student Affairs",
+    "Student Affairs",
+    "Treasurer",
+    "Contact Us"
+   ]
+  },
+  {
+   "id": "A057",
+   "question": "What responsibilities does the Proctorial Body have?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Proctorial Body",
+    "Syndicate",
+    "Board of Trustees",
+    "Syndicate",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Administration"
+   ]
+  },
+  {
+   "id": "A058",
+   "question": "What is the PU Programming Club dedicated to?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Department of Economics",
+    "PU Programming Club",
+    "Department of Computer Science & Engineering",
+    "Department of Business Administration",
+    "Department of Civil Engineering",
+    "Department of Business Administration"
+   ]
+  },
+  {
+   "id": "A059",
+   "question": "What activities does the PU Programming Club run?",
+   "answerable": true,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (activ, run).",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Department of Economics",
+    "Department of Computer Science & Engineering",
+    "Department of Business Administration",
+    "Department of Business Administration",
+    "PU Programming Club",
+    "Department of Civil Engineering"
+   ]
+  },
+  {
+   "id": "A060",
+   "question": "Which email address should a job applicant use?",
+   "answerable": true,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (applicant, use).",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Admissions",
+    "Contact Us",
+    "Admissions",
+    "Careers",
+    "Administration",
+    "Admissions"
+   ]
+  },
+  {
+   "id": "A061",
+   "question": "What positions are advertised on the careers page?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Careers",
+    "Careers",
+    "Careers",
+    "Careers",
+    "International Students",
+    "Department of English"
+   ]
+  },
+  {
+   "id": "A062",
+   "question": "What does the office of the library staff list contain?",
+   "answerable": true,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (contain, list).",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Office of the Library",
+    "Modern Library",
+    "Administration",
+    "Modern Library",
+    "IT Office",
+    "Modern Library"
+   ]
+  },
+  {
+   "id": "A063",
+   "question": "Which administrative offices exist at the university?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Administration",
+    "Office of the Library",
+    "Administration",
+    "IT Office",
+    "Careers",
+    "Syndicate"
+   ]
+  },
+  {
+   "id": "A064",
+   "question": "What is the role of the Syndicate in the university?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Syndicate",
+    "Syndicate",
+    "Administration",
+    "Careers",
+    "Disclosure",
+    "Proctorial Body"
+   ]
+  },
+  {
+   "id": "A065",
+   "question": "What is the role of the Board of Trustees?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Board of Trustees",
+    "Syndicate",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Careers",
+    "Department of Economics",
+    "Administration"
+   ]
+  },
+  {
+   "id": "A066",
+   "question": "When was Presidency University established?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "History & Heritage",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "History & Heritage",
+    "Department of Economics"
+   ]
+  },
+  {
+   "id": "A067",
+   "question": "In which year did Presidency University open its doors to students?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "History & Heritage",
+    "Programs Offering - Department of Law and Justice",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Electrical & Electronic Engineering",
+    "Partner Universities",
+    "Chancellor"
+   ]
+  },
+  {
+   "id": "A068",
+   "question": "Who is the principal sponsor of Presidency University?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "History & Heritage",
+    "Chancellor",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Admissions",
+    "Department of English",
+    "Department of Economics"
+   ]
+  },
+  {
+   "id": "A069",
+   "question": "In which year did Mr. Muslehuddin Ahmad first propose establishing a private university in Bangladesh?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "History & Heritage",
+    "History & Heritage",
+    "History & Heritage",
+    "Department of Civil Engineering",
+    "Department of Civil Engineering",
+    "University Ranking"
+   ]
+  },
+  {
+   "id": "A070",
+   "question": "Which act authorised private universities in Bangladesh?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "History & Heritage",
+    "Accreditation",
+    "History & Heritage",
+    "University Ranking",
+    "UGC Compliance",
+    "Department of Civil Engineering"
+   ]
+  },
+  {
+   "id": "A071",
+   "question": "Which body accredits Presidency University in Bangladesh?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "History & Heritage",
+    "Chancellor",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Admissions",
+    "Accreditation",
+    "Presidency University | UGC Approved Private University in Dhaka"
+   ]
+  },
+  {
+   "id": "A072",
+   "question": "Which international bodies recognise the university?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Accreditation",
+    "University Ranking",
+    "University Ranking",
+    "International Students",
+    "Our Alumni",
+    "Syndicate"
+   ]
+  },
+  {
+   "id": "A073",
+   "question": "Who is the Vice-Chancellor of Presidency University?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Chancellor",
+    "Vice Chancellor",
+    "Department of Economics",
+    "Department of English"
+   ]
+  },
+  {
+   "id": "A074",
+   "question": "What are the core values of Presidency University?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Chancellor",
+    "Careers",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Vice Chancellor",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Department of Economics"
+   ]
+  },
+  {
+   "id": "A075",
+   "question": "What does the university say its vision is?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Vision & Mission",
+    "Vice Chancellor",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Vision & Mission",
+    "Presidency University | UGC Approved Private University in Dhaka"
+   ]
+  },
+  {
+   "id": "A076",
+   "question": "What is the main objective of the university as stated in its mission?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Vision & Mission",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Syndicate",
+    "Department of Civil Engineering",
+    "Vision & Mission"
+   ]
+  },
+  {
+   "id": "A077",
+   "question": "What does the university offer students who have financial need?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Admissions",
+    "Log in » Presidency University",
+    "Admissions",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Vice Chancellor",
+    "Vision & Mission"
+   ]
+  },
+  {
+   "id": "A078",
+   "question": "What infrastructure does the university offer on campus?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Why Study With Us",
+    "Careers",
+    "Cafeteria",
+    "Proctorial Body",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka"
+   ]
+  },
+  {
+   "id": "A079",
+   "question": "What labs does the university say it has?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "computer-lab",
+    "Curriculum - Department of Electrical & Electronic Engineering",
+    "Why Study With Us",
+    "LAB Exam routine",
+    "computer-lab",
+    "Department of Electrical & Electronic Engineering"
+   ]
+  },
+  {
+   "id": "A080",
+   "question": "Where is the university located?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Cafeteria",
+    "Careers",
+    "Why Study With Us",
+    "Vice Chancellor",
+    "Administration",
+    "Academic Council"
+   ]
+  },
+  {
+   "id": "A081",
+   "question": "What kinds of policies does the university operate under?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "University Policies",
+    "Disclosure",
+    "Disclosure",
+    "Syndicate",
+    "Administration",
+    "Annual Report"
+   ]
+  },
+  {
+   "id": "A082",
+   "question": "How many books may a student borrow from the library, and for how long?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Modern Library",
+    "Modern Library",
+    "Modern Library",
+    "Modern Library",
+    "Modern Library",
+    "Presidency University | UGC Approved Private University in Dhaka"
+   ]
+  },
+  {
+   "id": "A083",
+   "question": "How many books may full-time faculty borrow from the library, and for how long?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Modern Library",
+    "Modern Library",
+    "Modern Library",
+    "Modern Library",
+    "Modern Library",
+    "Presidency University | UGC Approved Private University in Dhaka"
+   ]
+  },
+  {
+   "id": "A084",
+   "question": "How many books may administrative staff borrow from the library, and for how long?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Modern Library",
+    "Modern Library",
+    "Modern Library",
+    "Modern Library",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Modern Library"
+   ]
+  },
+  {
+   "id": "A085",
+   "question": "What is the daily fine for a book not returned on time?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Modern Library",
+    "Modern Library",
+    "Modern Library",
+    "Modern Library",
+    "Modern Library",
+    "Modern Library"
+   ]
+  },
+  {
+   "id": "A086",
+   "question": "What is the daily fine for a CD or DVD-ROM not returned?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Modern Library",
+    "Modern Library",
+    "Modern Library",
+    "UI check uploaded notice",
+    "Modern Library",
+    "Administration"
+   ]
+  },
+  {
+   "id": "A087",
+   "question": "What is the charge to replace a lost library card?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Modern Library",
+    "Modern Library",
+    "Administration",
+    "Office of the Library",
+    "Modern Library",
+    "Department of Business Administration"
+   ]
+  },
+  {
+   "id": "A088",
+   "question": "How many routes and stops does the university transport service run?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Transport Service",
+    "Transport Service",
+    "Transport Facility",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Transport Facility",
+    "Presidency University | UGC Approved Private University in Dhaka"
+   ]
+  },
+  {
+   "id": "A089",
+   "question": "What facilities does the computer laboratory have?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "computer-lab",
+    "computer-lab",
+    "Curriculum - Department of Electrical & Electronic Engineering",
+    "Why Study With Us",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka"
+   ]
+  },
+  {
+   "id": "A090",
+   "question": "What is the emergency contact number of the medical centre?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Medical Center",
+    "Medical Center",
+    "Medical Center",
+    "Medical Center",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka"
+   ]
+  },
+  {
+   "id": "A091",
+   "question": "When is the medical centre open on Fridays?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Medical Center",
+    "Medical Center",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Medical Center",
+    "LAB Exam routine"
+   ]
+  },
+  {
+   "id": "A092",
+   "question": "What facilities does the sports complex offer?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Sports complex",
+    "Sports complex",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Gallery"
+   ]
+  },
+  {
+   "id": "A093",
+   "question": "What does the university cafeteria serve?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Cafeteria",
+    "Cafeteria",
+    "Administration",
+    "Syndicate",
+    "Disclosure",
+    "Syndicate"
+   ]
+  },
+  {
+   "id": "A094",
+   "question": "What transport service does the university operate?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Transport Service",
+    "Transport Service",
+    "Transport Facility",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Transport Service",
+    "Presidency University | UGC Approved Private University in Dhaka"
+   ]
+  },
+  {
+   "id": "A095",
+   "question": "Which categories of information does the university say it publicly discloses?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Disclosure",
+    "Disclosure",
+    "Administration",
+    "Admissions",
+    "Administration",
+    "Syndicate"
+   ]
+  },
+  {
+   "id": "A096",
+   "question": "Which blog post announces the Fall Admission Fest 2026?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Notices & Events",
+    "Notices & Events",
+    "Events & Activities",
+    "Notices & Events",
+    "Notice & Events - Department of Computer Science & Engineering",
+    "Admissions"
+   ]
+  },
+  {
+   "id": "A097",
+   "question": "What was the date of the holiday notice for Eid-e-Milad-un-Nabi?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Notices & Events",
+    "Notice & Events - Department of Computer Science & Engineering",
+    "Notices & Events",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Notices & Events"
+   ]
+  },
+  {
+   "id": "A098",
+   "question": "What festivals does the university celebrate?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Annual Festivals",
+    "Annual Festivals",
+    "Annual Festivals",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Annual Festivals",
+    "Annual Festivals"
+   ]
+  },
+  {
+   "id": "A099",
+   "question": "Which faculties and schools does the university run?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Dean of Faculties",
+    "Department of English",
+    "Syndicate",
+    "Department of Economics",
+    "Department of Law and Justice",
+    "Department of Law and Justice"
+   ]
+  },
+  {
+   "id": "A100",
+   "question": "Where is the Gulshan-2 campus of the university?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Why Study With Us",
+    "Careers",
+    "Presidency University: Campus, Faculties, Admission and CSE Faculty",
+    "Cafeteria",
+    "Vision & Mission",
+    "Academic Council"
+   ]
+  },
+  {
+   "id": "A101",
+   "question": "Which CSE faculty member is noted as the Program Coordinator for the CSE weekend programme?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Presidency University: Campus, Faculties, Admission and CSE Faculty",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Curriculum - Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "A102",
+   "question": "How must candidates complete their admission formalities?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Admissions",
+    "Presidency University: Campus, Faculties, Admission and CSE Faculty",
+    "Department of Economics",
+    "Admissions",
+    "Department of Economics",
+    "Department of Economics"
+   ]
+  },
+  {
+   "id": "A103",
+   "question": "How do students register for courses after admission?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Admissions",
+    "Department of Electrical & Electronic Engineering",
+    "Presidency University: Campus, Faculties, Admission and CSE Faculty",
+    "Department of Economics",
+    "LAB Exam routine",
+    "LAB Exam routine"
+   ]
+  },
+  {
+   "id": "A104",
+   "question": "প্রেসিডেন্সি ইউনিভার্সিটিতে কোন সালে এডমিশন ফেস্ট অনুষ্ঠিত হয়েছে?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka"
+   ]
+  },
+  {
+   "id": "A105",
+   "question": "প্রেসিডেন্সি ইউনিভার্সিটিতে স্কলারশিপ কীভাবে পাওয়া যায়?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Masters Program ভর্তি"
+   ]
+  },
+  {
+   "id": "A106",
+   "question": "ভর্তির জন্য কী কী শিক্ষাগত যোগ্যতা লাগে?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Weekend Program ভর্তি",
+    "Masters Program ভর্তি",
+    "Bachelor / Honor's ভর্তি",
+    "Masters Program ভর্তি",
+    "Weekend Program ভর্তি",
+    "Bachelor / Honor's ভর্তি"
+   ]
+  },
+  {
+   "id": "A107",
+   "question": "প্রেসিডেন্সি ইউনিভার্সিটিতে শহীদ দিবস ও আন্তর্জাতিক মাতৃভাষা দিবস উপলক্ষ্যে কী আয়োজন করা হয়েছিল?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Events & Activities",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Notice & Events - Department of Computer Science & Engineering",
+    "Notice & Events - Department of Electrical & Electronic Engineering",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka"
+   ]
+  },
+  {
+   "id": "A108",
+   "question": "মাতৃভাষার সম্মানে আলোচনা সভা কবে অনুষ্ঠিত হয়?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Department of Civil Engineering",
+    "Notice & Events - Department of Computer Science & Engineering",
+    "Department of Business Administration",
+    "Notice & Events - Department of Computer Science & Engineering",
+    "Presidency University | UGC Approved Private University in Dhaka"
+   ]
+  },
+  {
+   "id": "A109",
+   "question": "What are the departmental notice categories shown on the CSE notices page?",
+   "answerable": true,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (categori, cse, page).",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Notice & Events - Department of Electrical & Electronic Engineering",
+    "Notice & Events - Department of Computer Science & Engineering",
+    "Department of Law and Justice",
+    "Department of Civil Engineering",
+    "Department of Business Administration",
+    "Notices & Events"
+   ]
+  },
+  {
+   "id": "A110",
+   "question": "What does the university say about disclosure of information?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Disclosure",
+    "Disclosure",
+    "Annual Report",
+    "Administration",
+    "Administration",
+    "Research Grants"
+   ]
+  },
+  {
+   "id": "A111",
+   "question": "What does the annual report section contain?",
+   "answerable": true,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (contain, section).",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Annual Report",
+    "Annual Report",
+    "UGC Compliance",
+    "Disclosure",
+    "Annual Festivals",
+    "Annual Festivals"
+   ]
+  },
+  {
+   "id": "A112",
+   "question": "What does the university rank page say about its standing?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "University Ranking",
+    "University Ranking",
+    "Disclosure",
+    "Administration",
+    "Accreditation",
+    "Syndicate"
+   ]
+  },
+  {
+   "id": "A113",
+   "question": "What is the message from the Chancellor about the university?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Chancellor",
+    "Vice Chancellor",
+    "Chancellor",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Vice Chancellor"
+   ]
+  },
+  {
+   "id": "A114",
+   "question": "What does the Vice-Chancellor say about affordable education?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Vice Chancellor",
+    "Vice Chancellor",
+    "Chancellor",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Vice Chancellor"
+   ]
+  },
+  {
+   "id": "A115",
+   "question": "Which dean leads the School of Business?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Department of Business Administration",
+    "Department of Computer Science & Engineering",
+    "Dean of Faculties",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Department of Business Administration",
+    "Department of Law and Justice"
+   ]
+  },
+  {
+   "id": "A116",
+   "question": "Who leads the School of Law?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Department of Law and Justice",
+    "Department of Law and Justice",
+    "Department of Law and Justice",
+    "Programs Offering - Department of Law and Justice",
+    "Department of Law and Justice",
+    "Presidency University | UGC Approved Private University in Dhaka"
+   ]
+  },
+  {
+   "id": "A117",
+   "question": "Who is the system administrator in the IT office?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "IT Office",
+    "Administration",
+    "Office of the Library",
+    "Student Affairs",
+    "Administration",
+    "Careers"
+   ]
+  },
+  {
+   "id": "A118",
+   "question": "Who is the Head of Human Resource Management?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Human Resource Management (HRM)",
+    "Administration",
+    "Department of Business Administration",
+    "Vision & Mission",
+    "Department of Business Administration",
+    "Department of Business Administration"
+   ]
+  },
+  {
+   "id": "A119",
+   "question": "Who directs Admin and Logistics?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Admin & Logistics",
+    "Transport Facility",
+    "Admission & Promotion Team",
+    "Administration",
+    "Administration",
+    "Admission & Promotion Team"
+   ]
+  },
+  {
+   "id": "A120",
+   "question": "Who is the medical officer listed under Admin and Logistics?",
+   "answerable": true,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": true,
+   "expected_in_top_six": true,
+   "top_titles": [
+    "Admin & Logistics",
+    "Medical Center",
+    "Medical Center",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Careers",
+    "Careers"
+   ]
+  },
+  {
+   "id": "U001",
+   "question": "What is the hostel room rent per semester?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (hostel, rent).",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Admissions",
+    "LAB Exam routine",
+    "LAB Exam routine",
+    "Admissions",
+    "LAB Exam routine",
+    "Department of English"
+   ]
+  },
+  {
+   "id": "U002",
+   "question": "How much does a meal cost in the university canteen?",
+   "answerable": false,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Cafeteria",
+    "Admissions",
+    "Admissions",
+    "Programs Offering - Department of Electrical & Electronic Engineering",
+    "Department of English",
+    "Department of Economics"
+   ]
+  },
+  {
+   "id": "U003",
+   "question": "What is the Wi-Fi password for the campus network?",
+   "answerable": false,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Log in » Presidency University",
+    "Log in » Presidency University",
+    "Proctorial Body",
+    "Why Study With Us",
+    "Proctorial Body",
+    "Presidency University | UGC Approved Private University in Dhaka"
+   ]
+  },
+  {
+   "id": "U004",
+   "question": "Where can I find the CSE322 class timetable?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (find, timetabl).",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "CSE322 presentation schedule",
+    "UI check uploaded notice",
+    "LAB Exam routine",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "LAB Exam routine",
+    "Programs Offering - Department of Electrical & Electronic Engineering"
+   ]
+  },
+  {
+   "id": "U005",
+   "question": "Who teaches CSE322 this semester?",
+   "answerable": false,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "CSE322 presentation schedule",
+    "UI check uploaded notice",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Curriculum - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "LAB Exam routine"
+   ]
+  },
+  {
+   "id": "U006",
+   "question": "What is the deadline for submitting the CSE322 assignment?",
+   "answerable": false,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "CSE322 presentation schedule",
+    "UI check uploaded notice",
+    "Careers",
+    "LAB Exam routine",
+    "Careers",
+    "Curriculum - Department of Economics"
+   ]
+  },
+  {
+   "id": "U007",
+   "question": "How many students were admitted to CSE in the last intake?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (admitt, intak, last).",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Alumni - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Curriculum - Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "U008",
+   "question": "What is the passing mark for the CSE322 midterm?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (mark, midterm).",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "CSE322 presentation schedule",
+    "UI check uploaded notice",
+    "LAB Exam routine",
+    "LAB Exam routine",
+    "Admissions",
+    "Weekend Program ভর্তি"
+   ]
+  },
+  {
+   "id": "U009",
+   "question": "What is the tuition fee payment deadline for the fall semester?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (deadlin, fall, payment).",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Admissions",
+    "Department of Electrical & Electronic Engineering",
+    "Department of Computer Science & Engineering",
+    "Programs Offering - Department of Electrical & Electronic Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "U010",
+   "question": "What is the refund policy if I drop a course after the add-drop deadline?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (add, drop, refund).",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Admissions",
+    "Admissions",
+    "CSE322 presentation schedule",
+    "Curriculum - Department of English",
+    "Department of Electrical & Electronic Engineering",
+    "Admissions"
+   ]
+  },
+  {
+   "id": "U011",
+   "question": "When is the next CSE departmental advisory meeting?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (advisory, next).",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "U012",
+   "question": "Which laboratory do I go to for CSE322 practical classes?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (class, go, practical).",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "CSE322 presentation schedule",
+    "UI check uploaded notice",
+    "Curriculum - Department of Electrical & Electronic Engineering",
+    "Curriculum - Department of Electrical & Electronic Engineering",
+    "Department of Electrical & Electronic Engineering",
+    "LAB Exam routine"
+   ]
+  },
+  {
+   "id": "U013",
+   "question": "What is the monthly stipend for a teaching assistant?",
+   "answerable": false,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Careers",
+    "Admissions",
+    "Medical Center",
+    "Careers",
+    "Admissions",
+    "Careers"
+   ]
+  },
+  {
+   "id": "U014",
+   "question": "What is the minimum CGPA required for semester registration?",
+   "answerable": false,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Admissions",
+    "Department of Economics",
+    "Department of Economics",
+    "Admissions",
+    "Admissions",
+    "Masters Program ভর্তি"
+   ]
+  },
+  {
+   "id": "U015",
+   "question": "How much does one trip on the university bus cost?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (one, trip).",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Admissions",
+    "Transport Facility",
+    "Admissions",
+    "Programs Offering - Department of Electrical & Electronic Engineering",
+    "Department of English"
+   ]
+  },
+  {
+   "id": "U016",
+   "question": "How many marks are allocated for the CSE322 mid-term examination?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (allocat, mark, mid, term).",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "CSE322 presentation schedule",
+    "UI check uploaded notice",
+    "LAB Exam routine",
+    "LAB Exam routine",
+    "LAB Exam routine",
+    "Weekend Program ভর্তি"
+   ]
+  },
+  {
+   "id": "U017",
+   "question": "Where do I collect my transcript?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (collect).",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Admissions",
+    "Ongoing Projects",
+    "Research Grants",
+    "Administration",
+    "Annual Report",
+    "Chancellor"
+   ]
+  },
+  {
+   "id": "U018",
+   "question": "What is the exam centre for the CSE semester final?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (centre, exam).",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "LAB Exam routine",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Curriculum - Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "U019",
+   "question": "How many lab classes are there per week in CSE322?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (class, per, week).",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "CSE322 presentation schedule",
+    "UI check uploaded notice",
+    "LAB Exam routine",
+    "LAB Exam routine",
+    "Curriculum - Department of Electrical & Electronic Engineering",
+    "LAB Exam routine"
+   ]
+  },
+  {
+   "id": "U020",
+   "question": "What is the attendance requirement to sit for the final exam?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (attendanc, exam, sit).",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "LAB Exam routine",
+    "Admissions",
+    "LAB Exam routine",
+    "Careers",
+    "Department of Economics",
+    "LAB Exam routine"
+   ]
+  },
+  {
+   "id": "U021",
+   "question": "Which professor supervises the final year project?",
+   "answerable": false,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "LAB Exam routine",
+    "Department of Business Administration",
+    "Department of Electrical & Electronic Engineering",
+    "Dean of Faculties",
+    "Presidency University | UGC Approved Private University in Dhaka"
+   ]
+  },
+  {
+   "id": "U022",
+   "question": "What is the deadline for the project proposal submission?",
+   "answerable": false,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "CSE322 presentation schedule",
+    "Ongoing Projects",
+    "Careers",
+    "Careers",
+    "Ongoing Projects",
+    "Careers"
+   ]
+  },
+  {
+   "id": "U023",
+   "question": "How do I apply for a leave of absence?",
+   "answerable": false,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Careers",
+    "Careers",
+    "Programs Offering - Department of Electrical & Electronic Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Law and Justice",
+    "Careers"
+   ]
+  },
+  {
+   "id": "U024",
+   "question": "What time do the university buses depart from the campus?",
+   "answerable": false,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Transport Service",
+    "Transport Service",
+    "Medical Center",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Gallery",
+    "Proctorial Body"
+   ]
+  },
+  {
+   "id": "U025",
+   "question": "What is the dress code on campus?",
+   "answerable": false,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Proctorial Body",
+    "Medical Center",
+    "Proctorial Body",
+    "LAB Exam routine",
+    "University Policies",
+    "LAB Exam routine"
+   ]
+  },
+  {
+   "id": "U026",
+   "question": "Which canteen outlet is open on Fridays?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (canteen, outlet).",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Medical Center",
+    "Medical Center",
+    "Cafeteria",
+    "LAB Exam routine",
+    "LAB Exam routine",
+    "Presidency University | UGC Approved Private University in Dhaka"
+   ]
+  },
+  {
+   "id": "U027",
+   "question": "How do I get a new student ID card?",
+   "answerable": false,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Log in » Presidency University",
+    "Admissions",
+    "International Students",
+    "Proctorial Body",
+    "Careers",
+    "International Students"
+   ]
+  },
+  {
+   "id": "U028",
+   "question": "How do I complain about a mark in a course?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (complain, mark).",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "LAB Exam routine",
+    "LAB Exam routine",
+    "LAB Exam routine",
+    "Curriculum - Department of English",
+    "Curriculum - Department of Civil Engineering",
+    "Department of Electrical & Electronic Engineering"
+   ]
+  },
+  {
+   "id": "U029",
+   "question": "What is the maximum number of credits a student can take in a semester?",
+   "answerable": false,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Admissions",
+    "Department of Economics",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Admissions",
+    "Programs Offering - Department of Law and Justice"
+   ]
+  },
+  {
+   "id": "U030",
+   "question": "Which courses are offered in the fifth semester of CSE?",
+   "answerable": false,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Curriculum - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering"
+   ]
+  },
+  {
+   "id": "U031",
+   "question": "What is the lab fee for CSE courses?",
+   "answerable": false,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Admissions",
+    "Admissions",
+    "LAB Exam routine"
+   ]
+  },
+  {
+   "id": "U032",
+   "question": "How do I get my marksheet corrected?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The best supporting passage scored 0.29, below the 0.55 grounding threshold.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "LAB Exam routine",
+    "LAB Exam routine",
+    "LAB Exam routine",
+    "UI check uploaded notice",
+    "LAB Exam routine",
+    "Administration"
+   ]
+  },
+  {
+   "id": "U033",
+   "question": "What is the tuition fee refund timeline?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (refund, timelin).",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Admissions",
+    "Department of Computer Science & Engineering",
+    "Department of Electrical & Electronic Engineering",
+    "Programs Offering - Department of Electrical & Electronic Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Law and Justice"
+   ]
+  },
+  {
+   "id": "U034",
+   "question": "Which national test do I need to qualify for admission?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (qualify, test).",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Department of Economics",
+    "Admissions",
+    "Admissions",
+    "Admissions",
+    "Admissions",
+    "Admissions"
+   ]
+  },
+  {
+   "id": "U035",
+   "question": "How many seats are available in the CSE programme each year?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (availabl, seat).",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Presidency University: Campus, Faculties, Admission and CSE Faculty",
+    "Programs Offering - Department of Law and Justice"
+   ]
+  },
+  {
+   "id": "U036",
+   "question": "What is the name of the university cafeteria vendor?",
+   "answerable": false,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Cafeteria",
+    "Cafeteria",
+    "Syndicate",
+    "Syndicate",
+    "Administration",
+    "History & Heritage"
+   ]
+  },
+  {
+   "id": "U037",
+   "question": "How do I access the campus Wi-Fi as a guest?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The best supporting passage scored 0.47, below the 0.55 grounding threshold.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Proctorial Body",
+    "Why Study With Us",
+    "Proctorial Body",
+    "Medical Center",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Transport Facility"
+   ]
+  },
+  {
+   "id": "U038",
+   "question": "Which room number is the CSE department office in?",
+   "answerable": false,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Department of Computer Science & Engineering",
+    "Presidency University | UGC Approved Private University in Dhaka",
+    "Department of Computer Science & Engineering",
+    "UI check uploaded notice",
+    "Department of Computer Science & Engineering",
+    "IT Office"
+   ]
+  },
+  {
+   "id": "U039",
+   "question": "How many CSE students are in the final year right now?",
+   "answerable": false,
+   "gate_opened": true,
+   "reason": "The corpus contains passages that support an answer.",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Careers",
+    "Alumni - Department of Computer Science & Engineering",
+    "Programs Offering - Department of Electrical & Electronic Engineering"
+   ]
+  },
+  {
+   "id": "U040",
+   "question": "What is the salary of a newly appointed CSE lecturer?",
+   "answerable": false,
+   "gate_opened": false,
+   "reason": "The corpus passages do not cover the key terms of the question (appoint, newly, salary).",
+   "expected_in_top": false,
+   "expected_in_top_six": false,
+   "top_titles": [
+    "Careers",
+    "Careers",
+    "Research - Department of Computer Science & Engineering",
+    "Careers",
+    "Programs Offering - Department of Computer Science & Engineering",
+    "Careers"
+   ]
+  }
+ ]
+}

@@ -7,12 +7,14 @@ rem ---------------------------------------------------------------------------
 rem  CAMPUS.PU launcher.
 rem
 rem  Checks the environment, starts what is missing, then hands over to the
-rem  program.  Everything runs on this machine: no cloud, no API key.
+rem  program.  The corpus, the index and the accounts are all on this
+rem  machine; the answers come from Google Gemini when a key is configured,
+rem  and from the offline grounded fallback when there is not.
 rem
 rem  It is written to be run on a machine that has never seen this project:
 rem  it finds a Python, makes a virtual environment next to itself, installs
-rem  what is missing, starts Ollama, pulls the model, builds the index, and
-rem  then runs the program.  Nothing here refers to a particular computer.
+rem  what is missing, builds the index, and then runs the program.  Nothing
+rem  here refers to a particular computer.
 rem
 rem    run_campus_pu.bat            the chat, in your browser
 rem    run_campus_pu.bat chat       the same, in the terminal
@@ -28,8 +30,6 @@ rem ---------------------------------------------------------------------------
 
 set "PY="
 set "BASE_PY="
-set "MODEL=gemma3:1b"
-set "OLLAMA_URL=http://127.0.0.1:11434"
 
 rem --- 1. find a python that can run this ---------------------------------------
 rem The order matters: the Windows launcher for Python first (it is the one
@@ -87,24 +87,18 @@ if errorlevel 1 (
 )
 :deps_ok
 
-rem --- 2. make sure Ollama is serving ---------------------------------------
-call :ollama_up
-if not defined OLLAMA_OK (
-    echo [X] Ollama is not running and could not be started.
-    echo     Install it with:  winget install --id Ollama.Ollama -e
-    pause
-    exit /b 1
+rem --- 1c. an optional .env file (a Gemini API key goes here) ---------------
+if exist "%~dp0.env" (
+    for /f "usebackq eol=# tokens=1,* delims==" %%a in ("%~dp0.env") do (
+        if not "%%b"=="" set "%%a=%%b"
+    )
 )
 
-rem --- 3. make sure the model is pulled -------------------------------------
-call :model_check
-if not defined MODEL_OK (
-    echo [*] pulling %MODEL% ... this happens once, and needs about 800 MB
-    "%OLLAMA_EXE%" pull %MODEL%
-    call :model_check
-)
-
-rem --- 4. make sure the index is built --------------------------------------
+rem --- 2. the index is built -------------------------------------------------
+rem The answers come from Google Gemini when a key is configured, and from
+rem the offline grounded fallback when there is not.  Either way the corpus
+rem has to be indexed, so there is nothing else to start.
+:index_step
 if not exist "%~dp0index\chunks.jsonl" (
     echo [*] building the index from the corpus ...
     set "PYTHONPATH=%~dp0"
@@ -113,6 +107,10 @@ if not exist "%~dp0index\chunks.jsonl" (
 
 set "PYTHONPATH=%~dp0"
 set "CAMPUS_PU_LLM_MODEL=%MODEL%"
+rem The service stops when this window is closed.  The flag says so out
+rem loud, because the program also watches the launcher: a service that
+rem outlives the window that started it would keep holding the port.
+set "CAMPUS_PU_STOP_WITH_CONSOLE=1"
 
 rem --- 5. hand over ----------------------------------------------------------
 set "HAD_ARG=%~1"
@@ -122,6 +120,7 @@ if /i "%CMD%"=="setup" goto :setup
 if /i "%CMD%"=="doctor" goto :run
 if /i "%CMD%"=="ask"    goto :ask
 if /i "%CMD%"=="serve"  goto :serve
+if /i "%CMD%"=="stop"   goto :stop
 if /i "%CMD%"=="test"   goto :test
 if /i "%CMD%"=="eval"   goto :eval
 if /i "%CMD%"=="chat"   goto :chat
@@ -157,7 +156,15 @@ echo CAMPUS.PU is serving on http://127.0.0.1:8077
 echo   POST /ask  {"question": "..."}
 echo   GET  /health, /corpus, /search
 echo.
+echo Close this window to stop the service.
+echo.
 "%PY%" -m campus_pu serve --host 127.0.0.1 --port 8077
+goto :done
+
+rem Stop a service that was left behind -- started in the background, or
+rem from a window that has already gone -- so the port is free again.
+:stop
+"%PY%" -m campus_pu stop
 goto :done
 
 :test
@@ -165,7 +172,10 @@ goto :done
 goto :done
 
 :eval
-"%PY%" -m campus_pu --llm ollama eval --workers 2 --output reports\eval-latest.json
+rem The benchmark measures the model that answers, so it is pinned to
+rem Gemini: an "auto" run would fall back to the offline answerer on a
+rem machine with no key, and the numbers would not describe anything.
+"%PY%" -m campus_pu --llm gemini eval --workers 2 --output reports\eval-latest.json
 goto :done
 
 :chat
@@ -181,7 +191,7 @@ goto :done
 
 :usage
 echo.
-echo usage: run_campus_pu.bat [web^|chat^|ask "question"^|doctor^|setup^|serve^|test^|eval]
+echo usage: run_campus_pu.bat [web^|chat^|ask "question"^|doctor^|setup^|serve^|stop^|test^|eval]
 echo.
 goto :done
 
@@ -217,57 +227,3 @@ rem Does this python run, and is it new enough?  Exit code 0 means yes.
 :python_ok
 %~1 -c "import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)" >nul 2>&1
 exit /b %errorlevel%
-
-rem ---------------------------------------------------------------------------
-:ollama_up
-set "OLLAMA_OK="
-for /f "delims=" %%p in ('where ollama 2^>nul') do (
-    if not defined OLLAMA_EXE set "OLLAMA_EXE=%%p"
-)
-if not defined OLLAMA_EXE (
-    if exist "%LOCALAPPDATA%\Programs\Ollama\ollama.exe" (
-        set "OLLAMA_EXE=%LOCALAPPDATA%\Programs\Ollama\ollama.exe"
-    ) else (
-        exit /b 0
-    )
-)
-rem is it already answering?
-"%PY%" -c "import urllib.request,sys; urllib.request.urlopen('%OLLAMA_URL%/api/tags',timeout=3)" >nul 2>&1
-if not errorlevel 1 (
-    set "OLLAMA_OK=1"
-    exit /b 0
-)
-echo [*] starting the Ollama server ...
-start "" /b "%OLLAMA_EXE%" serve >nul 2>&1
-rem give it a few seconds
-for /l %%i in (1,1,20) do (
-    "%PY%" -c "import urllib.request,sys; urllib.request.urlopen('%OLLAMA_URL%/api/tags',timeout=2)" >nul 2>&1
-    if not errorlevel 1 (
-        set "OLLAMA_OK=1"
-        exit /b 0
-    )
-    timeout /t 1 /nobreak >nul
-)
-exit /b 0
-
-:model_check
-rem "ollama list" reads the local manifest, so it cannot lose a race with
-rem a busy server -- and it cannot make the launcher download 800 MB that
-rem are already on disk.
-set "MODEL_OK="
-if not defined OLLAMA_EXE exit /b 0
-"%OLLAMA_EXE%" list 2>nul | findstr /i /c:"%MODEL%" >nul 2>&1
-if not errorlevel 1 (
-    set "MODEL_OK=1"
-    exit /b 0
-)
-rem fall back to the HTTP API, with a few retries
-for /l %%i in (1,1,5) do (
-    "%PY%" -c "import json,urllib.request,sys; m=[x['name'] for x in json.load(urllib.request.urlopen('%OLLAMA_URL%/api/tags',timeout=10))['models']]; sys.exit(0 if any('%MODEL%' in n for n in m) else 1)" >nul 2>&1
-    if not errorlevel 1 (
-        set "MODEL_OK=1"
-        exit /b 0
-    )
-    timeout /t 1 /nobreak >nul
-)
-exit /b 0

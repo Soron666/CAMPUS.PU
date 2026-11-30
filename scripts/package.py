@@ -29,12 +29,22 @@ PROPOSAL = Path(
 )
 
 SKIP_DIRS = {".cache", "__pycache__", ".venv", ".git", ".pytest_cache"}
+#: ``node_modules`` is a few hundred megabytes of downloaded packages.
+#: The bridge ships as source and the interface gives the one line that
+#: installs it, so the packages themselves are never in the archive.
+SKIP_DIRS.add("node_modules")
 #: ``data`` holds the student accounts -- the encrypted SIMS passwords
 #: and, beside them, the master key that decrypts them.  Shipping the
 #: key and the ciphertext in the same archive would make the encryption
 #: worth nothing, so the whole directory is left out.  It is created on
 #: first run, and it belongs to the machine the assistant runs on.
 SKIP_NAMES = {"data"}
+#: ``whatsapp`` is the linked phone: the WhatsApp session, the token the
+#: bridge answers to, and the messages that have come in.  It is the same
+#: kind of thing as ``data`` -- it belongs to the machine the assistant
+#: runs on, and one of the files in it is the student's own messages in
+#: the clear.  It is created on first run.
+SKIP_NAMES.add("whatsapp")
 #: ``diagnostics/shots`` is the output of the screenshot script, not
 #: source.  The pictures belong to whoever is reading the report, not
 #: to the supervisor who unzips the bundle.
@@ -45,12 +55,16 @@ SKIP_NAMES.add("shots")
 #: anybody reading the submission.
 SKIP_SUFFIX = (".pyc", ".pyo", ".log", ".err")
 #: A file that must never be in the archive, whatever else happens.
-NEVER_SHIP = ("master.key", "accounts.db")
+NEVER_SHIP = ("master.key", "accounts.db", ".env")
 
 
 def main() -> int:
     count = 0
     total = 0
+    #: The names already written, in the form the archive stores them.
+    #: The archive writes forward slashes whatever the platform uses, so
+    #: the comparison has to be made in that form too.
+    written: set[str] = set()
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
         for root, dirs, files in os.walk(SRC):
             dirs[:] = [d for d in dirs if d not in SKIP_DIRS and d not in SKIP_NAMES]
@@ -63,6 +77,7 @@ def main() -> int:
                 path = Path(root) / name
                 arc = Path("CAMPUS.PU") / path.relative_to(SRC)
                 archive.write(path, str(arc))
+                written.add(arc.as_posix())
                 count += 1
                 total += path.stat().st_size
 
@@ -74,12 +89,17 @@ def main() -> int:
                 raise SystemExit(f"the archive contains {entry}")
 
         if PROPOSAL.exists():
-            archive.write(
-                PROPOSAL,
-                str(Path("CAMPUS.PU") / "docs" / "proposal" / PROPOSAL.name),
-            )
-            count += 1
-            total += PROPOSAL.stat().st_size
+            # The proposal may already be in the tree -- it is part of the
+            # bundle that came in.  Adding it again would put the same
+            # name in the archive twice, and a reader who unzips it
+            # finds a file they cannot tell apart from its own copy.
+            arcname = (Path("CAMPUS.PU") / "docs" / "proposal" / PROPOSAL.name).as_posix()
+            if arcname in written:
+                print(f"{PROPOSAL.name} is already in the tree; not adding it twice")
+            else:
+                archive.write(PROPOSAL, arcname)
+                count += 1
+                total += PROPOSAL.stat().st_size
         else:
             print(f"warning: {PROPOSAL} not found, continuing without it")
 

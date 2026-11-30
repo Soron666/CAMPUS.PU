@@ -54,6 +54,7 @@ from pathlib import Path
 from typing import Any
 
 from .util import now_iso, slugify, stable_hash, write_json
+from .corpus import models as corpus_models
 
 #: The formats the corpus can actually read.  Kept in step with the
 #: loaders so that a document the assistant cannot index is refused at the
@@ -83,7 +84,7 @@ AUTHORITY_SUPPLIED = "supplied"
 AUTHORITY_CORRECTION = "student correction"
 
 #: The authorities that mean "this came from the university".
-OFFICIAL_AUTHORITIES = {"official", "university"}
+OFFICIAL_AUTHORITIES = corpus_models.OFFICIAL_AUTHORITIES
 
 
 @dataclass
@@ -319,6 +320,25 @@ def add_upload(
             f"CAMPUS.PU reads: {supported}."
         )
 
+    if suffix == ".pdf" and not _pdf_has_text(origin):
+        # A scanned PDF is a stack of pictures: there is no text in it
+        # for the index to read.  It used to be copied in, reported as
+        # "Saved", and then silently dropped by the rebuild -- the
+        # assistant never knew the document existed.  Now its pages are
+        # read like pictures; if nothing can read them, it is refused
+        # and the student is told why.
+        item = _add_scanned_pdf(
+            settings,
+            origin,
+            shown=shown,
+            title=title or Path(shown).stem.replace("_", " ").replace("-", " "),
+            source=source,
+            notes=notes,
+            supplied_by=supplied_by,
+        )
+        _schedule_reindex(settings)
+        return item
+
     item = add_document(
         settings,
         origin,
@@ -328,6 +348,118 @@ def add_upload(
         supplied_by=supplied_by,
     )
     _schedule_reindex(settings)
+    return item
+
+
+#: The most pages of a scanned PDF that are read as pictures.  Each page
+#: is one request to a model that can see.
+MAX_SCANNED_PAGES = 20
+
+
+def _pdf_has_text(path: Path) -> bool:
+    """Does this PDF carry text the index can read?"""
+
+    from .corpus.loaders import _load_pdf_text
+
+    try:
+        return any(page.strip() for page in _load_pdf_text(path))
+    except Exception:  # noqa: BLE001 - treated as "no text"
+        return False
+
+
+def _add_scanned_pdf(
+    settings: Any,
+    origin: Path,
+    *,
+    shown: str,
+    title: str,
+    source: str,
+    notes: str,
+    supplied_by: str,
+) -> KnowledgeItem:
+    """Read a text-less PDF page by page, as pictures."""
+
+    from . import vision
+
+    try:
+        import pypdfium2  # type: ignore
+    except Exception as error:  # noqa: BLE001
+        raise ValueError(
+            f"'{shown}' is a scanned PDF (it has no text in it) and it "
+            f"cannot be opened to read its pages ({error})."
+        ) from error
+
+    import tempfile
+
+    sections: list[str] = []
+    models: set[str] = set()
+    last_note = ""
+    with tempfile.TemporaryDirectory() as scratch:
+        document = pypdfium2.PdfDocument(str(origin))
+        try:
+            total = len(document)
+            for index in range(min(total, MAX_SCANNED_PAGES)):
+                image_path = Path(scratch) / f"page-{index + 1}.png"
+                document[index].render(scale=2.0).to_pil().save(image_path)
+                reading = vision.read_image(image_path)
+                if reading.read and reading.text:
+                    sections.append(f"Page {index + 1}\n{reading.text}")
+                    models.add(reading.model)
+                else:
+                    last_note = reading.note or last_note
+        finally:
+            document.close()
+
+    if not sections:
+        raise ValueError(
+            f"'{shown}' is a scanned PDF: it holds pictures of pages, not "
+            "text, so there is nothing to index. "
+            + (last_note + " " if last_note else "")
+            + "Either save a text version of it (PDF made from Word, or "
+            ".txt) or give the assistant a model that can read pictures "
+            "(a Gemini API key)."
+        )
+
+    target_dir = manual_dir(settings) / "documents"
+    target_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    stem = slugify(title or origin.stem) or "document"
+    pdf_copy = target_dir / f"{stamp}-{stem}.pdf"
+    shutil.copy2(origin, pdf_copy)
+    target = pdf_copy.with_suffix(".md")
+    reader = ", ".join(sorted(models))
+    body = "\n\n".join(
+        [f"The text read from the scanned PDF {shown} (read by {reader})."] + sections
+    )
+    target.write_text(body, encoding="utf-8")
+
+    author = supplied_by or _default_author()
+    item = KnowledgeItem(
+        kind="document",
+        title=title,
+        path=target,
+        authority=AUTHORITY_SUPPLIED,
+        source=source,
+        supplied_by=author,
+        supplied_at=now_iso(),
+        notes=(f"Read from the scanned PDF {shown} by {reader}. " + notes).strip(),
+        size=target.stat().st_size,
+    )
+    _write_meta(
+        target,
+        {
+            "title": item.title,
+            "authority": item.authority,
+            "url": source or None,
+            "publisher": "Supplied by " + author,
+            "notes": item.notes,
+            "retrieved_at": item.supplied_at,
+            "supplied_by": author,
+            "supplied_at": item.supplied_at,
+            "kind": item.kind,
+            "original_file": pdf_copy.name,
+        },
+    )
     return item
 
 
@@ -342,7 +474,7 @@ def _add_image_reading(settings: Any, picture: Path, *, item_title: str) -> Know
 
     from . import vision
 
-    reading = vision.read_image(picture, host=str(getattr(settings, "ollama_host", "")))
+    reading = vision.read_image(picture)
 
     lines = [
         f"The text read from the picture {picture.name}.",
@@ -653,6 +785,12 @@ def list_knowledge(settings: Any) -> list[KnowledgeItem]:
             # document, one of which the assistant can never reach.
             if path.suffix.lower() in IMAGE_SUFFIXES:
                 continue
+            # The same goes for a scanned PDF: the reading beside it is
+            # the document, the PDF is only kept for the record.
+            if path.suffix.lower() == ".pdf":
+                reading = path.with_suffix(".md")
+                if reading.exists() and _read_meta(reading).get("original_file") == path.name:
+                    continue
             meta = _read_meta(path)
             items.append(
                 KnowledgeItem(
@@ -726,7 +864,13 @@ def correction_from_answer(
     return item
 
 
-_REINDEX_STATE: dict[str, Any] = {"running": False, "finished_at": "", "error": ""}
+_REINDEX_STATE: dict[str, Any] = {
+    "running": False,
+    "pending": False,
+    "finished_at": "",
+    "error": "",
+}
+_STATE_LOCK = threading.Lock()
 
 #: Callbacks run after a background re-index finishes.  The service keeps
 #: the loaded index in memory, so it has to be told to drop it and read
@@ -755,6 +899,19 @@ def on_reindex(callback: Any) -> None:
     _REINDEX_CALLBACKS.append(callback)
 
 
+def schedule_reindex(settings: Any) -> None:
+    """Rebuild the index in the background.
+
+    The public door to the builder below, for the collectors that write
+    new documents: a page that changed, a post that is new.  The
+    rebuild takes seconds, so it happens in the background and a
+    question that arrives meanwhile is answered from the index that is
+    already there.
+    """
+
+    _schedule_reindex(settings)
+
+
 def _schedule_reindex(settings: Any) -> None:
     """Rebuild the index in the background.
 
@@ -766,24 +923,40 @@ def _schedule_reindex(settings: Any) -> None:
     the thread being scheduled.
     """
 
-    if _REINDEX_STATE["running"]:
-        return
-    _REINDEX_STATE["running"] = True
+    with _STATE_LOCK:
+        if _REINDEX_STATE["running"]:
+            # A build is already running, and it may have started before
+            # this document was saved.  Remember to build once more when
+            # it finishes -- otherwise the document that arrived during a
+            # build is saved, reported as "Saved", and never indexed.
+            _REINDEX_STATE["pending"] = True
+            return
+        _REINDEX_STATE["running"] = True
+        _REINDEX_STATE["pending"] = False
 
     def run() -> None:
         try:
-            rebuild_index(settings)
-            _REINDEX_STATE["finished_at"] = now_iso()
-            _REINDEX_STATE["error"] = ""
-            for callback in list(_REINDEX_CALLBACKS):
+            while True:
                 try:
-                    callback()
-                except Exception:  # noqa: BLE001 - a listener must not break the rebuild
-                    pass
-        except Exception as error:  # noqa: BLE001 - reported, not raised
-            _REINDEX_STATE["error"] = f"{type(error).__name__}: {error}"
-        finally:
-            _REINDEX_STATE["running"] = False
+                    rebuild_index(settings)
+                    _REINDEX_STATE["finished_at"] = now_iso()
+                    _REINDEX_STATE["error"] = ""
+                    for callback in list(_REINDEX_CALLBACKS):
+                        try:
+                            callback()
+                        except Exception:  # noqa: BLE001 - a listener must not break the rebuild
+                            pass
+                except Exception as error:  # noqa: BLE001 - reported, not raised
+                    _REINDEX_STATE["error"] = f"{type(error).__name__}: {error}"
+                with _STATE_LOCK:
+                    if not _REINDEX_STATE["pending"]:
+                        _REINDEX_STATE["running"] = False
+                        return
+                    _REINDEX_STATE["pending"] = False
+        except BaseException:  # pragma: no cover - never leave the flag stuck
+            with _STATE_LOCK:
+                _REINDEX_STATE["running"] = False
+            raise
 
     threading.Thread(target=run, daemon=True).start()
 
@@ -802,6 +975,47 @@ def wait_for_reindex(timeout: float = 120.0) -> bool:
     while _REINDEX_STATE["running"] and time.time() < deadline:
         time.sleep(0.05)
     return not _REINDEX_STATE["running"]
+
+
+def index_is_stale(settings: Any) -> bool:
+    """Is the index older than the corpus it was built from?
+
+    A document that was collected but never indexed is a document the
+    assistant cannot cite.  The refresh rebuilds when a page *changes*,
+    but a page collected for the first time -- or an index that was
+    simply never rebuilt after a collection -- needs the same rebuild.
+    This asks the question directly instead of waiting for the next
+    change to come along and announce it.
+    """
+
+    from .corpus.pipeline import discover_documents
+
+    manifest_path = Path(settings.index_dir) / "manifest.json"
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return True
+
+    built_at = _timestamp(str(manifest.get("built_at") or ""))
+    if not built_at:
+        return True
+
+    for path in discover_documents(Path(settings.corpus_dir)):
+        try:
+            if path.stat().st_mtime > built_at + 1.0:
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def _timestamp(text: str) -> float:
+    """The moment an ISO timestamp names, or 0."""
+
+    try:
+        return datetime.fromisoformat(text).timestamp()
+    except (TypeError, ValueError):
+        return 0.0
 
 
 def reindex_status() -> dict[str, Any]:

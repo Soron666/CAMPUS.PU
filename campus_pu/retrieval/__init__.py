@@ -5,9 +5,7 @@ from .dense import (
     EmbeddingBackend,
     FastEmbedBackend,
     HashEmbeddingBackend,
-    OllamaEmbeddingBackend,
     build_backend,
-    ollama_available,
 )
 from .hybrid import HybridRetriever, SearchResult
 
@@ -17,8 +15,6 @@ __all__ = [
     "FastEmbedBackend",
     "HashEmbeddingBackend",
     "HybridRetriever",
-    "OllamaEmbeddingBackend",
     "SearchResult",
     "build_backend",
-    "ollama_available",
 ]

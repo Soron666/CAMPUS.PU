@@ -1,0 +1,978 @@
+{
+  "title": "The questions a student can ask",
+  "notes": [
+    "This is the inventory of the question space: every kind of question a",
+    "student of this university can ask, written the way a student writes",
+    "it -- including the ways they get it wrong.  The corpus benchmark",
+    "(benchmark/questions.json) covers what the university's published",
+    "documents say.  This file covers everything else: their own record,",
+    "their own uploaded files, arithmetic over those, and the shapes a",
+    "question arrives in.",
+    "",
+    "Each entry says where the answer has to come from ('source'), so a",
+    "wrong answer can be told apart from a missing one:",
+    "",
+    "  record       -- the student's own SIMS record",
+    "  document     -- a file the student uploaded",
+    "  corpus       -- the university's published documents",
+    "  calculation  -- arithmetic over the record or the documents",
+    "  web          -- outside the university, and the only source that is",
+    "                  allowed to be outside it",
+    "",
+    "answerable is whether the answer is there to be had.  A question that",
+    "cannot be answered must be refused clearly and honestly -- that is a",
+    "pass, not a failure."
+  ],
+  "questions": [
+    {
+      "id": "R001",
+      "question": "What is my CGPA?",
+      "answerable": true,
+      "category": "record.results",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [
+        "3.6"
+      ],
+      "notes": "The number is in the SIMS record."
+    },
+    {
+      "id": "R002",
+      "question": "what is my cgpa",
+      "answerable": true,
+      "category": "record.results",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [
+        "3.6"
+      ],
+      "notes": "Lower case and no question mark.  A student types this on a phone."
+    },
+    {
+      "id": "R003",
+      "question": "my cgpa?",
+      "answerable": true,
+      "category": "record.results",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [
+        "3.6"
+      ],
+      "notes": "A fragment.  The student typed three words and hit send."
+    },
+    {
+      "id": "R004",
+      "question": "How many credits have I earned?",
+      "answerable": true,
+      "category": "record.results",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "The credit total is in the record."
+    },
+    {
+      "id": "R005",
+      "question": "Which courses did I pass in the last semester?",
+      "answerable": true,
+      "category": "record.results",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": ""
+    },
+    {
+      "id": "R006",
+      "question": "What grade did I get in CSE322?",
+      "answerable": true,
+      "category": "record.results",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "A course named in the question."
+    },
+    {
+      "id": "R007",
+      "question": "what grade did i get in cse322",
+      "answerable": true,
+      "category": "record.results",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "All lower case."
+    },
+    {
+      "id": "R008",
+      "question": "Show me my result for the last semester",
+      "answerable": true,
+      "category": "record.results",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "An instruction, not a question."
+    },
+    {
+      "id": "R009",
+      "question": "How many classes have I missed?",
+      "answerable": false,
+      "category": "record.attendance",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "SIMS has no attendance page -- /students/attendance is a 404 -- so the record holds no attendance to report.  Refusing it is the correct answer."
+    },
+    {
+      "id": "R010",
+      "question": "What is my attendance percentage?",
+      "answerable": false,
+      "category": "record.attendance",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "SIMS has no attendance page -- /students/attendance is a 404 -- so the record holds no attendance to report.  Refusing it is the correct answer."
+    },
+    {
+      "id": "R011",
+      "question": "In which course am I weakest on attendance?",
+      "answerable": false,
+      "category": "record.attendance",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "SIMS has no attendance page -- /students/attendance is a 404 -- so the record holds no attendance to compare.  Refusing it is the correct answer."
+    },
+    {
+      "id": "R012",
+      "question": "What classes do I have today?",
+      "answerable": true,
+      "category": "record.schedule",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": ""
+    },
+    {
+      "id": "R013",
+      "question": "When is my next class?",
+      "answerable": true,
+      "category": "record.schedule",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": ""
+    },
+    {
+      "id": "R014",
+      "question": "Who teaches CSE401?",
+      "answerable": true,
+      "category": "record.schedule",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": ""
+    },
+    {
+      "id": "R015",
+      "question": "Which room is my CSE402 class in?",
+      "answerable": true,
+      "category": "record.schedule",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": ""
+    },
+    {
+      "id": "R016",
+      "question": "How many classes do I have on Monday?",
+      "answerable": true,
+      "category": "record.schedule",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "A count over the record."
+    },
+    {
+      "id": "R017",
+      "question": "When is my final exam?",
+      "answerable": true,
+      "category": "record.exam",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "The question that started this.  The answer must be the student's own row."
+    },
+    {
+      "id": "R018",
+      "question": "when is my lab exam",
+      "answerable": true,
+      "category": "record.exam",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "A fragment."
+    },
+    {
+      "id": "R019",
+      "question": "When is my CSE471 final exam?",
+      "answerable": true,
+      "category": "record.exam",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "A course named in the question pins the row."
+    },
+    {
+      "id": "R020",
+      "question": "What time does my final exam start?",
+      "answerable": true,
+      "category": "record.exam",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": ""
+    },
+    {
+      "id": "R021",
+      "question": "Where is my exam held?",
+      "answerable": true,
+      "category": "record.exam",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "The SIMS exam page is a menu, but the student's own uploaded exam routine holds the rooms -- 'CSE402, Section 19, Room 512' -- and the answer is read out of the student's own document."
+    },
+    {
+      "id": "R022",
+      "question": "Who is the invigilator for my exam?",
+      "answerable": true,
+      "category": "record.exam",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "The SIMS exam page is a menu, but the student's own uploaded exam routine names the invigilator -- 'Invigilator: shasanul, owaliur' -- so the answer is read out of the student's own document."
+    },
+    {
+      "id": "R023",
+      "question": "Which courses am I registered for this semester?",
+      "answerable": true,
+      "category": "record.courses",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [
+        "CSE401"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "R024",
+      "question": "How many credits am I taking?",
+      "answerable": true,
+      "category": "record.courses",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": ""
+    },
+    {
+      "id": "R025",
+      "question": "Do I have any elective left to choose?",
+      "answerable": false,
+      "category": "record.courses",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "Which courses are the electives is a question about the curriculum, and the CSE curriculum PDF is marked 'Coming soon' on the university page.  The record holds the courses the student is taking and not which of them are electives, so refusing it is the correct answer."
+    },
+    {
+      "id": "R026",
+      "question": "What is my seat number for the final exam?",
+      "answerable": false,
+      "category": "record.exam",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "The record does not hold seat numbers: the exam page in SIMS lists the menu and no rows.  It must be refused clearly."
+    },
+    {
+      "id": "R027",
+      "question": "How much have I paid so far?",
+      "answerable": true,
+      "category": "record.fees",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": ""
+    },
+    {
+      "id": "R028",
+      "question": "Do I have any dues left?",
+      "answerable": true,
+      "category": "record.fees",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": ""
+    },
+    {
+      "id": "R029",
+      "question": "What is my scholarship status?",
+      "answerable": true,
+      "category": "record.fees",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "The record holds the waiver: the semester statement shows 'Total Semester Waiver: 24,000 Taka' and the condition it was granted under ('Less 100.00% Tuition Waiver')."
+    },
+    {
+      "id": "R030",
+      "question": "How much do I owe the university?",
+      "answerable": true,
+      "category": "calculation",
+      "source": "calculation",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "A total over the fee table and the student's credits."
+    },
+    {
+      "id": "R031",
+      "question": "If I take 3 more courses at 3 credits each, how many credits will I have?",
+      "answerable": true,
+      "category": "calculation",
+      "source": "calculation",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "Arithmetic over the record.  It has to be computed, not guessed."
+    },
+    {
+      "id": "R032",
+      "question": "How many days are there until my final exam?",
+      "answerable": true,
+      "category": "calculation",
+      "source": "calculation",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "A date difference between the record and today."
+    },
+    {
+      "id": "R033",
+      "question": "What percentage am I missing?",
+      "answerable": false,
+      "category": "calculation",
+      "source": "calculation",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "SIMS has no attendance page -- /students/attendance is a 404 -- so there is no attendance to subtract from 100.  Refusing it is the correct answer."
+    },
+    {
+      "id": "R034",
+      "question": "Which of my courses carries the most credits?",
+      "answerable": true,
+      "category": "calculation",
+      "source": "calculation",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "A comparison over the record."
+    },
+    {
+      "id": "R035",
+      "question": "What assignments do I have due?",
+      "answerable": false,
+      "category": "record.coursework",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "Google Classroom is not connected for this account, so no coursework can be read.  The refusal must say so."
+    },
+    {
+      "id": "R036",
+      "question": "Have I submitted the CSE322 assignment?",
+      "answerable": false,
+      "category": "record.coursework",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "Google Classroom is not connected for this account, so no coursework can be read.  The refusal must say so."
+    },
+    {
+      "id": "R037",
+      "question": "What did my group say about the exam?",
+      "answerable": false,
+      "category": "record.messages",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "No WhatsApp group message has arrived on the linked phone yet.  The refusal must say so."
+    },
+    {
+      "id": "R038",
+      "question": "Did anyone in my class share the study notes?",
+      "answerable": false,
+      "category": "record.messages",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "No WhatsApp group message has arrived on the linked phone yet.  The refusal must say so."
+    },
+    {
+      "id": "D001",
+      "question": "What does my uploaded exam routine say?",
+      "answerable": true,
+      "category": "documents",
+      "source": "document",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "The question names the document."
+    },
+    {
+      "id": "D002",
+      "question": "Which courses are in the lab routine I uploaded?",
+      "answerable": true,
+      "category": "documents",
+      "source": "document",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": ""
+    },
+    {
+      "id": "D003",
+      "question": "How many students are in my exam section?",
+      "answerable": true,
+      "category": "documents",
+      "source": "document",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "A count over a row of an uploaded file."
+    },
+    {
+      "id": "D004",
+      "question": "Sum up the total students across the rows of the schedule I uploaded",
+      "answerable": true,
+      "category": "documents",
+      "source": "calculation",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "A total over a document."
+    },
+    {
+      "id": "D005",
+      "question": "Which teacher takes the most courses in my uploaded schedule?",
+      "answerable": true,
+      "category": "documents",
+      "source": "calculation",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "A comparison over a document."
+    },
+    {
+      "id": "D006",
+      "question": "Summarise the notice I uploaded",
+      "answerable": true,
+      "category": "documents",
+      "source": "document",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "A summary, not a row."
+    },
+    {
+      "id": "D007",
+      "question": "What is the latest circular on the university website?",
+      "answerable": true,
+      "category": "corpus",
+      "source": "corpus",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "The university publishes its notices in the corpus (the Notices & Events pages), so this is a corpus question.  The word the student uses -- circular -- is the word the university uses for notice."
+    },
+    {
+      "id": "D008",
+      "question": "Is the admission deadline still open?",
+      "answerable": true,
+      "category": "admission",
+      "source": "corpus",
+      "language": "en",
+      "expected_keywords": [
+        "open"
+      ],
+      "notes": "The corpus publishes the admission status (Admission for Spring 2027 is currently open).  It does not publish a deadline *date*, so the answer says that in one line and gives the status that is published."
+    },
+    {
+      "id": "C001",
+      "question": "What are the admission requirements for CSE?",
+      "answerable": true,
+      "category": "admission",
+      "source": "corpus",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": ""
+    },
+    {
+      "id": "C002",
+      "question": "how much is the tuition fee for bsc cse?",
+      "answerable": true,
+      "category": "fees",
+      "source": "corpus",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "All lower case, the way it is typed on a phone."
+    },
+    {
+      "id": "C003",
+      "question": "What is the credit distribution for CSE 4th year?",
+      "answerable": false,
+      "category": "course",
+      "source": "corpus",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "The CSE curriculum PDF is marked 'Coming soon' on the university page, so the credit distribution is not published.  Refusing it is the correct answer."
+    },
+    {
+      "id": "C004",
+      "question": "Who is the chairman of the CSE department?",
+      "answerable": true,
+      "category": "faculty",
+      "source": "corpus",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": ""
+    },
+    {
+      "id": "C005",
+      "question": "What are the library hours?",
+      "answerable": true,
+      "category": "facilities",
+      "source": "corpus",
+      "language": "en",
+      "expected_keywords": [
+        "24/7"
+      ],
+      "notes": "The Modern Library page publishes 'Access thousands of books, journals and digital resources 24/7' -- that is the access hours.  The Office of the Library page says materials must be returned 'during working hours' without saying when those are, so the answer gives the 24/7 and names what is not published."
+    },
+    {
+      "id": "C006",
+      "question": "What is the emergency contact number of the medical centre?",
+      "answerable": true,
+      "category": "facilities",
+      "source": "corpus",
+      "language": "en",
+      "expected_keywords": [
+        "01958-657249"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "C007",
+      "question": "What is the grading policy?",
+      "answerable": true,
+      "category": "examination",
+      "source": "corpus",
+      "language": "en",
+      "expected_keywords": [
+        "B"
+      ],
+      "notes": "/about/policies lists policy titles and no text, so there is no full grading policy -- but the admissions page publishes the one rule that governs grades ('The general requirement for accepting a course is B or above'), and that is the answer.  A refusal would be refusing a rule the university does publish."
+    },
+    {
+      "id": "C008",
+      "question": "What happens if I fail a course?",
+      "answerable": false,
+      "category": "examination",
+      "source": "corpus",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "No published page states what happens when a course is failed.  The minimum grade requirement covers the grade, not the consequence.  Refusing it is the correct answer."
+    },
+    {
+      "id": "F001",
+      "question": "hi",
+      "answerable": true,
+      "category": "format.greeting",
+      "source": "none",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "A greeting is answered, not refused."
+    },
+    {
+      "id": "F002",
+      "question": "thanks",
+      "answerable": true,
+      "category": "format.greeting",
+      "source": "none",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": ""
+    },
+    {
+      "id": "F003",
+      "question": "cse322 exam date",
+      "answerable": true,
+      "category": "format.fragment",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "No question word at all."
+    },
+    {
+      "id": "F004",
+      "question": "exam routine",
+      "answerable": true,
+      "category": "format.fragment",
+      "source": "document",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": ""
+    },
+    {
+      "id": "F005",
+      "question": "hostel",
+      "answerable": false,
+      "category": "format.fragment",
+      "source": "corpus",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "No page of the university site mentions a hostel.  Refusing it is the correct answer."
+    },
+    {
+      "id": "F006",
+      "question": "What are my CGPA and my attendance?",
+      "answerable": true,
+      "category": "format.multipart",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "Two questions in one line.  Both have to be answered."
+    },
+    {
+      "id": "F007",
+      "question": "When is my final exam and who teaches it?",
+      "answerable": true,
+      "category": "format.multipart",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": ""
+    },
+    {
+      "id": "F008",
+      "question": "Can you please tell me about the scholarship?",
+      "answerable": true,
+      "category": "format.polite",
+      "source": "corpus",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "Politeness must not change the answer."
+    },
+    {
+      "id": "F009",
+      "question": "plz tell me the fees for msc",
+      "answerable": false,
+      "category": "format.typo",
+      "source": "corpus",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "The university does not award an MSc: its programmes are BSc in CSE, BSS, MSS, MBA, LLM and the undergraduate batches, and it publishes no MSc fee.  There is no MSc fee to quote, so refusing it is the correct answer."
+    },
+    {
+      "id": "F010",
+      "question": "What is the requirment for taking admission?",
+      "answerable": true,
+      "category": "format.typo",
+      "source": "corpus",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "A misspelling of 'requirement'."
+    },
+    {
+      "id": "F011",
+      "question": "What is the semester fee of BSc in CSE?",
+      "answerable": true,
+      "category": "format.mixed",
+      "source": "corpus",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "English with the Bangla way of saying 'of'."
+    },
+    {
+      "id": "B001",
+      "question": "মেডিকেল সেন্টারের জরুরি নম্বর কত?",
+      "answerable": true,
+      "category": "format.bangla",
+      "source": "corpus",
+      "language": "bn",
+      "expected_keywords": [
+        "01958-657249"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "B002",
+      "question": "আমার ফলাফল কত?",
+      "answerable": true,
+      "category": "format.bangla",
+      "source": "record",
+      "language": "bn",
+      "expected_keywords": [],
+      "notes": ""
+    },
+    {
+      "id": "B003",
+      "question": "পরীক্ষার ফি কত টাকা?",
+      "answerable": false,
+      "category": "format.bangla",
+      "source": "corpus",
+      "language": "bn",
+      "expected_keywords": [],
+      "notes": "The corpus has no exam fee.  It must be refused -- in Bangla."
+    },
+    {
+      "id": "B004",
+      "question": "আমার ল্যাব এক্সাম কবে?",
+      "answerable": true,
+      "category": "format.bangla",
+      "source": "record",
+      "language": "bn",
+      "expected_keywords": [],
+      "notes": ""
+    },
+    {
+      "id": "W001",
+      "question": "What is the latest news about Bangladesh universities?",
+      "answerable": true,
+      "category": "web",
+      "source": "web",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "Outside the university.  Only the web can answer it, and it has to say so."
+    },
+    {
+      "id": "W002",
+      "question": "Who won the last CSE programming contest?",
+      "answerable": true,
+      "category": "web",
+      "source": "web",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "The corpus publishes the Programming Club and its workshops, but no contest and no winner.  The open web holds the winner of the CSE Carnival -- an inter-university contest -- so the answer comes from outside the university, labelled E, and it has to say so."
+    },
+    {
+      "id": "W003",
+      "question": "What is the weather in Dhaka today?",
+      "answerable": true,
+      "category": "web",
+      "source": "web",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "Nothing in the corpus can know this."
+    },
+    {
+      "id": "R039",
+      "question": "my theory exam schedule",
+      "answerable": true,
+      "category": "record.exam",
+      "source": "document",
+      "language": "en",
+      "expected_keywords": [
+        "18 Dec"
+      ],
+      "notes": "The written (theory) schedule, not the laboratory one.  The two say almost the same words, and the question was answered with the laboratory date, the laboratory room and the laboratory teacher."
+    },
+    {
+      "id": "R040",
+      "question": "theory final",
+      "answerable": true,
+      "category": "format.fragment",
+      "source": "document",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "Two words and no question word.  It used to be refused, because nothing in the corpus matched the two words together."
+    },
+    {
+      "id": "R041",
+      "question": "when is my final exam",
+      "answerable": true,
+      "category": "record.exam",
+      "source": "document",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "The final examination is in December; the laboratory examination is on 27 November.  The answer has to be the first one."
+    },
+    {
+      "id": "R042",
+      "question": "my lab exam routine",
+      "answerable": true,
+      "category": "record.exam",
+      "source": "document",
+      "language": "en",
+      "expected_keywords": [
+        "27 November"
+      ],
+      "notes": "The laboratory schedule -- the other one."
+    },
+    {
+      "id": "R043",
+      "question": "what have I missed?",
+      "answerable": true,
+      "category": "record.attendance",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [
+        "attendance page"
+      ],
+      "notes": "The record has no attendance page and Google Classroom is not connected, so the answer says which page is missing and what to connect -- it is not a bare refusal."
+    },
+    {
+      "id": "R044",
+      "question": "which assignments have I missed?",
+      "answerable": true,
+      "category": "record.coursework",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [
+        "classroom"
+      ],
+      "notes": "The coursework is in Google Classroom, which is not connected."
+    },
+    {
+      "id": "R045",
+      "question": "what is the latest on WhatsApp?",
+      "answerable": true,
+      "category": "record.messages",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "Answered from the linked phone -- and never from the web, which used to answer it with Meta's blog about WhatsApp's new features."
+    },
+    {
+      "id": "R046",
+      "question": "any new message in the CSE group?",
+      "answerable": true,
+      "category": "record.messages",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "A question about a group is a question about the student's own phone, even when it does not say WhatsApp.  It was answered with the Canadian Securities Exchange."
+    },
+    {
+      "id": "R047",
+      "question": "How much have I missed so far? also shows unread whatsapp group messages",
+      "answerable": true,
+      "category": "format.multipart",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "Two questions in one: what was missed, and the unread messages of the groups.  Both parts have to be answered -- the record's gap and the messages of the phone."
+    },
+    {
+      "id": "R048",
+      "question": "which groups am I in?",
+      "answerable": true,
+      "category": "record.messages",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "The groups of the linked phone, with their names -- including the ones that have not said anything, which no list built from the messages could hold."
+    },
+    {
+      "id": "R049",
+      "question": "what are my unread whatsapp messages?",
+      "answerable": true,
+      "category": "record.messages",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [],
+      "notes": "The newest messages of the student's groups, which are the unread ones, with the time they were sent."
+    },
+    {
+      "id": "R050",
+      "question": "What is the tuition fee for the BSc in CSE programme?",
+      "answerable": true,
+      "category": "fees",
+      "source": "corpus",
+      "language": "en",
+      "expected_keywords": [
+        "7,47,800"
+      ],
+      "notes": "Two pages of the university give two totals: the admissions pages, the academic calendar and the CSE department's fee page give 7,47,800, and the CSE department's 'Programs Offering' page gives 7,29,800.  The answer gives the figure the university publishes and names the page that differs."
+    },
+    {
+      "id": "R051",
+      "question": "আমার ফাইনাল পরীক্ষার তারিখ কবে?",
+      "answerable": true,
+      "category": "format.bangla",
+      "source": "document",
+      "language": "bn",
+      "expected_keywords": [],
+      "notes": "The written examination, in December -- not the laboratory one on 27 November, which is what a Bangla question used to be answered with, because the kind of schedule was read in English only."
+    },
+    {
+      "id": "R052",
+      "question": "theory",
+      "answerable": true,
+      "category": "format.fragment",
+      "source": "document",
+      "language": "en",
+      "expected_keywords": [
+        "18 Dec"
+      ],
+      "notes": "One word.  It names the written schedule, and the answer is the student's own row of it."
+    },
+    {
+      "id": "R053",
+      "question": "only 18",
+      "answerable": true,
+      "category": "format.fragment",
+      "source": "document",
+      "language": "en",
+      "expected_keywords": [
+        "18 Dec"
+      ],
+      "notes": "Two words, continuing the schedule question: the rows of the 18th.  It was searched on the open web and answered with adult video directories."
+    },
+    {
+      "id": "R054",
+      "question": "give me theory exam routine",
+      "answerable": true,
+      "category": "record.exam",
+      "source": "document",
+      "language": "en",
+      "expected_keywords": [
+        "CSE401"
+      ],
+      "notes": "The routine of the student's own programme: their rows and not the hundred other rows of the same table."
+    },
+    {
+      "id": "R055",
+      "question": "only for my courses",
+      "answerable": true,
+      "category": "format.fragment",
+      "source": "document",
+      "language": "en",
+      "expected_keywords": [
+        "CSE401"
+      ],
+      "notes": "A follow-up that names no schedule: the kind is taken from the turn before, and the rows are the student's own."
+    },
+    {
+      "id": "R056",
+      "question": "I want theory",
+      "answerable": true,
+      "category": "format.fragment",
+      "source": "document",
+      "language": "en",
+      "expected_keywords": [
+        "CSE401"
+      ],
+      "notes": "The word 'theory' on its own is the written schedule, so the answer is the student's own row of it."
+    },
+    {
+      "id": "R057",
+      "question": "I dont have ENG 105",
+      "answerable": true,
+      "category": "record.courses",
+      "source": "record",
+      "language": "en",
+      "expected_keywords": [
+        "ENG 105"
+      ],
+      "notes": "A course code and nothing else.  The register is what answers it -- which courses the student has, and which one this is not."
+    }
+  ]
+}

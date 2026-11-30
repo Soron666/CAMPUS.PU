@@ -11,7 +11,7 @@ Stages
 ------
     corpus/     document loading, chunking with provenance, on-disk store
     retrieval/  BM25 (own implementation) + dense vectors + RRF hybrid fusion
-    llm/        provider abstraction: Ollama / OpenCode CLI / offline stub
+    llm/        provider abstraction: Google Gemini / offline stub
     grounding/  citation enforcement and refusal when the corpus is silent
     eval/       the 160-question benchmark and its metrics
     api/        FastAPI service

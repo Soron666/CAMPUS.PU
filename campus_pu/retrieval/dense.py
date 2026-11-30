@@ -1,11 +1,10 @@
 """Dense embeddings with swappable backends.
 
-The same retrieval code has to run on three different machines:
+The same retrieval code has to run on two different machines:
 
     fastembed   ONNX sentence-transformers, runs fully offline after the
                 one-time model download.  This is the default, because it
                 needs no GPU and no local model server.
-    ollama      whatever embedding model the student already has pulled.
     hash        a deterministic, dependency-free fallback.  It is not
                 semantic -- it is a hashing trick over character n-grams --
                 but it keeps the whole pipeline runnable and testable
@@ -74,40 +73,6 @@ class FastEmbedBackend(EmbeddingBackend):
         return _normalize(vectors)
 
 
-class OllamaEmbeddingBackend(EmbeddingBackend):
-    """Embeddings from a local Ollama server."""
-
-    name = "ollama"
-
-    def __init__(self, model: str, host: str = "http://127.0.0.1:11434", dim: int = 768) -> None:
-        self.model = model
-        self.host = host.rstrip("/")
-        self.dim = dim
-
-    def embed(self, texts: list[str]) -> np.ndarray:
-        import urllib.request
-
-        if not texts:
-            return np.zeros((0, self.dim), dtype=np.float32)
-        rows: list[list[float]] = []
-        for text in texts:
-            payload = f'{{"model": "{self.model}", "prompt": {_json_escape(text)}}}'
-            request = urllib.request.Request(
-                f"{self.host}/api/embeddings",
-                data=payload.encode("utf-8"),
-                headers={"Content-Type": "application/json"},
-            )
-            with urllib.request.urlopen(request, timeout=120) as response:
-                import json
-
-                body = json.loads(response.read().decode("utf-8"))
-            rows.append([float(x) for x in body.get("embedding", [])])
-
-        if rows:
-            self.dim = len(rows[0])
-        return _normalize(np.asarray(rows, dtype=np.float32))
-
-
 class HashEmbeddingBackend(EmbeddingBackend):
     """Deterministic hashing-trick embeddings -- no model, no network.
 
@@ -154,29 +119,6 @@ def _normalize(matrix: np.ndarray) -> np.ndarray:
     norms = np.linalg.norm(matrix, axis=1, keepdims=True)
     norms[norms == 0] = 1.0
     return (matrix / norms).astype(np.float32)
-
-
-def _json_escape(text: str) -> str:
-    import json
-
-    return json.dumps(text)
-
-
-# ----------------------------------------------------------------------
-# Factory
-# ----------------------------------------------------------------------
-
-def ollama_available(host: str, timeout: float = 1.5) -> bool:
-    """True when a local Ollama server answers on ``host``."""
-
-    import urllib.error
-    import urllib.request
-
-    try:
-        with urllib.request.urlopen(f"{host.rstrip('/')}/api/tags", timeout=timeout):
-            return True
-    except (urllib.error.URLError, OSError, ValueError):
-        return False
 
 
 class CachedEmbeddingBackend(EmbeddingBackend):
@@ -280,6 +222,10 @@ def _slug(value: str) -> str:
     return ("".join(keep) or "model")[:60]
 
 
+# ----------------------------------------------------------------------
+# Factory
+# ----------------------------------------------------------------------
+
 def build_backend(settings: Settings) -> EmbeddingBackend:
     """Pick an embedding backend, honouring ``settings.embedding_backend``."""
 
@@ -289,15 +235,13 @@ def build_backend(settings: Settings) -> EmbeddingBackend:
     if choice == "hash":
         return HashEmbeddingBackend(dim=settings.embedding_dim)
 
-    if choice == "ollama":
-        model = settings.embedding_model or "nomic-embed-text"
-        return OllamaEmbeddingBackend(model=model, host=settings.ollama_host)
-
     if choice == "fastembed":
         model = settings.embedding_model or DEFAULT_FASTEMBED_MODEL
         return FastEmbedBackend(model=model, cache_dir=cache_dir)
 
-    # auto
+    # auto: the real embeddings when the model can be loaded, and the
+    # deterministic fallback when it cannot.  There is no third option:
+    # there is no local embedding server any more.
     if os.environ.get("CAMPUS_PU_FORCE_HASH") == "1":
         return HashEmbeddingBackend(dim=settings.embedding_dim)
     try:
@@ -305,8 +249,4 @@ def build_backend(settings: Settings) -> EmbeddingBackend:
         return FastEmbedBackend(model=model, cache_dir=cache_dir)
     except Exception:
         pass
-    if settings.embedding_model and ollama_available(settings.ollama_host):
-        return OllamaEmbeddingBackend(
-            model=settings.embedding_model, host=settings.ollama_host
-        )
     return HashEmbeddingBackend(dim=settings.embedding_dim)

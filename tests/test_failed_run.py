@@ -12,7 +12,7 @@ The command line therefore refuses to call such a run a success: it
 prints what happened and exits non-zero.
 
 This happened for real.  Two evaluation slices run concurrently on one
-CPU brought the Ollama server down, and the run continued against a dead
+CPU brought the model server down, and the run continued against a dead
 server until it was noticed.
 """
 
@@ -69,8 +69,8 @@ class TestAFailedRunIsNotAMeasurement(unittest.TestCase):
         report.metrics.total = 40
         report.metrics.answered = 10
         report.metrics.refused = 5
-        report.provider = (providers or ["ollama"])[0]
-        report.results = [_result(p) for p in (providers or ["ollama"])]
+        report.provider = (providers or ["gemini"])[0]
+        report.results = [_result(p) for p in (providers or ["gemini"])]
 
         captured = io.StringIO()
         with mock.patch("campus_pu.eval.runner.run_benchmark", return_value=report), \
@@ -98,12 +98,12 @@ class TestAFailedRunIsNotAMeasurement(unittest.TestCase):
     def test_the_warning_names_the_likely_cause(self):
         _, output = self._run(errors=3)
 
-        self.assertIn("Ollama", output)
+        self.assertIn("Gemini", output)
 
     def test_a_run_that_mixed_backends_is_refused(self):
         """The `auto` chain resolved to the fallback, silently."""
 
-        code, output = self._run(errors=0, providers=["ollama", "extractive"])
+        code, output = self._run(errors=0, providers=["gemini", "extractive"])
 
         self.assertEqual(code, 2)
         self.assertIn("MIXED PROVIDERS", output)
@@ -111,7 +111,7 @@ class TestAFailedRunIsNotAMeasurement(unittest.TestCase):
         self.assertIn("not a measurement", output)
 
     def test_a_run_on_one_backend_is_accepted(self):
-        code, output = self._run(errors=0, providers=["ollama", "ollama"])
+        code, output = self._run(errors=0, providers=["gemini", "gemini"])
 
         self.assertEqual(code, 0)
         self.assertNotIn("MIXED PROVIDERS", output)

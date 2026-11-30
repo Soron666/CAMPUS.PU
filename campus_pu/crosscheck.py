@@ -1,0 +1,389 @@
+"""The student's register, checked against the schedules they have.
+
+A university publishes one schedule for everybody: an exam routine
+lists EEE311 in section 15 and in section 16, and only one of them is
+the student's.  SIMS knows which -- the register says which sections the
+student is in -- and the routine says when and where.  Neither half is
+an answer on its own; together they are the exact answer.
+
+So the two are joined here, in code, before the model is asked.  The
+model is given the join, not the two halves and a request to work it
+out: a model asked to compare twelve rows of a table with a list of
+course codes will confidently pick the wrong row.
+
+Three things come out of the join, and all three matter:
+
+* **the row that is the student's** -- the course is on the register and
+  the section matches;
+* **the row that is nearly the student's** -- the same course in a
+  section that is not theirs, which is a fact about their course and not
+  a fact about them;
+* **the rows that are nobody's** -- the courses on the schedule that are
+  not on the register at all.  This is the one that saves a student from
+  the wrong answer: a student who uploads the EEE lab routine while
+  their register is all CSE is told that the routine is not theirs,
+  rather than being handed a time and a room that belong to somebody
+  else.
+
+The join is deterministic and it is made once, in code.  It is also
+bounded: a schedule with two hundred rows does not become two hundred
+lines of prompt, because the rows that are not on the register are
+summarised by their course codes.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from typing import Any, Iterable
+
+#: A course code, as it appears in a row: "EEE311", "CSE401".  The
+#: letters are matched without regard to case, because a row read out of
+#: a document and a code typed by a student have to meet.
+_CODE_RE = re.compile(r"\b([A-Za-z]{2,4}\d{3})\b")
+
+#: The row keys that hold the course code.  "Course Teacher" is not one
+#: of them, which is why the keys are matched whole and not by prefix.
+_CODE_KEYS = frozenset({"course code", "course", "code"})
+
+#: The row keys that hold the section.
+_SECTION_KEYS = frozenset({"section", "sec"})
+
+#: The authorities that mean "the student handed us this".
+_OWN_AUTHORITIES = frozenset({"supplied", "student correction"})
+
+#: How many rows of a schedule that is not the student's are listed
+#: before the list is cut short.  A student needs to see that their
+#: courses are not in the routine; they do not need all two hundred
+#: rows of it.
+_MAX_OTHER_ROWS = 12
+
+
+@dataclass
+class ScheduleRow:
+    """One row of a schedule, and what the register says about it."""
+
+    code: str
+    section: str
+    text: str
+    document: str = ""
+    origin: str = ""
+    #: The section the student is in for this course, if the register
+    #: knows the course at all.
+    register_section: str = ""
+    #: True when the row came from the student's own record rather than
+    #: from a document.
+    own_record: bool = False
+    #: The labelled values of the row -- "Day: Friday", "Room: 219".
+    #: They are kept so the row can be put in one line, and a passage
+    #: of one-line rows is evidence rather than a list the model can
+    #: copy out word for word.
+    fields: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def mine(self) -> bool:
+        """Is this the student's own run of the course?"""
+
+        if not self.register_section or not self.section:
+            return False
+        return self.section.strip() == self.register_section.strip()
+
+    @property
+    def on_register(self) -> bool:
+        """Is the course on the student's register at all?"""
+
+        return bool(self.register_section)
+
+    def _when(self) -> str:
+        """When the row happens."""
+
+        time = self.fields.get("time")
+        if time:
+            return time
+        day = self.fields.get("day") or ""
+        start = self.fields.get("start") or ""
+        end = self.fields.get("end") or ""
+        if day and start:
+            if end:
+                return f"{day} {start}-{end}"
+            return f"{day} {start}"
+        date = self.fields.get("date") or ""
+        return date
+
+    def summary(self) -> str:
+        """The row in one line, without the labels.
+
+        The raw row is "SL: 2; Date: 19 January 27 Friday; Course Code:
+        EEE311; Section: 16; Time: 2:15 PM - 3:45 PM; Total Students:
+        27; Room: 404; Course Teacher: archishman".  A model handed
+        that will copy it out, and a student reading the copy learns
+        nothing.  One line -- "EEE311, section 16, 2:15 PM - 3:45 PM,
+        Room 404, teacher archishman" -- is evidence the model has to
+        turn into an answer.
+        """
+
+        parts = [self.code]
+        if self.section:
+            parts.append(f"section {self.section}")
+        when = self._when()
+        if when:
+            parts.append(when)
+        room = self.fields.get("room")
+        if room:
+            parts.append(f"Room {room}")
+        teacher = self.fields.get("course teacher") or self.fields.get("faculty")
+        if teacher:
+            parts.append(f"teacher {teacher}")
+        return ", ".join(parts)
+
+
+def _key_of(piece: str) -> tuple[str, str]:
+    """Split a "Key: Value" piece of a row.
+
+    The full stop matters.  The university's own final-exam schedule
+    writes the section as "Sec.: 19", and a key that keeps the full
+    stop is a key that matches nothing: the row was read with no
+    section at all, so the join could not tell the student's own row
+    from the same course in somebody else's section, and the student
+    was quoted somebody else's date, room and teacher.
+    """
+
+    key, _, value = piece.partition(":")
+    return key.strip().lower().rstrip("."), value.strip()
+
+
+def parse_row(
+    text: str,
+    *,
+    document: str = "",
+    origin: str = "",
+    own_record: bool = False,
+) -> ScheduleRow | None:
+    """One schedule row, read out of a line of labelled values.
+
+    The two shapes that turn up are the same shape: "Course Code: EEE311;
+    Section: 15; Time: 9:30 AM" from a PDF table, and "Course: CSE403;
+    Section: 17; Day: Friday; Start: 15:50:00" from SIMS.  A row
+    without a course code is not a schedule row.
+    """
+
+    line = (text or "").strip()
+    if not line:
+        return None
+
+    code = ""
+    section = ""
+    fields: dict[str, str] = {}
+    for piece in line.split(";"):
+        key, value = _key_of(piece)
+        if not value:
+            continue
+        fields.setdefault(key, value)
+        if not code and key in _CODE_KEYS:
+            match = _CODE_RE.search(value.upper())
+            if match:
+                code = match.group(1)
+        elif not section and key in _SECTION_KEYS:
+            section = value
+
+    if not code:
+        return None
+
+    return ScheduleRow(
+        code=code,
+        section=section,
+        text=line,
+        document=document,
+        origin=origin,
+        own_record=own_record,
+        fields=fields,
+    )
+
+
+def parse_rows(
+    text: str,
+    *,
+    document: str = "",
+    origin: str = "",
+    own_record: bool = False,
+) -> list[ScheduleRow]:
+    """Every schedule row in a block of text.
+
+    Rows are separated by blank lines in a PDF table and by newlines in
+    a SIMS table, so both are tried and the rows that come out are the
+    ones that carry a course code.
+    """
+
+    rows: list[ScheduleRow] = []
+    seen: set[tuple[str, str]] = set()
+
+    for block in re.split(r"\n\s*\n|\n", text or ""):
+        row = parse_row(
+            block,
+            document=document,
+            origin=origin,
+            own_record=own_record,
+        )
+        if row is None:
+            continue
+        key = (row.code, row.section)
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append(row)
+
+    return rows
+
+
+def rows_from_chunks(
+    chunks: Iterable[Any],
+    *,
+    own_only: bool = False,
+) -> list[ScheduleRow]:
+    """The schedule rows the index holds, one row at a time.
+
+    ``own_only`` limits the reading to the documents the student handed
+    over.  It is off by default because a published routine is a
+    routine for everybody, and the register is what says which row of it
+    is the student's.
+    """
+
+    rows: list[ScheduleRow] = []
+    seen: set[tuple[str, str, str]] = set()
+    for chunk in chunks:
+        authority = str(getattr(chunk, "authority", "") or "").strip().lower()
+        if own_only and authority not in _OWN_AUTHORITIES:
+            continue
+        title = str(getattr(chunk, "title", "") or "your schedule")
+        for row in parse_rows(
+            str(getattr(chunk, "text", "") or ""),
+            document=title,
+        ):
+            # A table is split across chunks, so the same row can be
+            # read out of two of them -- the chunker has no way of
+            # knowing where the row ends.  The row is counted once.
+            key = (row.code, row.section, row.text)
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append(row)
+    return rows
+
+
+def mark(
+    rows: list[ScheduleRow],
+    register: Iterable[Any],
+) -> list[ScheduleRow]:
+    """Say, for each row, which section the student is in for it.
+
+    The register is a list of courses with a section each.  A row whose
+    course is not on the register keeps an empty ``register_section``,
+    and that empty value is the whole point: it is how the passage says
+    "this row is not yours".
+    """
+
+    sections: dict[str, str] = {}
+    for course in register:
+        code = str(getattr(course, "code", "") or "").upper()
+        if code:
+            sections[code] = str(getattr(course, "section", "") or "")
+
+    for row in rows:
+        row.register_section = sections.get(row.code, "")
+    return rows
+
+
+def register_codes(register: Iterable[Any]) -> list[str]:
+    """The course codes on the student's register, in the order given."""
+
+    codes: list[str] = []
+    for course in register:
+        code = str(getattr(course, "code", "") or "").upper()
+        if code and code not in codes:
+            codes.append(code)
+    return codes
+
+
+def as_passage(
+    rows: list[ScheduleRow],
+    register: Iterable[Any],
+    *,
+    own_rows: list[ScheduleRow] | None = None,
+) -> str:
+    """The join, written as a passage the model can be shown.
+
+    It says which rows are the student's, which rows are the same course
+    in a section that is not theirs, and which courses in the schedules
+    are not on the register at all.  A row that is not theirs is still a
+    fact about their course, and saying so is the difference between an
+    exact answer and a plausible one.
+    """
+
+    register = list(register)
+    if not register:
+        return ""
+
+    own_rows = list(own_rows or [])
+    mine = [row for row in rows if row.mine]
+    other_section = [row for row in rows if row.on_register and not row.mine]
+    not_mine = [row for row in rows if not row.on_register]
+
+    lines: list[str] = []
+
+    codes = register_codes(register)
+    if codes:
+        lines.append(
+            "The student's SIMS register lists: " + ", ".join(codes) + "."
+        )
+
+    # The warning comes first.  A student who asks about a course that
+    # is not theirs has to be told so before the times and the rooms,
+    # or the answer reads as though the row were theirs.
+    if not_mine:
+        by_document: dict[str, list[ScheduleRow]] = {}
+        for row in not_mine:
+            by_document.setdefault(row.document or "a schedule", []).append(row)
+        for document, group in by_document.items():
+            # The time and the room are in the list too: a student who
+            # asks "when is my EEE311 lab exam?" has to be told both
+            # when it is and that the row is not theirs.
+            listed = ", ".join(
+                f"{row.code} section {row.section} ({row.summary()})"
+                if row.section
+                else row.summary()
+                for row in group[:_MAX_OTHER_ROWS]
+            )
+            extra = len(group) - _MAX_OTHER_ROWS
+            if extra > 0:
+                listed += f", and {extra} more"
+            lines.append(
+                f"IMPORTANT -- in \"{document}\" these courses are NOT on the "
+                f"student's register, so those rows are not the student's "
+                f"exam: {listed}."
+            )
+
+    for row in mine:
+        lines.append(
+            f"THIS ROW IS THE STUDENT'S -- {row.code}, section {row.section}: "
+            f"{row.summary()}"
+        )
+
+    for row in other_section:
+        lines.append(
+            f"NOT the student's section -- {row.code}, section {row.section} "
+            f"in a document the student supplied, while the register says "
+            f"section {row.register_section}: {row.summary()}"
+        )
+
+    for row in own_rows:
+        lines.append(
+            f"The student's own class -- {row.summary()}"
+        )
+
+    if not lines:
+        return ""
+
+    return (
+        "The student's register, checked against the schedules they have:\n"
+        + "\n".join(lines)
+    )

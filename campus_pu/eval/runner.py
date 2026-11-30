@@ -20,6 +20,7 @@ not:
 from __future__ import annotations
 
 import json
+import os
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -71,7 +72,7 @@ class QuestionResult:
 
         A failure is not a refusal.  Counting one as the other would
         credit the system for a crash, and it happened once during
-        development -- the Ollama server went down mid-run and 27
+        development -- the model server went down mid-run and 27
         unanswerable questions "passed" because every request to it
         failed.
         """
@@ -354,7 +355,47 @@ def run_benchmark(
     model on a CPU takes tens of seconds per question, so a full run does
     not fit in one sitting; running the set in slices and merging the
     reports is how the whole thing gets measured.
+
+    The open web is **off** for the duration of the run.  The benchmark
+    measures what the university's own corpus can answer, and a set of
+    numbers that changes with the weather -- because a search engine was
+    up or down, or because a cricket match happened -- is not a
+    measurement of anything.  The web door is a good door, but it is a
+    door and the benchmark is not standing in it.
     """
+
+    previous_web = os.environ.get("CAMPUS_PU_WEB_SEARCH")
+    os.environ["CAMPUS_PU_WEB_SEARCH"] = "0"
+    try:
+        return _run_benchmark(
+            assistant,
+            settings,
+            questions_path=questions_path,
+            limit=limit,
+            start=start,
+            output=output,
+            verbose=verbose,
+            workers=workers,
+        )
+    finally:
+        if previous_web is None:
+            os.environ.pop("CAMPUS_PU_WEB_SEARCH", None)
+        else:
+            os.environ["CAMPUS_PU_WEB_SEARCH"] = previous_web
+
+
+def _run_benchmark(
+    assistant: GroundedAssistant,
+    settings: Settings,
+    *,
+    questions_path: Path | str | None = None,
+    limit: int = 0,
+    start: int = 0,
+    output: Path | str | None = None,
+    verbose: bool = False,
+    workers: int = 1,
+) -> EvalReport:
+    """The body of the benchmark, with the web door already closed."""
 
     questions = load_benchmark(questions_path)
     if start:

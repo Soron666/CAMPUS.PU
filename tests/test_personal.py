@@ -33,6 +33,7 @@ from campus_pu.personal import (
     PersonalResolver,
     PersonalSource,
     _is_personal,
+    asked_question,
     detect_topics,
     share_to_whatsapp,
 )
@@ -98,6 +99,28 @@ def make_store() -> AccountStore:
 
 class TestPersonalDetection(unittest.TestCase):
     """Which questions are about the student, and which are about the university."""
+
+    def test_a_fragment_is_the_question_it_means(self):
+        # "classroom new" is two words and no question mark.  A model
+        # that cannot read a fragment decides it does not know what is
+        # being asked, and it declines -- with the answer in its hand.
+        self.assertEqual(
+            asked_question("classroom new"),
+            "What is the newest post in each of my Google Classroom courses?",
+        )
+        self.assertEqual(
+            asked_question("whatsapp latest"),
+            "What is the newest message in each of my WhatsApp groups?",
+        )
+
+    def test_a_real_question_is_left_alone(self):
+        for question in (
+            "What is new in the classroom?",
+            "What is the attendance policy?",
+            "How much have I missed?",
+            "CSE437 final exam syllabus",
+        ):
+            self.assertEqual(asked_question(question), question)
 
     def test_topic_detection(self):
         self.assertIn("attendance", detect_topics("How much have I missed?"))
@@ -397,10 +420,14 @@ class TestResolverScoping(unittest.TestCase):
         self.assertTrue(context.empty())
         self.assertTrue(any("SIMS is not connected" in note for note in context.notes))
 
-    def test_the_record_is_read_once_and_then_kept(self):
-        # The student area is fetched live, but not twice for the same
-        # question, and not again for five minutes.  The cache has to
-        # survive the resolver, because a resolver is built per request.
+    def test_the_record_is_read_live_and_once_for_a_question(self):
+        # Every pull is live.  The student's own marks change while the
+        # student is asking about them -- a mark entered in the office a
+        # minute ago is not the one the student was asked about yesterday
+        # -- so the record is read again for the next question.
+        #
+        # But it is read **once** for a question: a question that needs
+        # the record twice is a question that signs in twice.
         store = make_store()
         user = store.create_user(name="Soron", email="s@pu.edu.bd", password="hunter2hunter2")
         store.connect(user, "sims", secret="p", account="soron")
@@ -419,11 +446,13 @@ class TestResolverScoping(unittest.TestCase):
 
         first = PersonalResolver(account_store=store, user=user, fetch_sims=fetch)
         first.collect("What is my attendance?")
+        self.assertEqual(len(calls), 1, f"the record was read {len(calls)} times")
 
         second = PersonalResolver(account_store=store, user=user, fetch_sims=fetch)
         second.collect("What is my attendance?")
-
-        self.assertEqual(len(calls), 1, f"the record was read {len(calls)} times")
+        self.assertEqual(
+            len(calls), 2, "the second question did not read the record again"
+        )
 
 
 class TestTheHttpSurface(unittest.TestCase):

@@ -24,8 +24,9 @@ from .conversation import Conversation
 from .corpus.pipeline import build_corpus
 from .corpus.store import IndexStore
 from .grounding.answerer import build_assistant
+from .llm.http_providers import gemini_keys, resolve_gemini_model
 from .llm.provider import build_provider, opencode_executable
-from .retrieval.dense import build_backend, ollama_available
+from .retrieval.dense import build_backend
 from .retrieval.hybrid import HybridRetriever
 from .util import ensure_ascii_stream
 
@@ -42,6 +43,38 @@ def _load(settings: Settings):
     index = store.load()
     retriever = HybridRetriever(index, settings)
     return index, retriever
+
+
+def _embedding_mismatch(index, backend) -> str:
+    """Why the dense half of the retrieval cannot run here, or "".
+
+    The index keeps the name of the embedding model it was built with.
+    If this machine can only produce vectors from a different model, the
+    two cannot be compared -- the cosine is a number, but it is noise --
+    so the retriever switches the dense half off.  This returns the
+    sentence that says so, because a half-working retrieval that says
+    nothing looks like a working one that simply answers less well.
+    """
+
+    if index is None or getattr(index, "embeddings", None) is None:
+        return ""
+    manifest = getattr(index, "manifest", None) or {}
+    stamp_backend = str(manifest.get("embedding_backend", "") or "")
+    stamp_model = str(manifest.get("embedding_model", "") or "")
+    stamp_name = stamp_backend.split(" (")[0].strip().lower()
+    if not stamp_name:
+        return ""
+    backend_name = str(getattr(backend, "name", "")).strip().lower()
+    backend_model = str(getattr(backend, "model", "") or "")
+    same = stamp_name == backend_name and (
+        not stamp_model or not backend_model or stamp_model == backend_model
+    )
+    if same:
+        return ""
+    return (
+        f"the index was built with {stamp_name} ({stamp_model or 'n/a'}) and this "
+        f"machine has {backend_name} ({backend_model or 'n/a'})"
+    )
 
 
 def _print_sources(answer) -> None:
@@ -203,8 +236,8 @@ def cmd_eval(args: argparse.Namespace, settings: Settings) -> int:
         print("  These are excluded from the answer and refusal rates, so")
         print("  the numbers above describe fewer questions than the set")
         print("  contains.  The usual cause is the model server dying")
-        print("  mid-run: check that Ollama is still up, then re-run the")
-        print("  slice.  This run is not a measurement.")
+        print("  mid-run: check that the Gemini API key is still good,")
+        print("  then re-run the slice.  This run is not a measurement.")
         print("=" * 62)
         return 2
 
@@ -222,7 +255,7 @@ def cmd_eval(args: argparse.Namespace, settings: Settings) -> int:
         print("  The provider is chosen once, when the run starts, so a")
         print("  slice that began while the model server was down was")
         print("  answered by the fallback for every question.  Pin the")
-        print("  backend (--llm ollama) and re-run the slice.")
+        print("  backend (--llm gemini) and re-run the slice.")
         print("  This run is not a measurement.")
         print("=" * 62)
         return 2
@@ -285,9 +318,47 @@ def _resolve_port(host: str, port: int) -> tuple[int, bool]:
     return port, False
 
 
-def cmd_serve(args: argparse.Namespace, settings: Settings) -> int:
+def _run_server(app, settings: Settings, host: str, port: int, log_level: str) -> str:
+    """Run the service until something asks it to stop.
+
+    The stop paths are the ones the student expects: Ctrl+C, closing the
+    console window, and the launcher going away.  They all end in the
+    same place -- uvicorn closes the socket, the port is free again, and
+    the next launch starts clean instead of finding a leftover process
+    holding the port.
+    """
+
     import uvicorn
 
+    from .lifecycle import Service
+
+    config = uvicorn.Config(app, host=host, port=port, log_level=log_level)
+    server = uvicorn.Server(config)
+    service = Service(settings, lambda: setattr(server, "should_exit", True))
+    service.install()
+
+    # The corpus may hold documents the index has never seen -- pages
+    # collected on another machine, or collected while the service was
+    # not running.  The rebuild happens in the background, so the
+    # service is up straight away and the first answer already has the
+    # new material.
+    try:
+        from .knowledge import index_is_stale, schedule_reindex
+
+        if index_is_stale(settings):
+            print("The index is behind the corpus; rebuilding it now.")
+            schedule_reindex(settings)
+    except Exception:  # noqa: BLE001 - the service must start either way
+        pass
+
+    try:
+        server.run()
+    finally:
+        service.finish()
+    return service.reason
+
+
+def cmd_serve(args: argparse.Namespace, settings: Settings) -> int:
     from .api.app import create_app
 
     port, already = _resolve_port(args.host, args.port)
@@ -303,7 +374,9 @@ def cmd_serve(args: argparse.Namespace, settings: Settings) -> int:
     print(f"CAMPUS.PU API on {url}")
     if args.open:
         _open_browser(url)
-    uvicorn.run(app, host=args.host, port=port, log_level="info")
+    reason = _run_server(app, settings, args.host, port, "info")
+    if reason:
+        print(f"CAMPUS.PU stopped ({reason}).")
     return 0
 
 
@@ -339,8 +412,6 @@ def cmd_web(args: argparse.Namespace, settings: Settings) -> int:
     source of every claim one click away.
     """
 
-    import uvicorn
-
     from .api.app import create_app
 
     port, already = _resolve_port(args.host, args.port)
@@ -373,17 +444,44 @@ def cmd_web(args: argparse.Namespace, settings: Settings) -> int:
     print()
     print("  Answers come from the local corpus, with the source attached.")
     print("  Close this window, or press Ctrl+C here, to stop the service.")
+    print("  'python -m campus_pu stop' stops a service that was left behind.")
     print()
     _open_browser(url)
     try:
-        uvicorn.run(app, host=args.host, port=port, log_level="warning")
+        reason = _run_server(app, settings, args.host, port, "warning")
     except OSError as error:
         print()
         print(f"  CAMPUS.PU could not start: {error}")
         print(f"  Port {port} may have been taken while it was starting.")
         print()
         return 1
+    if reason:
+        print(f"  CAMPUS.PU stopped ({reason}).")
     return 0
+
+
+def cmd_stop(args: argparse.Namespace, settings: Settings) -> int:
+    """Stop a service that was started from this installation.
+
+    Closing the console window is enough on a normal launch.  This is
+    for the other case: a service that was started in the background,
+    or from a window that has already gone, and is still holding the
+    port.
+    """
+
+    from .lifecycle import describe_platform, stop_service
+
+    stopped, pid = stop_service(settings)
+    if not pid:
+        print("No CAMPUS.PU service is running from this installation.")
+        print(f"({describe_platform()})")
+        return 0
+    if stopped:
+        print(f"Stopped CAMPUS.PU (pid {pid}).  The port is free again.")
+        return 0
+    print(f"CAMPUS.PU (pid {pid}) did not stop.")
+    print("Close its window, or end the process by hand.")
+    return 1
 
 
 def cmd_add(args: argparse.Namespace, settings: Settings) -> int:
@@ -538,6 +636,7 @@ def cmd_status(args: argparse.Namespace, settings: Settings) -> int:
     print("=" * 60)
 
     store = IndexStore(settings)
+    index = None
     if store.exists():
         index = store.load()
         summary = index.summary()
@@ -550,11 +649,12 @@ def cmd_status(args: argparse.Namespace, settings: Settings) -> int:
     else:
         print(f"  index          : not built yet ({settings.index_dir})")
 
-    print("\n  local model    :", end=" ")
-    if ollama_available(settings.ollama_host):
-        print(f"ollama reachable at {settings.ollama_host}")
+    print("\n  gemini api key :", end=" ")
+    keys = gemini_keys()
+    if keys:
+        print(f"configured (model {resolve_gemini_model(settings.llm_model)})")
     else:
-        print(f"no ollama at {settings.ollama_host}")
+        print("not set -- set GEMINI_API_KEY to use Google Gemini")
 
     print("  opencode cli   :", end=" ")
     executable = opencode_executable()
@@ -566,6 +666,9 @@ def cmd_status(args: argparse.Namespace, settings: Settings) -> int:
     try:
         backend = build_backend(settings)
         print(f"  embedding bknd : {backend.name} ({backend.model})")
+        mismatch = _embedding_mismatch(index, backend)
+        if mismatch:
+            print("  dense retrieval : OFF -- " + mismatch)
     except Exception as error:
         print(f"  embedding bknd : unavailable ({type(error).__name__})")
     return 0
@@ -665,6 +768,21 @@ def cmd_doctor(args: argparse.Namespace, settings: Settings) -> int:
     print(f"python           : {sys.version.split()[0]}")
     print(f"project root     : {settings.root}")
 
+    # A service that is still running is worth knowing about: it holds the
+    # port, so the next launch finds a leftover process instead of a fresh
+    # start.
+    try:
+        from .lifecycle import running_pid
+
+        pid = running_pid(settings)
+        if pid:
+            print(f"service          : running (pid {pid})")
+            print("                   'python -m campus_pu stop' stops it")
+        else:
+            print("service          : not running")
+    except Exception:  # noqa: BLE001 - the check must never break the doctor
+        pass
+
     index_dir = settings.index_dir
     documents = index_dir / "documents.json"
     chunks = index_dir / "chunks.jsonl"
@@ -679,28 +797,66 @@ def cmd_doctor(args: argparse.Namespace, settings: Settings) -> int:
             f"no index in {index_dir} -- run  python -m campus_pu ingest"
         )
 
+    # The index was built with one embedding model; this machine may only
+    # be able to produce vectors from another.  When they do not match the
+    # dense half of the retrieval is switched off rather than fed noise,
+    # and that is a problem worth naming: the answers are found by keyword
+    # matching alone.
+    try:
+        backend = build_backend(settings)
+        store = IndexStore(settings)
+        loaded = store.load() if store.exists() else None
+        mismatch = _embedding_mismatch(loaded, backend)
+        if mismatch:
+            print(f"dense retrieval  : OFF -- {mismatch}")
+            problems.append(
+                "the index was built with a different embedding model than this "
+                "machine has -- the dense half of the retrieval is switched "
+                "off, so answers are found by keyword matching only. Install "
+                "fastembed, or rebuild the index here, to get it back."
+            )
+    except Exception:  # noqa: BLE001 - the check must never break the doctor
+        pass
+
     provider = build_provider(settings)
     print(f"llm provider     : {provider.name} ({getattr(provider, 'model', '?')})")
 
+    # The OCR engines.  A document that is a **picture** of a document --
+    # a scanned notice, a photographed exam routine -- has no characters
+    # in it, and the only way in is an engine that reads pictures.  It is
+    # not a fault that there is none: the assistant works without one.
+    # It is worth knowing, because a scanned document that cannot be
+    # read is a document the student believes was read.
     try:
-        import urllib.error
-        import urllib.request
+        from .corpus import ocr as ocr_module
 
-        with urllib.request.urlopen(f"{settings.ollama_host}/api/tags", timeout=5) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-        models = [m.get("name", "") for m in payload.get("models", [])]
-        print(f"ollama           : {settings.ollama_host} ({len(models)} model(s))")
-        wanted = settings.llm_model
-        if wanted and not any(wanted in name for name in models):
-            problems.append(
-                f"the model '{wanted}' is not pulled -- run  ollama pull {wanted}"
-            )
+        engines = ocr_module.installed_engines()
+        if engines:
+            print(f"ocr engines      : {', '.join(engines)}")
+            data = ocr_module.tessdata_path()
+            if data:
+                print(f"ocr languages    : {data}")
         else:
-            print(f"model            : {wanted} is available")
-    except Exception as exc:  # noqa: BLE001 - the point is to report anything
-        print(f"ollama           : not reachable at {settings.ollama_host} ({exc})")
+            print("ocr engines      : none (a scanned document cannot be read)")
+            print(
+                "                   'winget install UB-Mannheim.TesseractOCR' "
+                "for Tesseract, or 'cargo install oar-ocr-cli' for OAR-OCR"
+            )
+    except Exception:  # noqa: BLE001 - the check must never break the doctor
+        pass
+
+    # The one real backend, and the key it needs.  Without a key the
+    # system falls back to the deterministic answerer, which quotes the
+    # corpus and cannot invent anything -- so the install is not broken,
+    # but the answers are not the model's.
+    keys = gemini_keys()
+    if keys:
+        print(f"gemini           : key configured ({resolve_gemini_model(settings.llm_model)})")
+    else:
+        print("gemini           : no API key")
         problems.append(
-            "the Ollama server is not running -- start it with  ollama serve"
+            "no Gemini API key -- set GEMINI_API_KEY, otherwise the answers "
+            "come from the offline fallback rather than from the model"
         )
 
     # The doors that take something the student hands over.  They are
@@ -724,20 +880,16 @@ def cmd_doctor(args: argparse.Namespace, settings: Settings) -> int:
     except ImportError:
         print("spreadsheets     : not available (openpyxl is not installed)")
 
-    try:
-        from . import vision
-
-        picture_model = vision.find_vision_model(settings.ollama_host)
-        print(
-            "pictures         : "
-            + (
-                f"available ({picture_model} can read them)"
-                if picture_model
-                else "not available (no model that can see is pulled)"
-            )
+    # Pictures are read by Gemini and by nothing else, so the key is
+    # what decides whether that door works.
+    print(
+        "pictures         : "
+        + (
+            f"available ({resolve_gemini_model('')} can read them)"
+            if gemini_keys()
+            else "not available (no Gemini API key to read them with)"
         )
-    except Exception:  # noqa: BLE001 - the check must not break the doctor
-        print("pictures         : not available")
+    )
 
     if not problems:
         print()
@@ -792,8 +944,8 @@ def build_parser() -> argparse.ArgumentParser:
         description="CAMPUS.PU -- a local, offline assistant for Presidency University CSE.",
     )
     parser.add_argument("--root", help="project root (defaults to the package's parent)")
-    parser.add_argument("--llm", help="llm provider: auto|ollama|opencode|extractive")
-    parser.add_argument("--embedding", help="embedding backend: auto|fastembed|ollama|hash")
+    parser.add_argument("--llm", help="llm provider: auto|gemini|extractive")
+    parser.add_argument("--embedding", help="embedding backend: auto|fastembed|hash")
     parser.add_argument("--verbose", action="store_true", help="chatty output")
 
     sub = parser.add_subparsers(dest="command", required=True)
@@ -822,7 +974,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="run the benchmark",
         description=(
             "Run the 160-question benchmark. Use --start/--limit to run it in "
-            "slices, and pin the backend with --llm ollama: the 'auto' chain "
+            "slices, and pin the backend with --llm gemini: the 'auto' chain "
             "resolves once at the start, so a slice that begins while the "
             "model server is down is answered by the deterministic fallback "
             "and looks like a clean run. The command exits non-zero when the "
@@ -849,6 +1001,18 @@ def build_parser() -> argparse.ArgumentParser:
     web.add_argument("--host", default="127.0.0.1")
     web.add_argument("--port", type=int, default=8077)
     web.set_defaults(func=cmd_web)
+
+    stop = sub.add_parser(
+        "stop",
+        help="stop a CAMPUS.PU service that is still running",
+        description=(
+            "Closing the console window stops the service on its own.  This "
+            "command stops one that was left behind -- started in the "
+            "background, or from a window that has already gone -- so that "
+            "the port is free again."
+        ),
+    )
+    stop.set_defaults(func=cmd_stop)
 
     status = sub.add_parser("status", help="show what is installed and indexed")
     status.set_defaults(func=cmd_status)
@@ -913,6 +1077,18 @@ def main(argv: list[str] | None = None) -> int:
 
     settings = Settings.from_env(**overrides)
     settings.ensure_dirs()
+
+    # The key the student saved in the interface belongs to this
+    # installation, not to the shell it happens to be run from.  Without
+    # this the doctor would report "no API key" while the service is
+    # answering with Gemini, and `campus-pu ask` would fall back to the
+    # offline answerer for no reason at all.
+    try:
+        from . import llm_settings
+
+        llm_settings.apply(settings)
+    except Exception:  # noqa: BLE001 - a missing key is not a broken command
+        pass
 
     return int(args.func(args, settings) or 0)
 

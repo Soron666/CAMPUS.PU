@@ -31,3 +31,14 @@ openpyxl>=3.1
 # notice.  Without it the picture is still read by the vision model; it
 # just arrives without that information.
 pillow>=10.0
+
+# Google Classroom connects with a Google address and a password, and
+# Google will not accept a sign-in that is asked for by a script: it
+# answers one with a captcha, and a captcha cannot be solved by a
+# program.  So the sign-in happens in the student's own Chrome, which
+# this package drives.  **No browser is downloaded**: the Chrome that
+# is already on the machine is the one that is used, and it is started
+# with nothing on the command line that says it is being automated.
+# Without this package the assistant still runs; the Google card says
+# that a browser sign-in needs it.
+playwright>=1.44

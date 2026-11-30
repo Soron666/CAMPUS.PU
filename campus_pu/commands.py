@@ -1,0 +1,1738 @@
+"""The things the student can tell PUPA to do.
+
+The shape is borrowed from Ultron (github.com/AbuZar-Ansarii/Ultron): a
+persona, a set of tools, and a trigger that runs a tool.  What is
+borrowed is the shape, not the code and not the persona.
+
+Every command is a **fetch and a format**:
+
+* the fetch is the student's own connected services -- Google
+  Classroom, Google Calendar, the linked WhatsApp phone -- and nothing
+  else;
+* the format is written by this file, not by a language model.
+
+A command that went through a language model first would be slower, and
+it would be less exact: the model would have to be told the shape of a
+due date, and a due date does not need to be told anything.
+
+Every command answers with the same four things: a title, the text, the
+source it was read from, and a link.  The interface shows them next to
+the answer, the way a citation is shown next to an answer.
+"""
+
+from __future__ import annotations
+
+import datetime
+import re
+from dataclasses import dataclass, field
+from typing import Any, Callable
+
+
+@dataclass
+class Records:
+    """What the commands are allowed to look at.
+
+    The student's own connected services, and nothing else.  A command
+    that needed a fact that is not in here would have to ask a language
+    model instead, and then it would be a question and not a command.
+
+    ``unread_sources`` names the services that could not be read, so a
+    command can say "your Google Classroom is not connected" rather than
+    quietly answering with a short list and letting the student think
+    that the short list is the whole truth.
+    """
+
+    courses: list[dict[str, Any]] = field(default_factory=list)
+    events: list[dict[str, Any]] = field(default_factory=list)
+    groups: list[dict[str, Any]] = field(default_factory=list)
+    messages: list[dict[str, Any]] = field(default_factory=list)
+    unread_sources: list[str] = field(default_factory=list)
+    #: The credit hours of each course, keyed by the name of the course,
+    #: as the university's own credit distribution gives them.  A course
+    #: that is not in here is a course whose credits are **unknown** --
+    #: it is never a course with no credits, and no credit number is
+    #: ever invented to fill the gap.
+    credits: dict[str, float] = field(default_factory=dict)
+    #: What the student has told PUPA about herself: her name, her
+    #: semester, and the rest of it.  It is her own account's record, and
+    #: it is never a fact about anybody else.
+    profile: list[dict[str, Any]] = field(default_factory=list)
+    #: The reminders the student has asked for, and the moment of each.
+    reminders: list[dict[str, Any]] = field(default_factory=list)
+    #: The things worth telling the student about, out of everything that
+    #: was read.
+    important: list[dict[str, Any]] = field(default_factory=list)
+    #: The student's earlier conversations, with their titles.
+    chats: list[dict[str, Any]] = field(default_factory=list)
+    #: The class links the teachers sent in their messages: the sheets,
+    #: the meetings and the Zoom rooms.  They are in the account's own
+    #: record, so they can be asked for later and not only when they
+    #: arrive.
+    class_links: list[dict[str, Any]] = field(default_factory=list)
+    #: The pages of the open web that PUPA looked up for this account.
+    #: A question the university does not publish is answered from the web,
+    #: and the page it was answered from is kept -- so the student can see
+    #: what was looked up and go to the page themselves.
+    web_notes: list[dict[str, Any]] = field(default_factory=list)
+
+
+@dataclass
+class CommandResult:
+    """What a command produced."""
+
+    title: str
+    text: str
+    source: str = ""
+    link: str = ""
+    notes: list[str] = field(default_factory=list)
+
+
+#: The states Google Classroom uses for a student's own submission.
+_TURNED_IN = ("turned in", "returned")
+_GIVEN = ("graded",)
+
+#: The state Google Classroom writes when a piece of work has not been
+#: handed in.  It is checked first, because "not turned in" contains
+#: "turned in", and a work that was never handed in is not a work that
+#: was handed in.
+_NOT_TURNED_IN = ("not turned in", "created")
+
+
+def submission_state(work: dict[str, Any]) -> str:
+    """The state of a piece of coursework, in words a person would use.
+
+    Google writes its states in capitals with underscores --
+    ``TURNED_IN``, ``NOT_TURNED_IN``, ``GRADED`` -- and the two ends of
+    that alphabet are one word apart.  So the underscores become spaces
+    and the words are read as words, and every place that has to know
+    whether a student handed something in reads it the same way.
+    """
+
+    raw = str(work.get("submission_state") or work.get("state") or "").lower()
+    return raw.replace("_", " ").strip()
+
+
+def is_turned_in(work: dict[str, Any]) -> bool:
+    """Has the student handed this in?
+
+    The answer has to be "no" for a piece of work that is still waiting
+    for them, and Google's own word for that is ``NOT_TURNED_IN`` --
+    which contains the word "turned in".  The negative is checked first
+    so that a student is never told they handed in something they did
+    not.
+    """
+
+    state = submission_state(work)
+    if any(mark in state for mark in _NOT_TURNED_IN):
+        return False
+    return any(mark in state for mark in _TURNED_IN)
+
+
+def is_given(work: dict[str, Any]) -> bool:
+    """Has this been marked by the teacher?"""
+
+    state = submission_state(work)
+    return any(mark in state for mark in _GIVEN)
+
+
+def _today() -> datetime.date:
+    """The day it is, in the student's own time.
+
+    The machine is the student's own, and its clock is their clock, so
+    "today" means their today and not the one in Greenwich.  Between
+    midnight and six in the morning those are different days, and a
+    student told that nothing is due today when it is due in four
+    hours has been told something untrue.
+    """
+
+    return datetime.datetime.now().date()
+
+
+def _days_off(date: datetime.date, today: datetime.date) -> str:
+    """How far off a day is, in the words a student would use."""
+
+    days = (date - today).days
+    if days == 0:
+        return "today"
+    if days == 1:
+        return "tomorrow"
+    if days == -1:
+        return "yesterday"
+    if days < 0:
+        return f"{abs(days)} days late"
+    if days < 7:
+        return f"in {days} days"
+    if days < 14:
+        return "in a week"
+    return f"in {days} days"
+
+
+def _overdue(date: datetime.date, today: datetime.date) -> str:
+    """How late something is.
+
+    "Yesterday" is a fact about the calendar; "a day late" is a fact
+    about the student's work, and it is the one that matters when the
+    question is what is waiting.
+    """
+
+    days = (today - date).days
+    if days <= 0:
+        return "due today"
+    if days == 1:
+        return "a day late"
+    return f"{days} days late"
+
+
+def _as_date(value: str) -> datetime.date | None:
+    """A date as Google writes it: "2026-12-18" or "2026-12-18T09:00:00Z"."""
+
+    text = str(value or "").strip()
+    if not text:
+        return None
+    match = re.match(r"(\d{4})-(\d{2})-(\d{2})", text)
+    if not match:
+        return None
+    try:
+        return datetime.date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+    except ValueError:
+        return None
+
+
+def _nice_date(value: str) -> str:
+    """A date as a student reads it: "18 Dec 2026"."""
+
+    date = _as_date(value)
+    if date is None:
+        return str(value or "no date")
+    return date.strftime("%d %b %Y").lstrip("0")
+
+
+def _every_assignment(courses: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Every assignment of every course, with its course's name on it."""
+
+    items: list[dict[str, Any]] = []
+    for course in courses:
+        for work in course.get("assignments") or []:
+            entry = dict(work)
+            entry["course"] = course.get("name", "")
+            entry["course_id"] = course.get("id", "")
+            items.append(entry)
+    return items
+
+
+def _is_turned_in(work: dict[str, Any]) -> bool:
+    """Has the student handed this in?  See :func:`is_turned_in`."""
+
+    return is_turned_in(work)
+
+
+def _is_given(work: dict[str, Any]) -> bool:
+    """Has this been marked?  See :func:`is_given`."""
+
+    return is_given(work)
+
+
+def _not_connected(records: Records, source: str) -> str:
+    """The sentence a command says when its source could not be read."""
+
+    if source in records.unread_sources:
+        return (
+            f"{source} is not connected for this account, so this list is "
+            f"empty because it could not be read -- not because there is "
+            f"nothing. Connect {source} and ask again."
+        )
+    return ""
+
+
+# ----------------------------------------------------------------------
+# The commands
+# ----------------------------------------------------------------------
+
+
+def _classrooms(records: Records) -> CommandResult:
+    courses = records.courses
+    if not courses:
+        return CommandResult(
+            "Your classrooms",
+            _not_connected(records, "Google Classroom")
+            or "No classroom is connected to this account yet.\n\n"
+            "Connect Google Classroom in your account and PUPA can list your "
+            "courses, your assignments and what you have missed.",
+            source="Google Classroom",
+        )
+    lines = []
+    for course in courses:
+        count = len(course.get("assignments") or [])
+        lines.append(
+            f"- **{course.get('name', '')}**"
+            + (f" ({course['section']})" if course.get("section") else "")
+            + (f" -- {course['teacher']}" if course.get("teacher") else "")
+            + f" -- {count} assignment" + ("" if count == 1 else "s")
+        )
+    return CommandResult(
+        "Your classrooms",
+        "These are the classrooms linked to your account:\n\n" + "\n".join(lines),
+        source="Google Classroom",
+    )
+
+
+def _assignments(records: Records) -> CommandResult:
+    works = _every_assignment(records.courses)
+    if not works:
+        return CommandResult(
+            "Your assignments",
+            _not_connected(records, "Google Classroom")
+            or "There is no assignment in any of your classrooms right now.",
+            source="Google Classroom",
+        )
+    works.sort(key=lambda work: (str(work.get("due") or "9999"), work.get("title", "")))
+    lines = []
+    for work in works:
+        state = "turned in" if _is_turned_in(work) else (
+            "graded" if _is_given(work) else "not turned in"
+        )
+        line = (
+            f"- **{work.get('title', '')}** -- {work.get('course', '')}, "
+            f"due {_nice_date(work.get('due', ''))} -- {state}"
+        )
+        if work.get("link"):
+            line += f" -- [open it]({work['link']})"
+        lines.append(line)
+    return CommandResult(
+        "Your assignments",
+        f"Here are the {len(works)} assignment(s) in your classrooms:\n\n"
+        + "\n".join(lines),
+        source="Google Classroom",
+    )
+
+
+def _missing(records: Records) -> CommandResult:
+    today = _today()
+    works = _every_assignment(records.courses)
+    overdue = [
+        work
+        for work in works
+        if not _is_turned_in(work)
+        and not _is_given(work)
+        and (date := _as_date(work.get("due", ""))) is not None
+        and date < today
+    ]
+    waiting = [
+        work
+        for work in works
+        if not _is_turned_in(work)
+        and not _is_given(work)
+        and (date := _as_date(work.get("due", ""))) is not None
+        and date >= today
+    ]
+    if not overdue and not waiting:
+        text = "Nothing is missing: every assignment in your classrooms has been turned in or graded."
+        unread = _unread_total(records)
+        if unread:
+            text += (
+                f"\n\nThere are still {unread} unread message(s) in your "
+                f"WhatsApp groups -- ask me for them and I will list them."
+            )
+        return CommandResult(
+            "What you have missed",
+            text,
+            source="Google Classroom",
+        )
+    lines = []
+    if overdue:
+        lines.append("**Past its due date and not turned in:**")
+        lines.append("")
+        for work in overdue:
+            lines.append(
+                f"- {work.get('title', '')} -- {work.get('course', '')}, "
+                f"was due {_nice_date(work.get('due', ''))}"
+            )
+        lines.append("")
+    if waiting:
+        lines.append("**Still to turn in:**")
+        lines.append("")
+        for work in waiting:
+            lines.append(
+                f"- {work.get('title', '')} -- {work.get('course', '')}, "
+                f"due {_nice_date(work.get('due', ''))}"
+            )
+    unread = _unread_total(records)
+    if unread:
+        lines.append("")
+        lines.append(
+            f"And {unread} message(s) in your WhatsApp groups are unread -- "
+            f"ask me for the messages and I will list them."
+        )
+    return CommandResult(
+        "What you have missed",
+        "\n".join(lines).strip(),
+        source="Google Classroom",
+    )
+
+
+def _due(records: Records) -> CommandResult:
+    today = _today()
+    soon = []
+    for work in _every_assignment(records.courses):
+        date = _as_date(work.get("due", ""))
+        if date is None or _is_turned_in(work) or _is_given(work):
+            continue
+        if today <= date <= today + datetime.timedelta(days=7):
+            soon.append((date, work))
+    soon.sort(key=lambda pair: pair[0])
+    if not soon:
+        return CommandResult(
+            "Due this week",
+            _not_connected(records, "Google Classroom")
+            or "Nothing is due in the next seven days.",
+            source="Google Classroom",
+        )
+    lines = [
+        f"- {work.get('title', '')} -- {work.get('course', '')}, "
+        f"due {_nice_date(work.get('due', ''))}"
+        for _, work in soon
+    ]
+    return CommandResult(
+        "Due this week",
+        "These are due in the next seven days:\n\n" + "\n".join(lines),
+        source="Google Classroom",
+    )
+
+
+def _submitted(records: Records) -> CommandResult:
+    works = [
+        work
+        for work in _every_assignment(records.courses)
+        if _is_turned_in(work) or _is_given(work)
+    ]
+    if not works:
+        return CommandResult(
+            "What you have turned in",
+            _not_connected(records, "Google Classroom")
+            or "Nothing has been turned in yet.",
+            source="Google Classroom",
+        )
+    lines = [
+        f"- {work.get('title', '')} -- {work.get('course', '')}, "
+        f"{'graded' if _is_given(work) else 'turned in'}"
+        for work in works
+    ]
+    return CommandResult(
+        "What you have turned in",
+        "\n".join(lines),
+        source="Google Classroom",
+    )
+
+
+def _classes(records: Records) -> CommandResult:
+    events = records.events
+    if not events:
+        return CommandResult(
+            "Your next classes",
+            _not_connected(records, "Google Calendar")
+            or "Nothing is on your calendar at the moment.",
+            source="Google Calendar",
+        )
+    lines = []
+    for event in events[:10]:
+        start = str(event.get("start", ""))
+        when = start.replace("T", " ").replace("Z", " UTC")
+        line = f"- **{event.get('title', '')}** -- {when}"
+        if event.get("location"):
+            line += f" -- {event['location']}"
+        if event.get("meet_link"):
+            line += f" -- {event['meet_link']}"
+        lines.append(line)
+    return CommandResult(
+        "Your next classes",
+        "Here is what is next on your calendar:\n\n" + "\n".join(lines),
+        source="Google Calendar",
+    )
+
+
+def _unread_total(records: Records) -> int:
+    total = 0
+    for group in records.groups:
+        try:
+            total += int(group.get("unread") or 0)
+        except (TypeError, ValueError):
+            continue
+    return total
+
+
+def _messages(records: Records) -> CommandResult:
+    """The WhatsApp groups, the unread counts, and the newest messages.
+
+    This is the "how much have I missed" question for the phone: the
+    count the phone keeps, and the messages themselves.
+    """
+
+    groups = [group for group in records.groups if str(group.get("name") or "").strip()]
+    messages = [
+        message
+        for message in records.messages
+        if str(message.get("group") or "").strip()
+    ]
+    if not groups and not messages:
+        return CommandResult(
+            "Your WhatsApp groups",
+            _not_connected(records, "WhatsApp")
+            or "No WhatsApp group is linked to this account yet, so there are "
+            "no group messages to show.",
+            source="WhatsApp",
+        )
+
+    ordered = sorted(
+        messages, key=lambda message: str(message.get("timestamp") or ""), reverse=True
+    )
+    unread = _unread_total(records)
+
+    lines: list[str] = []
+    if groups:
+        lines.append("**Your groups:**")
+        lines.append("")
+        for group in groups:
+            name = str(group.get("name") or "").strip()
+            count = int(group.get("unread") or 0)
+            members = group.get("participants")
+            line = f"- {name}"
+            if members:
+                line += f" -- {members} members"
+            if count:
+                line += f" -- **{count} unread**"
+            lines.append(line)
+        lines.append("")
+    if ordered:
+        lines.append("**The newest messages:**")
+        lines.append("")
+        for message in ordered[:15]:
+            group = str(message.get("group") or "").strip()
+            who = str(message.get("from") or "a contact")
+            stamp = str(message.get("timestamp") or "")
+            text = str(message.get("text") or "").strip()
+            line = f"- {group} -- {who}"
+            if stamp:
+                line += f" ({stamp})"
+            line += f": {text}"
+            lines.append(line)
+    else:
+        lines.append("No message has arrived from your groups yet.")
+
+    header = f"{len(groups)} group(s)"
+    if unread:
+        header += f", {unread} unread"
+    return CommandResult(
+        "Your WhatsApp groups",
+        header + "\n\n" + "\n".join(lines).strip(),
+        source="WhatsApp",
+    )
+
+
+# ----------------------------------------------------------------------
+# The CGPA
+# ----------------------------------------------------------------------
+
+
+#: The fields a course record may carry for the student's own mark on an
+#: assignment.  Google Classroom calls the mark the *assigned grade*, and
+#: the connector keeps it under ``assigned``; a record may also carry it
+#: as a plain ``score``.  Both are read, because the record is written
+#: by the reader of the connector and not by this file.
+_MARK_FIELDS = ("score", "assigned", "assigned_grade", "mark", "marks", "grade")
+
+#: The fields the same record may carry for the maximum marks of an
+#: assignment.  The connector keeps the Classroom ``maxPoints`` under
+#: ``max_points``.
+_MAX_FIELDS = ("max_points", "max_marks", "maximum", "max", "points_possible")
+
+
+def _number(value: Any) -> float | None:
+    """A number as a record carries it, or ``None`` when it is not one.
+
+    A mark written as a string of digits is a number -- a record is
+    written by hand as often as by code -- but a letter grade, an empty
+    string and a missing field are not numbers, and a mark that is not a
+    number is no mark at all.
+    """
+
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    text = str(value or "").strip()
+    if not text:
+        return None
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+
+def _first_number(record: dict[str, Any], fields: tuple[str, ...]) -> float | None:
+    """The first of these fields that holds a number."""
+
+    for name in fields:
+        number = _number(record.get(name))
+        if number is not None:
+            return number
+    return None
+
+
+def _course_gpa(course: dict[str, Any]) -> tuple[float | None, int, int]:
+    """A course's own GPA, and the counts of what was left out of it.
+
+    The GPA of a course is the mean of its graded assignments, each one
+    put on a 0-100 scale by its own maximum marks: an assignment marked
+    out of 10 and one marked out of 20 have to count the same.
+
+    An assignment with no mark has not been graded yet, and an
+    assignment whose maximum is missing or zero cannot be put on any
+    scale.  Both are counted and left out, because a mark that is not
+    there is not a mark of zero -- a course whose work has not been
+    graded yet has no GPA, and is not a course that failed.
+    """
+
+    total = 0.0
+    counted = 0
+    without_mark = 0
+    without_max = 0
+    for work in course.get("assignments") or []:
+        mark = _first_number(work, _MARK_FIELDS)
+        if mark is None:
+            without_mark += 1
+            continue
+        maximum = _first_number(work, _MAX_FIELDS)
+        if maximum is None or maximum <= 0:
+            without_max += 1
+            continue
+        total += (mark / maximum) * 100.0
+        counted += 1
+    if not counted:
+        return None, without_mark, without_max
+    return total / counted, without_mark, without_max
+
+
+def _has_digit(word: str) -> bool:
+    """Does this word carry a number in it, the way a course code does?"""
+
+    return any(character.isdigit() for character in word)
+
+
+def _credits_of(records: Records, name: str) -> float | None:
+    """The credit hours of a course, or ``None`` when they are unknown.
+
+    The credit distribution is the university's own, and it is keyed by
+    the name of the course.  A classroom course is often named after its
+    code ("CSE401 Software Engineering") while the distribution is keyed
+    by the code alone, so a key that names the same course is accepted
+    as well -- but only when it carries a digit, the way a course code
+    does, and only when exactly one key matches.  Two candidates are two
+    guesses, and a guess is not a credit.
+    """
+
+    wanted = str(name or "").strip().lower()
+    if not wanted:
+        return None
+    for key, value in records.credits.items():
+        if str(key).strip().lower() == wanted:
+            number = _number(value)
+            return number if number and number > 0 else None
+    words = {word for word in re.split(r"[^a-z0-9]+", wanted) if word}
+    matches = []
+    for key, value in records.credits.items():
+        key_text = str(key).strip().lower()
+        key_words = {word for word in re.split(r"[^a-z0-9]+", key_text) if word}
+        if not key_words or not any(_has_digit(word) for word in key_words):
+            continue
+        if key_words <= words:
+            matches.append(value)
+    if len(matches) != 1:
+        return None
+    number = _number(matches[0])
+    return number if number and number > 0 else None
+
+
+def _cgpa(records: Records) -> CommandResult:
+    """The student's CGPA, worked out from the marks in their classroom.
+
+    The number is a credit-weighted mean of the course GPAs: every
+    course's GPA goes in with the weight of its credit hours, and the
+    total is divided by the total of the credits.
+
+    Two things are said plainly rather than left for the student to
+    work out.  A course whose credit hours are not known is left out of
+    the weighting *and named*, because a course with no credits and a
+    course whose credits are unknown are different things.  And a course
+    with no graded work is not a course with a zero in it: it is listed
+    as having no marks yet, and it is not counted.
+    """
+
+    courses = records.courses
+    if not courses:
+        return CommandResult(
+            "Your CGPA",
+            _not_connected(records, "Google Classroom")
+            or "No classroom is connected to this account yet, so there are no "
+            "marks to work a CGPA out from.\n\nConnect Google Classroom in "
+            "your account and PUPA can calculate it from your grades.",
+            source="Google Classroom",
+        )
+
+    lines: list[str] = []
+    weighted: list[tuple[str, float, float]] = []
+    plain: list[tuple[str, float]] = []
+    unknown_credits: list[str] = []
+    without_marks: list[str] = []
+    skipped_marks = 0
+    skipped_max = 0
+
+    for course in courses:
+        name = str(course.get("name") or "").strip() or "(a course with no name)"
+        gpa, no_mark, no_max = _course_gpa(course)
+        skipped_marks += no_mark
+        skipped_max += no_max
+        if gpa is None:
+            without_marks.append(name)
+            lines.append(f"- **{name}** -- no marks yet -- not counted")
+            continue
+        # The course GPA is rounded before it is weighted, so that the
+        # working the student is shown adds up to the number they are
+        # given.  A line that does not add up is worse than a line that
+        # is a hair off.
+        gpa = round(gpa, 2)
+        credits = _credits_of(records, name)
+        if credits is None:
+            unknown_credits.append(name)
+            plain.append((name, gpa))
+            lines.append(
+                f"- **{name}** -- credits not known -- GPA {gpa:.2f} "
+                "-- left out of the weighting"
+            )
+            continue
+        weighted.append((name, credits, gpa))
+        lines.append(f"- **{name}** -- {credits:.2f} credits -- GPA {gpa:.2f}")
+
+    if weighted:
+        weight = sum(credits for _, credits, _ in weighted)
+        value = round(sum(credits * gpa for _, credits, gpa in weighted) / weight, 2)
+        headline = f"**Your CGPA is {value:.2f}**"
+        explanation = (
+            "This is the credit-weighted mean of your course GPAs on a 0-100 "
+            "scale.  Here is where the number came from:"
+        )
+        terms = " + ".join(f"{credits:.2f} x {gpa:.2f}" for _, credits, gpa in weighted)
+        working = f"Weighted total: ({terms}) / {weight:.2f} = {value:.2f}"
+    elif plain:
+        value = round(sum(gpa for _, gpa in plain) / len(plain), 2)
+        headline = f"**Your average grade is {value:.2f}**"
+        explanation = (
+            "This is **not** a CGPA: the credit hours of your courses are not "
+            "known, so this is an unweighted average of your course GPAs on a "
+            "0-100 scale.  Here is where the number came from:"
+        )
+        terms = " + ".join(f"{gpa:.2f}" for _, gpa in plain)
+        working = f"Unweighted total: ({terms}) / {len(plain)} = {value:.2f}"
+    else:
+        value = None
+        headline = "**No CGPA yet**"
+        explanation = (
+            "None of your courses has a graded assignment yet, so there is "
+            "nothing to average.  Here is what your classrooms hold:"
+        )
+        working = ""
+
+    parts = [headline, "", explanation, ""]
+    parts.extend(lines)
+    if skipped_marks or skipped_max:
+        parts.append("")
+        parts.append(
+            f"{skipped_marks} assignment(s) had no mark yet and {skipped_max} "
+            "had no maximum marks; those were left out of the average."
+        )
+    if working:
+        parts.append("")
+        parts.append(working)
+
+    notes: list[str] = []
+    for name in unknown_credits:
+        notes.append(
+            f"{name}: the credit hours of this course are not known, so it is "
+            "left out of the weighting."
+        )
+    for name in without_marks:
+        notes.append(
+            f"{name}: no graded assignment yet, so the course is not counted."
+        )
+
+    link = ""
+    for course in courses:
+        link = str(course.get("link") or "")
+        if link:
+            break
+
+    return CommandResult(
+        "Your CGPA",
+        "\n".join(parts).strip(),
+        source="Google Classroom",
+        link=link,
+        notes=notes,
+    )
+
+
+def _profile(records: Records) -> CommandResult:
+    """What PUPA knows about the student.
+
+    It is the student's own facts and nothing else.  When there are none
+    yet it says so, because a profile that is empty and a profile that
+    has been cleared must not look the same.
+    """
+
+    facts = records.profile
+    if not facts:
+        return CommandResult(
+            "What I know about you",
+            "I do not know anything about you yet.\n\n"
+            "Tell me — \"remember my name is Rasel\" — and I will keep it with "
+            "your account, and use it from then on.",
+        )
+    lines = []
+    for fact in facts:
+        key = str(fact.get("key", "") or "")
+        value = str(fact.get("value", "") or "")
+        if not key or not value:
+            continue
+        lines.append(f"- your **{key}** is {value}")
+    if not lines:
+        return CommandResult(
+            "What I know about you",
+            "I do not know anything about you yet.",
+        )
+    return CommandResult(
+        "What I know about you",
+        "These are the things you have told me about yourself:\n\n" + "\n".join(lines),
+    )
+
+
+def _reminders(records: Records) -> CommandResult:
+    """The reminders the student has set.
+
+    Only the ones that have not been said yet are listed: a reminder
+    that has already rung is not waiting for anything.
+    """
+
+    waiting = [item for item in records.reminders if not item.get("done")]
+    if not waiting:
+        return CommandResult(
+            "Your reminders",
+            "You have no reminders waiting.\n\n"
+            "Tell me \"remind me to submit the ENG 105 assignment tomorrow at 11\" "
+            "and I will keep it, and tell you when it is time.",
+        )
+    lines = []
+    for item in waiting:
+        text = str(item.get("text", "") or "")
+        when = _moment(item.get("at", 0))
+        lines.append(f"- **{text}** — {when}")
+    return CommandResult(
+        "Your reminders",
+        "These are the reminders you have set:\n\n" + "\n".join(lines),
+    )
+
+
+def _important(records: Records) -> CommandResult:
+    """The things worth the student's attention.
+
+    Every line says **why** it is there, because a student told that
+    something matters is entitled to ask why, and the reason has to be
+    the reason that was actually used.
+    """
+
+    items = records.important
+    if not items:
+        return CommandResult(
+            "What matters right now",
+            "Nothing stands out right now — nothing in your classrooms or your "
+            "groups mentions a deadline, an exam or a notice.\n\n"
+            "I keep looking, and I will tell you the moment something does.",
+        )
+    lines = []
+    for item in items[:8]:
+        title = str(item.get("title", "") or "")
+        why = str(item.get("why", "") or "")
+        source = str(item.get("source", "") or "")
+        head = f"- **{title}**"
+        if why:
+            head += f" — {why}"
+        if source:
+            head += f" _(from {source})_"
+        lines.append(head)
+    more = "" if len(items) <= 8 else f"\n\n...and {len(items) - 8} more."
+    return CommandResult(
+        "What matters right now",
+        "These are the things worth your attention:\n\n" + "\n".join(lines) + more,
+    )
+
+
+def _chats(records: Records) -> CommandResult:
+    """The conversations the student had before.
+
+    They are kept with the account, so they are still here after the
+    service has been restarted, and they are the student's own: no
+    endpoint anywhere takes a student id.
+    """
+
+    chats = records.chats
+    if not chats:
+        return CommandResult(
+            "Your earlier chats",
+            "There are no earlier chats of yours for me to recall yet.",
+        )
+    lines = []
+    for chat in chats[:10]:
+        title = str(chat.get("title", "") or "").strip() or "(no title)"
+        when = str(chat.get("at", "") or "")
+        turns = int(chat.get("turns", 0) or 0)
+        word = "turn" if turns == 1 else "turns"
+        stamp = when[:16].replace("T", " ")
+        lines.append(f"- **{title}** — {turns} {word}, last touched {stamp}")
+    more = "" if len(chats) <= 10 else f"\n\n...and {len(chats) - 10} more."
+    return CommandResult(
+        "Your earlier chats",
+        "These are the conversations I have kept for you:\n\n" + "\n".join(lines) + more,
+    )
+
+
+#: The words that carry no meaning when two things are compared.  A
+#: student says "remind me about the lab report", and the record says
+#: "Lab report 3"; the words that are only there to make a sentence
+#: are not part of the name.
+_STOPWORDS = {
+    "the",
+    "a",
+    "an",
+    "my",
+    "me",
+    "i",
+    "about",
+    "please",
+    "remind",
+    "that",
+    "this",
+    "it",
+    "of",
+    "to",
+    "and",
+    "for",
+    "on",
+    "my assignment",
+}
+
+
+def _significant_words(text: str) -> set[str]:
+    """The words of a phrase that name something."""
+
+    cleaned = re.sub(r"[^a-z0-9 ]+", " ", str(text or "").lower())
+    return {word for word in cleaned.split() if word and word not in _STOPWORDS}
+
+
+def find_deadline(records: Records, phrase: str) -> tuple[str, datetime.date] | None:
+    """The deadline a phrase is talking about, if the record knows one.
+
+    "Remind me about the lab report" is a request about something the
+    student already has, and the record knows when that something is
+    due.  So the time is not guessed at: it is **read out of the
+    assignment's own due date**, and the student is told what it is.
+
+    Returns the title of the thing and the day it is due, nearest
+    deadline first, or nothing when the phrase names nothing that has a
+    deadline.
+    """
+
+    words = _significant_words(phrase)
+    if not words:
+        return None
+    found: list[tuple[datetime.date, str]] = []
+    for work in _every_assignment(records.courses):
+        title = str(work.get("title", "") or "")
+        date = _as_date(str(work.get("due", "") or ""))
+        if not title or date is None:
+            continue
+        if _is_turned_in(work) or _is_given(work):
+            continue
+        title_words = _significant_words(title)
+        if not title_words:
+            continue
+        if title_words <= words or (len(words) >= 2 and words <= title_words):
+            found.append((date, title))
+    if not found:
+        return None
+    found.sort(key=lambda pair: pair[0])
+    return found[0][1], found[0][0]
+
+
+def _your_day(records: Records) -> CommandResult:
+    """The day, in one answer.
+
+    One stop means one stop: the classes that are left today, the work
+    that is waiting, the reminders that are due, and the things worth
+    knowing -- each one from the source it came from.  A section whose
+    source could not be read **says so**, so that a thin day is never
+    mistaken for an empty one, and an empty list is never read as
+    "nothing to do".
+    """
+
+    today = _today()
+    blocks: list[str] = []
+
+    # -- the classes that are left today
+    todays = [
+        event
+        for event in records.events
+        if _as_date(str(event.get("start", "") or "")) == today
+    ]
+    if todays:
+        lines = []
+        for event in todays[:8]:
+            start = str(event.get("start", "") or "")
+            clock = start[11:16] if len(start) >= 16 else ""
+            line = f"- **{event.get('title', '')}**"
+            if clock:
+                line += f" -- {clock}"
+            if event.get("location"):
+                line += f" -- {event['location']}"
+            if event.get("meet_link"):
+                line += f" -- {event['meet_link']}"
+            lines.append(line)
+        blocks.append("**Classes left today**\n" + "\n".join(lines))
+    elif records.events:
+        first = records.events[0]
+        start = str(first.get("start", "") or "")
+        clock = start[11:16] if len(start) >= 16 else ""
+        when = f"{_nice_date(start)}" + (f" at {clock}" if clock else "")
+        blocks.append(
+            "**Classes left today**\n"
+            f"- Nothing else today. Your next class is **{first.get('title', '')}** "
+            f"on {when}."
+        )
+    else:
+        missing = _not_connected(records, "Google Calendar")
+        if missing:
+            blocks.append("**Classes left today**\n- " + missing)
+
+    # -- the work that is waiting
+    waiting: list[tuple[datetime.date, dict[str, Any]]] = []
+    for work in _every_assignment(records.courses):
+        date = _as_date(str(work.get("due", "") or ""))
+        if date is None or _is_turned_in(work) or _is_given(work):
+            continue
+        if date <= today:
+            waiting.append((date, work))
+    waiting.sort(key=lambda pair: (pair[0], str(pair[1].get("title", ""))))
+    if waiting:
+        lines = []
+        for date, work in waiting[:8]:
+            course = str(work.get("course", "") or "")
+            head = f"- **{work.get('title', '')}**"
+            if course:
+                head += f" -- {course}"
+            head += f" -- due {_nice_date(str(work.get('due', '')))} ({_overdue(date, today)})"
+            lines.append(head)
+        blocks.append("**Work that is waiting**\n" + "\n".join(lines))
+    elif records.courses:
+        blocks.append(
+            "**Work that is waiting**\n"
+            "- Nothing is due today and nothing is late. The next deadline is "
+            "in the **Due this week** list."
+        )
+    else:
+        missing = _not_connected(records, "Google Classroom")
+        if missing:
+            blocks.append("**Work that is waiting**\n- " + missing)
+
+    # -- the reminders that are due
+    due_reminders = []
+    for item in records.reminders:
+        if item.get("done"):
+            continue
+        at = item.get("at")
+        try:
+            stamp = float(at or 0)
+        except (TypeError, ValueError):
+            continue
+        if stamp <= 0:
+            continue
+        moment = datetime.datetime.fromtimestamp(stamp).date()
+        if moment <= today:
+            due_reminders.append((moment, stamp, str(item.get("text", "") or "")))
+    if due_reminders:
+        due_reminders.sort(key=lambda item: item[1])
+        lines = []
+        for moment, stamp, text in due_reminders[:6]:
+            clock = datetime.datetime.fromtimestamp(stamp).strftime("%H:%M")
+            lines.append(f"- **{text}** -- {_days_off(moment, today)} ({clock})")
+        blocks.append("**Reminders**\n" + "\n".join(lines))
+
+    # -- the things worth knowing
+    if records.important:
+        lines = []
+        for item in records.important[:3]:
+            title = str(item.get("title", "") or "")
+            why = str(item.get("why", "") or "")
+            lines.append(f"- **{title}**" + (f" -- {why}" if why else ""))
+        blocks.append("**Worth knowing**\n" + "\n".join(lines))
+
+    # -- and the phone
+    unread = _unread_total(records)
+    if unread:
+        blocks.append(
+            "**Your phone**\n"
+            f"- {unread} unread message" + ("s" if unread != 1 else "") + " in your groups."
+        )
+
+    if not blocks:
+        return CommandResult(
+            "Your day",
+            "Nothing is on your record for today -- no classes, no work waiting, "
+            "no reminders due and nothing flagged.\n\n"
+            "Connect your accounts in the panel and I will keep this answer up to "
+            "date, and I will tell you the moment something changes.",
+        )
+
+    return CommandResult(
+        "Your day",
+        f"Here is today, {today.strftime('%d %b %Y')}:\n\n" + "\n\n".join(blocks),
+    )
+
+
+def _plan(records: Records) -> CommandResult:
+    """A plan for the week, worked out from the deadlines.
+
+    The plan is **made here, in code**, from the due dates the student
+    actually has: grouped by the day each thing is due, nearest first,
+    with the days left spelled out.  It is not a study advice invented
+    by a model -- it is the deadlines, arranged so that the nearest one
+    is the first thing on the page.
+    """
+
+    today = _today()
+    horizon = today + datetime.timedelta(days=7)
+
+    buckets: dict[datetime.date, list[dict[str, Any]]] = {}
+    for work in _every_assignment(records.courses):
+        date = _as_date(str(work.get("due", "") or ""))
+        if date is None or _is_turned_in(work) or _is_given(work):
+            continue
+        if date < today or date > horizon:
+            continue
+        buckets.setdefault(date, []).append(work)
+
+    if not buckets:
+        missing = _not_connected(records, "Google Classroom")
+        if missing:
+            return CommandResult(
+                "A plan for the week",
+                missing + "\n\nConnect Google Classroom and I can lay the "
+                "deadlines out for you.",
+                source="Google Classroom",
+            )
+        lines = []
+        if records.events:
+            first = records.events[0]
+            start = str(first.get("start", "") or "")
+            clock = start[11:16] if len(start) >= 16 else ""
+            lines.append(
+                f"- Your next class is **{first.get('title', '')}** on "
+                f"{_nice_date(start)}" + (f" at {clock}." if clock else ".")
+            )
+        for item in records.reminders:
+            if item.get("done"):
+                continue
+            lines.append(f"- You asked to be reminded: **{item.get('text', '')}**.")
+            break
+        if not lines:
+            return CommandResult(
+                "A plan for the week",
+                "Nothing is due in the next seven days, and there is nothing on "
+                "your calendar to work towards.\n\n"
+                "I will keep looking, and I will tell you the moment there is.",
+            )
+        return CommandResult(
+            "A plan for the week",
+            "Nothing is due in the next seven days.\n\n" + "\n".join(lines),
+        )
+
+    blocks = []
+    total = 0
+    for date in sorted(buckets):
+        works = buckets[date]
+        total += len(works)
+        lines = []
+        for work in works:
+            course = str(work.get("course", "") or "")
+            head = f"- **{work.get('title', '')}**"
+            if course:
+                head += f" -- {course}"
+            lines.append(head)
+        blocks.append(
+            f"**{date.strftime('%a %d %b')}** ({_days_off(date, today)})\n"
+            + "\n".join(lines)
+        )
+
+    busiest = max(buckets, key=lambda date: len(buckets[date]))
+    busiest_count = len(buckets[busiest])
+    tail = f"\n\n**{total} thing" + ("s" if total != 1 else "") + " in seven days."
+    if busiest_count > 1:
+        tail += (
+            f" Your heaviest day is {busiest.strftime('%a %d %b')} "
+            f"with {busiest_count}."
+        )
+    return CommandResult(
+        "A plan for the week",
+        "Here is your week, nearest deadline first:\n\n"
+        + "\n\n".join(blocks)
+        + tail
+        + "\n\nWant me to keep a reminder for the nearest one? Say "
+        "\"remind me about the "
+        + str(buckets[sorted(buckets)[0]][0].get("title", "first thing"))
+        + "\".",
+        source="Google Classroom",
+    )
+
+
+def _moment(value: Any) -> str:
+    """A moment as a student reads it."""
+
+    try:
+        stamp = float(value or 0)
+    except (TypeError, ValueError):
+        return "no time"
+    if stamp <= 0:
+        return "no time"
+    return datetime.datetime.fromtimestamp(stamp).strftime("%d %b %Y, %H:%M")
+
+
+def _help(records: Records) -> CommandResult:
+    """The overview: what this is, and everything that can be asked of it.
+
+    It is written here rather than by a model because a help text that
+    changes every time it is asked is not a help text.
+    """
+
+    lines = [
+        "**What this is.** An assistant for Presidency University that runs on "
+        "your own machine. It answers from the university's own documents, and "
+        "once you sign in, from your own record as well: your SIMS register, "
+        "your Google Classroom, your calendar and your WhatsApp groups. Every "
+        "answer names the source it came from.",
+        "",
+        "**Asking questions.**",
+        "- Any wording reaches the same answer: \"fee\", \"how much is the CSE "
+        "fee\" and \"what does the department charge\" are one question.",
+        "- Bangla works. Ask in Bangla and you are answered in Bangla.",
+        "- Typos are repaired from the corpus's own vocabulary.",
+        "- A follow-up keeps the thread: \"what about the hostel?\" means the "
+        "hostel, in the conversation you were already having.",
+        "- Name a course by its code -- \"ENG 105\" -- and the answer is about "
+        "**your** section of it, not somebody else's.",
+        "",
+        "**The commands** (the chips above the composer). These are not "
+        "questions: they read your own connected accounts and write the answer "
+        "in code.",
+        "- **Today** -- your classes, your work, your reminders and what matters, "
+        "in one answer. This is the one to start with.",
+        "- **Plan** -- your week laid out by deadline, nearest first, with the "
+        "heaviest day named.",
+        "- **Classrooms** -- the classrooms linked to your account.",
+        "- **Assignments** -- every assignment, with its due date and its state.",
+        "- **Missed** -- what is past its due date and not turned in.",
+        "- **Due this week** -- what is due in the next seven days.",
+        "- **Turned in** -- what you have already handed in.",
+        "- **CGPA** -- your CGPA, worked out from the marks in your classrooms "
+        "and the credit hours in your register.  A course whose credit hours "
+        "are not known is left out of the weighting and named, rather than "
+        "counted as a zero.",
+        "- **Next classes** -- what is next on your calendar.",
+        "- **Messages** -- your WhatsApp groups, the unread counts, the newest "
+        "messages.",
+        "- **About me** -- the things you have told PUPA about yourself.",
+        "- **Reminders** -- the reminders you have asked her to keep.",
+        "- **Important** -- the things worth your attention, and why each one "
+        "is there.",
+        "- **Earlier chats** -- the conversations she has kept for you.",
+        "",
+        "**Reminders.** Tell her when: \"remind me to submit the ENG 105 "
+        "assignment tomorrow at 11\", or \"remind me in two hours to call "
+        "home\".  She keeps it with your account, and tells you when it is "
+        "time -- once, not every minute.",
+        "",
+        "**Her memory of you.** \"remember my name is Rasel\", \"remember I am "
+        "in semester 5\" -- she keeps what you tell her, and says what she "
+        "knows when you ask.  \"forget my semester\" takes it back.",
+        "",
+        "**What matters.** She reads your classrooms and your groups all day, "
+        "and she triages them: a deadline, an exam, a notice, a file somebody "
+        "sent.  Each thing she names comes with the reason it was named.",
+        "",
+        "**Your own words.** Teach her a shorthand once and it keeps working: "
+        "\"remember that hw means homework\", and from then on \"hw due\" is "
+        "read as \"homework due\".  She learns it per account, and it can be "
+        "forgotten again.",
+        "",
+        "**When a command goes wrong.** If what you typed is close to one of "
+        "the commands but not quite, she says which one she thinks you meant "
+        "and gives you a button to press.",
+        "",
+        "**Talking to PUPA.** `@pupa help`, `@pupa dance`, `@pupa sit`, `@pupa "
+        "sleep`, `@pupa jump`, `@pupa wave`, `@pupa come here`, and `@pupa "
+        "what have I missed` -- which is the real thing, because she hands it "
+        "to the assistant.",
+        "",
+        "**What she will not do.** She does not answer about *other* "
+        "universities, and she does not answer about the world in general -- "
+        "she is for this one university. When the university's own documents "
+        "do not answer a question about it, she goes to the open web, says "
+        "which page the answer came from, and keeps the page so you can see "
+        "it for yourself (`what did you look up`).",
+        "",
+        "**What she learns.** Documents you give her and pages she fetches are "
+        "indexed straight away, and your corrections are learned too: tell her "
+        "she has the answer wrong and the correction is written into the "
+        "corpus. PUPA tells you when she has read something new, and what she "
+        "has read it from.",
+    ]
+    return CommandResult(
+        "How to use this",
+        "\n".join(lines),
+        source="",
+    )
+
+
+def _looked_up(records: Records) -> CommandResult:
+    """The pages PUPA went to the web for.
+
+    A question the university's own documents do not answer is answered
+    from the open web, and the page it was answered from is kept.  This is
+    the list of them, so the student can see what was looked up, when it
+    was read, and go to the page themselves.
+
+    The date is in the list because a page read last week is not a page
+    read today, and the student is the one who has to know which one they
+    are being given.
+    """
+
+    notes = records.web_notes
+    if not notes:
+        return CommandResult(
+            "What she looked up",
+            "I have not looked anything up on the web for this account yet.\n\n"
+            "When the university's own documents do not answer a question, I go "
+            "to the open web, say which page the answer came from, and keep the "
+            "page so you can see it for yourself.",
+            source="the open web",
+        )
+    lines = []
+    for note in notes:
+        question = str(note.get("question") or "").strip()
+        title = str(note.get("title") or "").strip()
+        url = str(note.get("url") or "").strip()
+        when = str(note.get("at") or "").strip()[:10]
+        line = f"- **{question}**" if question else "-"
+        if title:
+            line += f" -- {title}"
+        if url:
+            line += f" -- [open the page]({url})"
+        if when:
+            line += f" -- read on {when}"
+        lines.append(line)
+    return CommandResult(
+        "What she looked up",
+        f"I looked up {len(notes)} page(s) on the web for this account:\n\n"
+        + "\n".join(lines),
+        source="the open web",
+    )
+
+
+@dataclass
+class Command:
+    """One tool the student can trigger."""
+
+    name: str
+    title: str
+    #: What the chip on the panel says.
+    button: str
+    #: What the student may type to trigger it.
+    phrases: tuple[str, ...]
+    #: What it does, in one line, for the panel.
+    description: str
+    run: Callable[[Records], CommandResult]
+    #: True when the command needs no account of the student's own.
+    #: The help text is one of these: it describes what the assistant
+    #: can do, and that is true whether anybody is signed in or not.
+    public: bool = False
+
+
+COMMANDS: tuple[Command, ...] = (
+    Command(
+        name="today",
+        title="Your day",
+        button="Today",
+        phrases=(
+            "today",
+            "my day",
+            "what is on today",
+            "what's on today",
+            "what is happening today",
+            "what do i have today",
+            "whats on today",
+            "today's classes",
+            "todays classes",
+            "schedule for today",
+            "my schedule today",
+        ),
+        description="Your classes, your work, your reminders and what matters, in one answer.",
+        run=_your_day,
+    ),
+    Command(
+        name="plan",
+        title="A plan for the week",
+        button="Plan",
+        phrases=(
+            "plan",
+            "my plan",
+            "plan my week",
+            "weekly plan",
+            "study plan",
+            "plan for the week",
+            "what should i do this week",
+            "what should i do",
+            "help me plan",
+            "organise my week",
+            "organize my week",
+        ),
+        description="Your week, laid out by deadline, nearest first.",
+        run=_plan,
+    ),
+    Command(
+        name="help",
+        title="How to use this",
+        button="Help",
+        phrases=(
+            "help",
+            "how do i use this",
+            "what can you do",
+            "what can i ask",
+            "who are you",
+            "commands",
+            "overview",
+        ),
+        description="What this is, and everything you can ask of it.",
+        run=_help,
+        public=True,
+    ),
+    Command(
+        name="classrooms",
+        title="Your classrooms",
+        button="Classrooms",
+        phrases=(
+            "classrooms",
+            "my classrooms",
+            "my courses",
+            "list my classrooms",
+            "which classes am i in",
+        ),
+        description="The classrooms linked to your account.",
+        run=_classrooms,
+    ),
+    Command(
+        name="assignments",
+        title="Your assignments",
+        button="Assignments",
+        phrases=(
+            "assignments",
+            "my assignments",
+            "coursework",
+            "what assignments do i have",
+            "homework",
+        ),
+        description="Every assignment, with its due date and its state.",
+        run=_assignments,
+    ),
+    Command(
+        name="missing",
+        title="What you have missed",
+        button="Missed",
+        phrases=(
+            "what have i missed",
+            "what have i missed so far",
+            "missed",
+            "what is missing",
+            "what did i not submit",
+            "how much have i missed",
+        ),
+        description="What is past its due date and not turned in.",
+        run=_missing,
+    ),
+    Command(
+        name="due",
+        title="Due this week",
+        button="Due this week",
+        phrases=(
+            "what is due this week",
+            "due this week",
+            "what is due soon",
+            "upcoming deadlines",
+        ),
+        description="What is due in the next seven days.",
+        run=_due,
+    ),
+    Command(
+        name="submitted",
+        title="What you have turned in",
+        button="Turned in",
+        phrases=(
+            "what have i submitted",
+            "what have i turned in",
+            "submitted",
+            "turned in",
+        ),
+        description="What you have already handed in.",
+        run=_submitted,
+    ),
+    Command(
+        name="classes",
+        title="Your next classes",
+        button="Next classes",
+        phrases=(
+            "next classes",
+            "my next class",
+            "when is my next class",
+            "my timetable",
+            "what is next",
+        ),
+        description="What is next on your calendar.",
+        run=_classes,
+    ),
+    Command(
+        name="messages",
+        title="Your WhatsApp groups",
+        button="Messages",
+        phrases=(
+            "messages",
+            "my messages",
+            "whatsapp messages",
+            "unread messages",
+            "what did they say in the group",
+            "group messages",
+        ),
+        description="Your groups, the unread counts and the newest messages.",
+        run=_messages,
+    ),
+    Command(
+        name="cgpa",
+        title="Your CGPA",
+        button="CGPA",
+        phrases=(
+            "cgpa",
+            "my cgpa",
+            "calculate my cgpa",
+            "what is my cgpa",
+            "my grades",
+            "gpa",
+        ),
+        description="Your CGPA, worked out from the marks in your classrooms.",
+        run=_cgpa,
+    ),
+    Command(
+        name="profile",
+        title="What I know about you",
+        button="About me",
+        phrases=(
+            "about me",
+            "what do you know about me",
+            "what do you remember about me",
+            "what have i told you about me",
+            "do you remember me",
+            "who am i",
+        ),
+        description="The things you have told PUPA about yourself.",
+        run=_profile,
+    ),
+    Command(
+        name="reminders",
+        title="Your reminders",
+        button="Reminders",
+        phrases=(
+            "reminders",
+            "my reminders",
+            "what reminders do i have",
+            "what did i set a reminder for",
+        ),
+        description="The reminders you have asked PUPA to keep.",
+        run=_reminders,
+    ),
+    Command(
+        name="important",
+        title="What matters right now",
+        button="Important",
+        phrases=(
+            "what is important",
+            "anything important",
+            "what should i know",
+            "what matters",
+            "anything urgent",
+            "what is urgent",
+        ),
+        description="The things worth your attention, and why they are there.",
+        run=_important,
+    ),
+    Command(
+        name="chats",
+        title="Your earlier chats",
+        button="Earlier chats",
+        phrases=(
+            "earlier chats",
+            "my chats",
+            "previous chats",
+            "what did i ask",
+            "what did i ask you",
+            "recall",
+            "last chat",
+        ),
+        description="The conversations PUPA has kept for you.",
+        run=_chats,
+    ),
+    Command(
+        name="looked_up",
+        title="What she looked up",
+        button="Looked up",
+        phrases=(
+            "what did you look up",
+            "what did you look up on the web",
+            "what have you looked up",
+            "web pages you looked up",
+            "what did you find on the web",
+        ),
+        description="The pages you went to the web for, and where they were.",
+        run=_looked_up,
+    ),
+)
+
+BY_NAME = {command.name: command for command in COMMANDS}
+
+
+def match(text: str) -> Command | None:
+    """The command a line of text asks for, if it asks for one.
+
+    A command is triggered by its name or by one of its phrases, with or
+    without the name the student gives the assistant in front of it
+    ("PUPA, what have I missed?").
+    """
+
+    lowered = (text or "").strip().lower()
+    if not lowered:
+        return None
+    # The name in front of the request is dropped: "pupa, ..." is the
+    # student addressing the assistant, not a different question.
+    lowered = re.sub(r"^\s*(pupa|pupa|ultron|hey|ok|okay|please)\b[:,]?\s*", "", lowered)
+    lowered = lowered.rstrip(" .?!")
+    for command in COMMANDS:
+        if lowered == command.name or lowered in command.phrases:
+            return command
+    # "what have i missed" with a word in front of it is still the same
+    # request, so the phrases are matched as a phrase inside the line.
+    for command in COMMANDS:
+        for phrase in command.phrases:
+            if len(phrase) > 6 and phrase in lowered:
+                return command
+    return None
+
+
+def catalogue() -> list[dict[str, Any]]:
+    """The commands, for the interface."""
+
+    return [
+        {
+            "name": command.name,
+            "title": command.title,
+            "button": command.button,
+            "description": command.description,
+            "phrases": list(command.phrases),
+        }
+        for command in COMMANDS
+    ]
+
+
+def notices(
+    records: Records,
+    previous: dict[str, Any] | None = None,
+) -> tuple[list[dict[str, str]], dict[str, Any]]:
+    """What is new since PUPA last looked.
+
+    The state that comes back is what was told last time, so a notice is
+    given **once**: a deadline two days away is news on Monday and
+    nagging on Tuesday.
+
+    The first look is a special case.  Everything in the account is new
+    at that moment, and a student told about two hundred assignments
+    they already knew about would be told nothing at all.  So the first
+    look says only what is urgent, and everything else is simply
+    remembered.
+    """
+
+    previous = previous or {}
+    first_look = not previous
+    known = dict(previous.get("assignments") or {})
+    known_unread = int(previous.get("unread") or 0)
+
+    found: list[dict[str, str]] = []
+    current: dict[str, str] = {}
+
+    today = _today()
+    soon = today + datetime.timedelta(days=2)
+
+    for work in _every_assignment(records.courses):
+        title = str(work.get("title") or "").strip()
+        course = str(work.get("course") or "").strip()
+        if not title:
+            continue
+        key = f"{course} {title}".strip()
+        current[key] = str(work.get("due") or "")
+        if _is_turned_in(work) or _is_given(work):
+            continue
+        date = _as_date(work.get("due", ""))
+        if date is None or key in known:
+            continue
+        if date <= soon:
+            if date == today:
+                when = "today"
+            elif date == today + datetime.timedelta(days=1):
+                when = "tomorrow"
+            else:
+                when = _nice_date(work.get("due", ""))
+            found.append(
+                {
+                    "kind": "deadline",
+                    "title": f"{course} — {title}",
+                    "text": f"is due {when} and has not been turned in.",
+                }
+            )
+        elif not first_look:
+            found.append(
+                {
+                    "kind": "new",
+                    "title": f"{course} — {title}",
+                    "text": f"is new, and is due {_nice_date(work.get('due', ''))}.",
+                }
+            )
+
+    unread = _unread_total(records)
+    if unread > known_unread:
+        found.append(
+            {
+                "kind": "messages",
+                "title": f"{unread} unread message" + ("" if unread == 1 else "s"),
+                "text": "in your WhatsApp groups.",
+            }
+        )
+
+    return found, {"assignments": current, "unread": unread}

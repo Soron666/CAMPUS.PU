@@ -1,0 +1,395 @@
+CAMPUS.PU -- THE QUESTIONS A STUDENT CAN ASK
+Presidency University, Department of Computer Science & Engineering
+=============================================================
+
+This is the inventory of what you can ask CAMPUS.PU: every kind of
+question a student of this university asks, written the way students
+write it, including the ways they get it wrong.
+
+91 questions are listed below.  76 of them have an answer
+in your account (your SIMS record), in the files you have uploaded, in
+the university's published documents, or in arithmetic over those.
+
+The other 15 have no answer anywhere -- not in your record, not
+in a file, not on the university website -- and for those the assistant
+says so plainly and says why.  A refusal there is the correct answer,
+not a failure, and they are listed at the end of this file.
+
+Ask in whatever shape your question arrives in:
+
+  * the way you talk        "whats the date of my final exam"
+  * a fragment              "theory final"      "cse322 exam date"
+  * with a typo             "plz tell me the fees for msc"
+  * in Bangla               "আমার ফাইনাল পরীক্ষার তারিখ কবে?"
+  * in two languages        "What is the semester fee of BSc in CSE?"
+  * by voice                the microphone button in the chat
+  * as a follow-up          "and the room?"
+  * two questions at once   "What is my CGPA and my attendance?"
+
+A question about your own record is answered from your record.  A
+question about the university is answered from the university's own
+documents.  A question about the world is answered from the web, and
+marked as external so you can tell.
+
+YOUR OWN RECORD (SIMS)
+----------------------
+The answer is in your own student record.  Sign in and it is yours alone.
+
+  [R001]  What is my CGPA?
+        The number is in the SIMS record.
+
+  [R002]  what is my cgpa
+        Lower case and no question mark. A student types this on a phone.
+
+  [R003]  my cgpa?
+        A fragment. The student typed three words and hit send.
+
+  [R004]  How many credits have I earned?
+        The credit total is in the record.
+
+  [R005]  Which courses did I pass in the last semester?
+
+  [R006]  What grade did I get in CSE322?
+        A course named in the question.
+
+  [R007]  what grade did i get in cse322
+        All lower case.
+
+  [R008]  Show me my result for the last semester
+        An instruction, not a question.
+
+  [R012]  What classes do I have today?
+
+  [R013]  When is my next class?
+
+  [R014]  Who teaches CSE401?
+
+  [R015]  Which room is my CSE402 class in?
+
+  [R016]  How many classes do I have on Monday?
+        A count over the record.
+
+  [R017]  When is my final exam?
+        The question that started this. The answer must be the student's own
+        row.
+
+  [R018]  when is my lab exam
+        A fragment.
+
+  [R019]  When is my CSE471 final exam?
+        A course named in the question pins the row.
+
+  [R020]  What time does my final exam start?
+
+  [R021]  Where is my exam held?
+        The SIMS exam page is a menu, but the student's own uploaded exam
+        routine holds the rooms -- 'CSE402, Section 19, Room 512' -- and the
+        answer is read out of the student's own document.
+
+  [R022]  Who is the invigilator for my exam?
+        The SIMS exam page is a menu, but the student's own uploaded exam
+        routine names the invigilator -- 'Invigilator: shasanul, owaliur' --
+        so the answer is read out of the student's own document.
+
+  [R023]  Which courses am I registered for this semester?
+
+  [R024]  How many credits am I taking?
+
+  [R027]  How much have I paid so far?
+
+  [R028]  Do I have any dues left?
+
+  [R029]  What is my scholarship status?
+        The record holds the waiver: the semester statement shows 'Total
+        Semester Waiver: 24,000 Taka' and the condition it was granted under
+        ('Less 100.00% Tuition Waiver').
+
+  [F003]  cse322 exam date
+        No question word at all.
+
+  [F006]  What are my CGPA and my attendance?
+        Two questions in one line. Both have to be answered.
+
+  [F007]  When is my final exam and who teaches it?
+
+  [B002]  আমার ফলাফল কত?
+
+  [B004]  আমার ল্যাব এক্সাম কবে?
+
+  [R043]  what have I missed?
+        The record has no attendance page and Google Classroom is not
+        connected, so the answer says which page is missing and what to
+        connect -- it is not a bare refusal.
+
+  [R044]  which assignments have I missed?
+        The coursework is in Google Classroom, which is not connected.
+
+  [R045]  what is the latest on WhatsApp?
+        Answered from the linked phone -- and never from the web, which used
+        to answer it with Meta's blog about WhatsApp's new features.
+
+  [R046]  any new message in the CSE group?
+        A question about a group is a question about the student's own phone,
+        even when it does not say WhatsApp. It was answered with the Canadian
+        Securities Exchange.
+
+  [R047]  How much have I missed so far? also shows unread whatsapp group messages
+        Two questions in one: what was missed, and the unread messages of the
+        groups. Both parts have to be answered -- the record's gap and the
+        messages of the phone.
+
+  [R048]  which groups am I in?
+        The groups of the linked phone, with their names -- including the
+        ones that have not said anything, which no list built from the
+        messages could hold.
+
+  [R049]  what are my unread whatsapp messages?
+        The newest messages of the student's groups, which are the unread
+        ones, with the time they were sent.
+
+  [R057]  I dont have ENG 105
+        A course code and nothing else. The register is what answers it --
+        which courses the student has, and which one this is not.
+
+
+THE FILES YOU HAVE UPLOADED
+---------------------------
+The answer is in a file you have given the assistant -- your exam routine, your notice, your own notes.
+
+  [D001]  What does my uploaded exam routine say?
+        The question names the document.
+
+  [D002]  Which courses are in the lab routine I uploaded?
+
+  [D003]  How many students are in my exam section?
+        A count over a row of an uploaded file.
+
+  [D006]  Summarise the notice I uploaded
+        A summary, not a row.
+
+  [F004]  exam routine
+
+  [R039]  my theory exam schedule
+        The written (theory) schedule, not the laboratory one. The two say
+        almost the same words, and the question was answered with the
+        laboratory date, the laboratory room and the laboratory teacher.
+
+  [R040]  theory final
+        Two words and no question word. It used to be refused, because
+        nothing in the corpus matched the two words together.
+
+  [R041]  when is my final exam
+        The final examination is in December; the laboratory examination is
+        on 27 November. The answer has to be the first one.
+
+  [R042]  my lab exam routine
+        The laboratory schedule -- the other one.
+
+  [R051]  আমার ফাইনাল পরীক্ষার তারিখ কবে?
+        The written examination, in December -- not the laboratory one on 27
+        November, which is what a Bangla question used to be answered with,
+        because the kind of schedule was read in English only.
+
+  [R052]  theory
+        One word. It names the written schedule, and the answer is the
+        student's own row of it.
+
+  [R053]  only 18
+        Two words, continuing the schedule question: the rows of the 18th. It
+        was searched on the open web and answered with adult video
+        directories.
+
+  [R054]  give me theory exam routine
+        The routine of the student's own programme: their rows and not the
+        hundred other rows of the same table.
+
+  [R055]  only for my courses
+        A follow-up that names no schedule: the kind is taken from the turn
+        before, and the rows are the student's own.
+
+  [R056]  I want theory
+        The word 'theory' on its own is the written schedule, so the answer
+        is the student's own row of it.
+
+
+THE UNIVERSITY'S PUBLISHED DOCUMENTS
+------------------------------------
+The answer is in what the university has published: the admissions pages, the fees, the curriculum, the notices.
+
+  [D007]  What is the latest circular on the university website?
+        The university publishes its notices in the corpus (the Notices &
+        Events pages), so this is a corpus question. The word the student
+        uses -- circular -- is the word the university uses for notice.
+
+  [D008]  Is the admission deadline still open?
+        The corpus publishes the admission status (Admission for Spring 2027
+        is currently open). It does not publish a deadline *date*, so the
+        answer says that in one line and gives the status that is published.
+
+  [C001]  What are the admission requirements for CSE?
+
+  [C002]  how much is the tuition fee for bsc cse?
+        All lower case, the way it is typed on a phone.
+
+  [C004]  Who is the chairman of the CSE department?
+
+  [C005]  What are the library hours?
+        The Modern Library page publishes 'Access thousands of books,
+        journals and digital resources 24/7' -- that is the access hours. The
+        Office of the Library page says materials must be returned 'during
+        working hours' without saying when those are, so the answer gives the
+        24/7 and names what is not published.
+
+  [C006]  What is the emergency contact number of the medical centre?
+
+  [C007]  What is the grading policy?
+        /about/policies lists policy titles and no text, so there is no full
+        grading policy -- but the admissions page publishes the one rule that
+        governs grades ('The general requirement for accepting a course is B
+        or above'), and that is the answer. A refusal would be refusing a
+        rule the university does publish.
+
+  [F008]  Can you please tell me about the scholarship?
+        Politeness must not change the answer.
+
+  [F010]  What is the requirment for taking admission?
+        A misspelling of 'requirement'.
+
+  [F011]  What is the semester fee of BSc in CSE?
+        English with the Bangla way of saying 'of'.
+
+  [B001]  মেডিকেল সেন্টারের জরুরি নম্বর কত?
+
+  [R050]  What is the tuition fee for the BSc in CSE programme?
+        Two pages of the university give two totals: the admissions pages,
+        the academic calendar and the CSE department's fee page give
+        7,47,800, and the CSE department's 'Programs Offering' page gives
+        7,29,800. The answer gives the figure the university publishes and
+        names the page that differs.
+
+
+ARITHMETIC OVER WHAT YOU ALREADY HAVE
+-------------------------------------
+The answer is a sum, a count or a comparison over the record or the documents -- done in code, so the figures are exact.
+
+  [R030]  How much do I owe the university?
+        A total over the fee table and the student's credits.
+
+  [R031]  If I take 3 more courses at 3 credits each, how many credits will I have?
+        Arithmetic over the record. It has to be computed, not guessed.
+
+  [R032]  How many days are there until my final exam?
+        A date difference between the record and today.
+
+  [R034]  Which of my courses carries the most credits?
+        A comparison over the record.
+
+  [D004]  Sum up the total students across the rows of the schedule I uploaded
+        A total over a document.
+
+  [D005]  Which teacher takes the most courses in my uploaded schedule?
+        A comparison over a document.
+
+
+OUTSIDE THE UNIVERSITY
+----------------------
+The answer is not in the university at all, and the web is the only place it can come from.  Such an answer is marked as external.
+
+  [W001]  What is the latest news about Bangladesh universities?
+        Outside the university. Only the web can answer it, and it has to say
+        so.
+
+  [W002]  Who won the last CSE programming contest?
+        The corpus publishes the Programming Club and its workshops, but no
+        contest and no winner. The open web holds the winner of the CSE
+        Carnival -- an inter-university contest -- so the answer comes from
+        outside the university, labelled E, and it has to say so.
+
+  [W003]  What is the weather in Dhaka today?
+        Nothing in the corpus can know this.
+
+
+NO ANSWER EXISTS
+----------------
+These have no answer in your record, in your files, on the university website or anywhere else.  The assistant refuses them and says why -- and that is the correct answer.
+
+  [R009]  How many classes have I missed?
+        SIMS has no attendance page -- /students/attendance is a 404 -- so
+        the record holds no attendance to report. Refusing it is the correct
+        answer.
+
+  [R010]  What is my attendance percentage?
+        SIMS has no attendance page -- /students/attendance is a 404 -- so
+        the record holds no attendance to report. Refusing it is the correct
+        answer.
+
+  [R011]  In which course am I weakest on attendance?
+        SIMS has no attendance page -- /students/attendance is a 404 -- so
+        the record holds no attendance to compare. Refusing it is the correct
+        answer.
+
+  [R025]  Do I have any elective left to choose?
+        Which courses are the electives is a question about the curriculum,
+        and the CSE curriculum PDF is marked 'Coming soon' on the university
+        page. The record holds the courses the student is taking and not
+        which of them are electives, so refusing it is the correct answer.
+
+  [R026]  What is my seat number for the final exam?
+        The record does not hold seat numbers: the exam page in SIMS lists
+        the menu and no rows. It must be refused clearly.
+
+  [R033]  What percentage am I missing?
+        SIMS has no attendance page -- /students/attendance is a 404 -- so
+        there is no attendance to subtract from 100. Refusing it is the
+        correct answer.
+
+  [R035]  What assignments do I have due?
+        Google Classroom is not connected for this account, so no coursework
+        can be read. The refusal must say so.
+
+  [R036]  Have I submitted the CSE322 assignment?
+        Google Classroom is not connected for this account, so no coursework
+        can be read. The refusal must say so.
+
+  [R037]  What did my group say about the exam?
+        No WhatsApp group message has arrived on the linked phone yet. The
+        refusal must say so.
+
+  [R038]  Did anyone in my class share the study notes?
+        No WhatsApp group message has arrived on the linked phone yet. The
+        refusal must say so.
+
+  [C003]  What is the credit distribution for CSE 4th year?
+        The CSE curriculum PDF is marked 'Coming soon' on the university
+        page, so the credit distribution is not published. Refusing it is the
+        correct answer.
+
+  [C008]  What happens if I fail a course?
+        No published page states what happens when a course is failed. The
+        minimum grade requirement covers the grade, not the consequence.
+        Refusing it is the correct answer.
+
+  [F005]  hostel
+        No page of the university site mentions a hostel. Refusing it is the
+        correct answer.
+
+  [F009]  plz tell me the fees for msc
+        The university does not award an MSc: its programmes are BSc in CSE,
+        BSS, MSS, MBA, LLM and the undergraduate batches, and it publishes no
+        MSc fee. There is no MSc fee to quote, so refusing it is the correct
+        answer.
+
+  [B003]  পরীক্ষার ফি কত টাকা?
+        The corpus has no exam fee. It must be refused -- in Bangla.
+
+
+HOW TO READ THIS FILE
+---------------------
+Each question is listed with its number and, under it, the reason it
+is here -- what the answer comes from, or why there is no answer.
+
+  [answered]      there is an answer, and the assistant gives it
+  [no answer]     there is none, and the assistant says so and says why
+
+A refusal on a [no answer] question is a pass.  A refusal on an
+[answered] question is a gap, and it is counted as one.

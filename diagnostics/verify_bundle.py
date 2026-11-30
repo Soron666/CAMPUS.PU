@@ -65,6 +65,23 @@ def run(cmd: list[str], cwd: Path, timeout: int = 900) -> tuple[int, str]:
     return result.returncode, (result.stdout or "") + (result.stderr or "")
 
 
+def _free_port() -> int:
+    """A port nobody is using.
+
+    The check used to take a fixed one, and a student with a tab open
+    on that address was looking at the check's own throwaway service --
+    no account, no Gemini key, and a sign-in that failed the moment the
+    check stopped.  The operating system is asked for a port instead, so
+    the check never takes an address the student may be using.
+    """
+
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.bind(("127.0.0.1", 0))
+        return int(probe.getsockname()[1])
+
+
 def main() -> int:
     archive = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_ZIP
     if not archive.exists():
@@ -73,8 +90,14 @@ def main() -> int:
 
     print(f"bundle: {archive}  ({archive.stat().st_size / 1_048_576:.1f} MB)")
 
-    with tempfile.TemporaryDirectory(prefix="campuspu-verify-") as folder:
-        root = Path(folder)
+    # The extraction directory is removed by hand rather than by
+    # `TemporaryDirectory`, because a file handle that Windows has not
+    # released yet would make the cleanup raise -- and a verification
+    # that dies in its cleanup reports nothing at all.  A leftover
+    # directory is a nuisance; a check that never printed is a lie.
+    folder = tempfile.mkdtemp(prefix="campuspu-verify-")
+    root = Path(folder)
+    try:
         with zipfile.ZipFile(archive) as zf:
             names = zf.namelist()
             zf.extractall(root)
@@ -89,7 +112,22 @@ def main() -> int:
             [sys.executable, "-m", "campus_pu", "doctor"],
             project,
         )
-        check("doctor passes", code == 0, out.strip().splitlines()[-1] if out.strip() else "")
+        # A clean extraction has **no API key**: the key is never
+        # shipped, and the doctor is right to say so.  What must not
+        # happen is a problem with the project itself -- a missing
+        # index, a corpus that will not load, a service that will not
+        # start.  So the key is the one complaint that is allowed.
+        problems = [
+            line.strip()
+            for line in out.splitlines()
+            if line.strip().startswith("- ")
+        ]
+        allowed = [line for line in problems if "no Gemini API key" in line]
+        check(
+            "doctor passes",
+            len(problems) == len(allowed),
+            "; ".join(problems) if problems else out.strip().splitlines()[-1],
+        )
         check(
             "the index is in the bundle",
             (project / "index" / "manifest.json").exists(),
@@ -126,6 +164,28 @@ def main() -> int:
             not any("/data/" in n.replace("\\", "/") for n in names),
         )
 
+        # The linked phone must not travel either.  The ``whatsapp``
+        # directory holds the WhatsApp session, the token the bridge
+        # answers to, and the messages that have come in -- and the
+        # messages are in the clear.  The bridge's packages must not
+        # travel either: they are a few hundred megabytes of downloads
+        # that the interface installs with one line.
+        linked_in_bundle = [
+            n
+            for n in names
+            if "/whatsapp/" in n.replace("\\", "/")
+            or n.replace("\\", "/").endswith("/whatsapp")
+        ]
+        check(
+            "no linked phone is in the bundle",
+            not linked_in_bundle,
+            ", ".join(linked_in_bundle[:5]),
+        )
+        check(
+            "no downloaded packages are in the bundle",
+            not any("/node_modules/" in n.replace("\\", "/") for n in names),
+        )
+
         print("\n-- the tests --")
         code, out = run([sys.executable, "run_tests.py"], project)
         tail = [line for line in out.splitlines() if "tests," in line or "failed" in line]
@@ -139,7 +199,13 @@ def main() -> int:
         check("the teaching loop works", code == 0, " | ".join(t.strip() for t in tail))
 
         print("\n-- the chat service --")
-        port = 8123
+        # **A free port, not a fixed one.**  The check used to take 8123,
+        # and a student with a tab open on that address was looking at
+        # the check's own throwaway service: no account, no Gemini key,
+        # and a sign-in that failed the moment the check stopped.  The
+        # port is asked of the operating system, so the check never
+        # takes an address the student may be using.
+        port = _free_port()
         env = dict(os.environ)
         env["PYTHONPATH"] = str(project)
         env["PYTHONIOENCODING"] = "utf-8"
@@ -419,11 +485,46 @@ def main() -> int:
                 str(share.get("url"))[:120],
             )
         finally:
+            # The service is stopped **properly**, not only killed.
+            #
+            # `python -m campus_pu web` starts a launcher that watches a
+            # service process, so terminating the process that was started
+            # here leaves the *child* running -- holding the extracted
+            # directory open -- and the temporary directory then cannot be
+            # removed on Windows.  The check that reported nothing because
+            # of a lock is worse than a check that failed.
+            stop_env = dict(os.environ)
+            stop_env["PYTHONPATH"] = str(project)
+            stop_env["PYTHONIOENCODING"] = "utf-8"
+            try:
+                subprocess.run(
+                    [sys.executable, "-m", "campus_pu", "stop"],
+                    cwd=str(project),
+                    env=stop_env,
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                )
+            except Exception:  # noqa: BLE001 - the kill below is the backstop
+                pass
             server.terminate()
             try:
                 server.wait(timeout=15)
             except subprocess.TimeoutExpired:
                 server.kill()
+            # A moment for the handles to be released.
+            time.sleep(1.0)
+    finally:
+        import shutil
+
+        for _ in range(3):
+            try:
+                shutil.rmtree(root, ignore_errors=False)
+                break
+            except OSError:
+                time.sleep(2.0)
+        else:
+            print(f"note: the extracted copy at {root} could not be removed")
 
     print()
     if FAILURES:

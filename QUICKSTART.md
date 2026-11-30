@@ -5,9 +5,11 @@ University. It retrieves from a curated corpus of official university
 pages, answers with a citation to the source, and **refuses when the
 corpus does not contain the answer** rather than inventing one.
 
-Everything runs on your own machine. No cloud inference, no API key, no
-account. The only thing that leaves the machine is the one-time download
-of the embedding model and the Ollama model weights.
+Everything runs on your own machine: the corpus, the index and your account
+are all local. The answers are written by **Google Gemini** — get a free key
+at [aistudio.google.com/apikey](https://aistudio.google.com/apikey) and paste
+it into the **AI model** panel in the top bar. Without a key the assistant
+still answers, from the corpus alone, and nothing leaves the machine.
 
 ---
 
@@ -78,12 +80,11 @@ invented a Wi-Fi password would be more impressive and less useful.
 | `run_campus_pu.bat doctor` | check the install **and prove it answers** |
 | `run_campus_pu.bat setup` | install whatever is missing |
 | `run_campus_pu.bat serve` | local HTTP API on `127.0.0.1:8077` |
-| `run_campus_pu.bat test` | run the test suite (304 tests) |
+| `run_campus_pu.bat test` | run the test suite (1067 tests) |
 | `run_campus_pu.bat eval` | run the 160-question benchmark |
 
-The launcher starts Ollama, pulls the model if it is missing, and builds
-the index if it is missing. First run takes a few minutes; after that it
-starts in seconds.
+The launcher builds the index if it is missing. First run takes a few
+minutes; after that it starts in seconds.
 
 ### On any computer
 
@@ -115,8 +116,11 @@ are told which one you are talking to.
 
 ## Your own record
 
-The corpus is public, so anybody can ask a university question without
-an account. **Your own** record needs one.
+The corpus is public, so anybody may ask a university question from
+the command line without an account. The **page** asks you to sign in
+before it will answer, because the page is also where *your own* record
+lives: the sign-in card stands where the composer would be, and the
+composer appears when there is an account.
 
 Click **Sign in** in the top bar. Signing up asks for your name, your
 email, a password of your own choosing, and — if you have one — your
@@ -135,12 +139,51 @@ you> How much have I missed so far?
 with their own citations, `[S1]`, `[S2]`, and the two are drawn
 differently so you can tell them apart.
 
+### The class links
+
+A teacher who posts the sheet of a class, or the meeting of a class, or
+the Zoom room of a class, in a message on your linked phone -- PUPA
+finds the link, tells you it has arrived, and keeps it. The
+notification opens the link when you click it, and afterwards you can
+simply ask:
+
+```
+you> what was the meet link for today's class?
+```
+
+**PUPA wears what the day is.** A knitted sweater in the cold, a
+raincoat in the monsoon, a nightcap in the small hours. And when you
+pick her up she behaves like a cat being carried: she hangs from your
+hand, wriggles, leans with the movement, and shakes herself off when
+you put her down.
+
+### When the university has not published it
+
+A question about **this** university that the university's own documents
+do not answer is looked up on the open web, and the answer says which
+page it came from and gives the address. A question about another
+university, or about the world in general, is not answered at all.
+
+The page is kept. The next time the same question comes, PUPA reads the
+same page again instead of searching a second time, and she tells you the
+page was read before. `what did you look up` lists them all:
+
+```
+you> what did you look up?
+
+  I looked up 2 page(s) on the web for this account:
+
+  - **what is the scholarship application deadline for CSE322?** --
+    Scholarship notice -- [open the page](https://pu.edu.bd/scholarship)
+    -- read on 2026-11-30
+```
+
 From the same panel you can connect:
 
 | | |
 |---|---|
 | **SIMS** | your attendance, results, schedule, fees and exam record |
-| **Google Classroom** | your courses and their coursework (your own Google Cloud client id and secret) |
+| **Google Classroom** | your courses and their coursework — **your Google address and your Google password**, and nothing else |
 | **Google Calendar** | your timetable, and a new Meet link on request |
 | **Zoom** | your meetings, and the ability to create one (your own access token) |
 | **WhatsApp** | share an answer into a group — this one works with **no configuration at all** |
@@ -156,6 +199,34 @@ Three rules hold underneath all of it:
 * a university question never reads your account. "What is the
   attendance *policy*?" is answered from the corpus and never touches
   SIMS.
+
+**Google is read in a browser.** Google's Classroom and Calendar draw
+themselves with JavaScript, so the assistant reads them the way you
+read them: in Chrome, with your own session, once the page has drawn
+itself. That is why your coursework, your due dates and your calendar
+appear without any Cloud project or OAuth key.
+
+**Google asks for the password again every so often.** The session it
+hands out is a session, and Google checks it. The assistant answers
+that by itself — the password is kept encrypted beside the session —
+so you are not sent to the panel every few weeks. If you would rather
+do it yourself, the Google card has a **Sign in again** button and a
+password box: press the button and a browser window opens with
+Google's own form in it, or leave the box empty and the assistant signs
+in with the password it kept.
+
+**What is kept can be taken away.** The account panel has a section,
+*What is stored on this machine*: the accounts you have attached, the
+copies of the documents that have been made, and the facts she has
+learned about you. Each one can be detached, removed or forgotten on its
+own, and the copies can be cleared at once.
+
+**The files that arrive on your phone are read.** A notice that arrives
+as a PDF, a marks sheet that arrives as a spreadsheet and a noticeboard
+that arrives as a photograph are read with the corpus's own readers — so
+**a picture is read by OCR** — and saved as your own material under the
+file's own name. They can then be answered from, cited by name, and
+removed again like anything else you supplied.
 
 ---
 
@@ -199,10 +270,9 @@ The full answer, including when fine-tuning *would* be right, is in
 | | |
 |---|---|
 | Python | 3.11 or newer |
-| Ollama | [ollama.com/download](https://ollama.com/download) — or `winget install --id Ollama.Ollama -e` |
-| Model | `gemma3:1b` (~800 MB, pulled automatically on first run) |
-| RAM | 8 GB is enough; the model is 1B and runs on CPU |
-| Disk | ~1.5 GB for the model, the embedding model and the corpus |
+| Gemini API key | free, from [aistudio.google.com/apikey](https://aistudio.google.com/apikey) — optional, and pasted into the panel rather than installed |
+| RAM | 4 GB is enough |
+| Disk | ~200 MB for the embedding model and the corpus |
 
 The launcher creates a local `.venv` and installs the Python
 dependencies itself if they are missing.
@@ -262,10 +332,9 @@ copies of the same passage.
 
 ## If something is wrong
 
-`run_campus_pu.bat doctor` checks the interpreter, the index, the Ollama
-server and the model, then **asks a real question** and shows the
-answer. A health check that does not generate anything only proves the
-process is alive.
+`run_campus_pu.bat doctor` checks the interpreter, the index and the model
+key, then **asks a real question** and shows the answer. A health check that
+does not generate anything only proves the process is alive.
 
 Full detail — how it is built, what was measured, and what broke along
 the way — is in `docs/BUILD_REPORT.md`.

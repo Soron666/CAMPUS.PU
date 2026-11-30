@@ -85,14 +85,17 @@ def summarise(rows: list[dict]) -> dict:
 
 def main() -> int:
     settings = Settings.from_env()
-    settings.llm_provider = "ollama"
+    # The model that answers is Gemini, so the measurement is pinned to
+    # it: an "auto" run on a machine with no key would measure the
+    # offline answerer, which says nothing about the latency a student
+    # waits through.
+    settings.llm_provider = "gemini"
 
     index = IndexStore(settings).load()
     retriever = HybridRetriever(index, settings)
     assistant = build_assistant(settings, retriever, build_provider(settings))
 
-    print(f"model      : {settings.llm_model}")
-    print(f"keep_alive : {settings.ollama_keep_alive}")
+    print(f"model      : {settings.llm_model or '(the Gemini default)'}")
     print(f"max tokens : {settings.llm_max_tokens}")
     print(f"stop on repetition : {settings.llm_stop_on_repetition}")
     print(f"sources shown     : {settings.max_sources_shown}\n")
@@ -118,7 +121,6 @@ def main() -> int:
         "cold": summarise([cold]),
         "warm": summarise(warm),
         "model": settings.llm_model,
-        "keep_alive": settings.ollama_keep_alive,
         "max_tokens": settings.llm_max_tokens,
         "rows": warm,
     }

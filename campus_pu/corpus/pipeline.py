@@ -17,13 +17,13 @@ from typing import Any, Iterable
 import numpy as np
 
 from ..config import Settings
-from ..knowledge import MANUAL_DIRNAME
 from ..retrieval.dense import CachedEmbeddingBackend, EmbeddingBackend, build_backend
 from ..util import now_iso, read_json, slugify, stable_hash
 from .boilerplate import filter_boilerplate
 from .chunker import chunk_document
 from .loaders import Page, load_document
-from .models import Chunk, Document
+from .models import OFFICIAL_AUTHORITIES, Chunk, Document
+from .naming import best_name, header_text
 from .store import IndexStore
 
 SUPPORTED_SUFFIXES = {".pdf", ".txt", ".md", ".markdown", ".html", ".htm", ".docx", ".csv"}
@@ -175,13 +175,61 @@ def build_corpus(
         if twin is not None:
             if document.url and document.url not in twin.alt_urls:
                 twin.alt_urls.append(document.url)
+            # The same bytes under a different name is still a name
+            # worth keeping: the word a document is called by is often
+            # the only word that finds it.  "CSE Weekend FINAL Schedule
+            # - Fall 2026 (theory)" and "LAB Exam routine CSE" are the
+            # same file, and only one of the two names says "theory".
+            if (
+                document.title
+                and document.title.strip()
+                and document.title.strip() != twin.title.strip()
+                and document.title.strip() not in twin.alt_titles
+            ):
+                twin.alt_titles.append(document.title.strip())
             skipped.append(f"{path.name}: same content as {twin.title}")
             continue
         by_content[content_key] = document
 
         loaded_pairs.append((document, loaded))
 
+    # --- the name the document agrees with ---
+    #
+    # The same file can arrive twice under two names, and the names are
+    # not always right.  A student uploaded the CSE exam routine as
+    # "LAB Exam routine CSE" and then, again, as "CSE Weekend FINAL
+    # Schedule - Fall 2026 (theory)" -- and the second name is the
+    # correct one, because the file's own header says "FINAL
+    # Examination Schedule (CSE Weekend) Fall 2026".
+    #
+    # De-duplication keeps the name it meets first, so the written
+    # (theory) schedule was called "LAB Exam routine CSE" and answered
+    # theory questions with the laboratory date, the laboratory room and
+    # the laboratory teacher.  The other name is not thrown away -- it
+    # stays searchable and is still shown as "also filed as" -- but the
+    # name the document is *called* is the one its own words agree with.
+    for document, loaded in loaded_pairs:
+        if not document.alt_titles:
+            continue
+        header = header_text(
+            loaded.pages[0].text if loaded.pages else (loaded.text or "")
+        )
+        chosen = best_name(
+            [document.title, *document.alt_titles], header
+        )
+        if not chosen or chosen == document.title:
+            continue
+        document.alt_titles.remove(chosen)
+        document.alt_titles.append(document.title)
+        document.title = chosen
+
     # --- remove site furniture that repeats across documents ---
+    # The name of the folder that holds what the student supplied.  It
+    # is fetched here and not at the top of the file, because the
+    # knowledge store imports this module's package and importing it
+    # back at the top makes one of the two impossible to import first.
+    from ..knowledge import MANUAL_DIRNAME
+
     boilerplate_stats = {"removed": 0, "kept": 0, "distinct_blocks": 0}
     text_like = {"txt", "md", "html"}
     filterable = [
@@ -233,7 +281,20 @@ def build_corpus(
         backend_used = resolved.name
         model_used = resolved.model
         try:
-            embeddings = resolved.embed([chunk.text for chunk in chunks])
+            # The name of the student's own document goes into the
+            # embedding as well as into the words the lexical half
+            # searches for.  A question that uses the name of a
+            # document is asking for that document, and the paragraphs
+            # of it do not repeat the name in every line.  The names of
+            # collected pages are left out -- see ``chunk_document``.
+            embeddings = resolved.embed(
+                [
+                    f"{chunk.title}\n{chunk.text}"
+                    if (chunk.authority or "").strip().lower() not in OFFICIAL_AUTHORITIES
+                    else chunk.text
+                    for chunk in chunks
+                ]
+            )
         except Exception as error:
             embeddings = None
             backend_used = f"{resolved.name} (failed: {type(error).__name__})"

@@ -13,9 +13,7 @@ from campus_pu.config import Settings  # noqa: E402
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 settings = Settings.from_env()
-print("host:", settings.ollama_host)
-print("models:", vision.list_models(settings.ollama_host))
-print("vision model:", vision.find_vision_model(settings.ollama_host))
+print("model:", settings.llm_model or "(the Gemini default)")
 
 picture = Path(__file__).resolve().parent / "shots" / "_verify_notice.png"
 if not picture.exists():
@@ -38,7 +36,7 @@ if not picture.exists():
               fill="black", font=big)
     image.save(picture, "PNG")
 
-reading = vision.read_image(picture, host=settings.ollama_host)
+reading = vision.read_image(picture)
 print("\nread   :", reading.read)
 print("model  :", reading.model)
 print("note   :", reading.note)

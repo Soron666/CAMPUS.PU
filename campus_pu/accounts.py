@@ -196,6 +196,16 @@ class AccountStore:
                 fetched_at  TEXT NOT NULL,
                 PRIMARY KEY (user_id, key)
             );
+
+            CREATE TABLE IF NOT EXISTS conversations (
+                user_id     INTEGER NOT NULL,
+                session_id  TEXT NOT NULL,
+                title       TEXT NOT NULL DEFAULT '',
+                payload     TEXT NOT NULL DEFAULT '[]',
+                created_at  TEXT NOT NULL,
+                updated_at  TEXT NOT NULL,
+                PRIMARY KEY (user_id, session_id)
+            );
             """
         )
         self._connection.commit()
@@ -250,6 +260,52 @@ class AccountStore:
             "SELECT * FROM users WHERE email = ?", ((email or "").strip().lower(),)
         ).fetchone()
         return None if row is None else self._row_to_user(row)
+
+    @_serialised
+    def list_users(self) -> list[User]:
+        """Every account, oldest first.
+
+        The refresher needs this: it goes over the accounts that have
+        connectors and re-reads their records, and it must do so for each
+        of them without being told who they are.
+        """
+
+        rows = self._connection.execute("SELECT id FROM users ORDER BY id").fetchall()
+        users: list[User] = []
+        for row in rows:
+            user = self.get_user(int(row["id"]))
+            if user is not None:
+                users.append(user)
+        return users
+
+    @_serialised
+    def user_for_whatsapp_number(self, phone_number_id: str) -> User | None:
+        """The account a WhatsApp message belongs to.
+
+        Meta's webhook carries the phone number id the message arrived
+        on, and the student configured that same id when they connected
+        WhatsApp.  Matching the two is what turns an anonymous stream of
+        messages into a personal record: without it the messages belong
+        to nobody, and a message that belongs to nobody cannot be shown
+        to the student who is asking about their own group.
+        """
+
+        import json
+
+        wanted = (phone_number_id or "").strip()
+        if not wanted:
+            return None
+        rows = self._connection.execute(
+            "SELECT user_id, extra FROM connectors WHERE name = 'whatsapp'"
+        ).fetchall()
+        for row in rows:
+            try:
+                extra = json.loads(row["extra"] or "{}")
+            except ValueError:
+                continue
+            if str(extra.get("phone_number_id", "")).strip() == wanted:
+                return self.get_user(int(row["user_id"]))
+        return None
 
     @_serialised
     def authenticate(self, email: str, password: str) -> User:
@@ -433,6 +489,132 @@ class AccountStore:
     def _hash_token(token: str) -> str:
         return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
+    # -- conversations ----------------------------------------------------
+    #
+    # A signed-in student's chats belong to their account, not to the
+    # browser that happened to ask.  They are kept in the account
+    # database rather than in the service's memory so that they survive a
+    # restart of the service: a chat the student can see in the sidebar
+    # but cannot reopen after the server was stopped is a broken chat,
+    # not a forgotten one.
+    #
+    # The scoping rule holds here too.  Every read and write takes the
+    # signed-in user, so one student can never reach another's thread
+    # whatever they name it.
+
+    @_serialised
+    def save_conversation(
+        self,
+        user: User,
+        session_id: str,
+        *,
+        title: str = "",
+        turns: list[dict[str, Any]] | None = None,
+    ) -> None:
+        """Store a conversation of this user's, replacing any earlier one."""
+
+        import json
+
+        sid = (session_id or "").strip() or "default"
+        now = _iso(_now())
+        self._connection.execute(
+            "INSERT INTO conversations (user_id, session_id, title, payload,"
+            " created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)"
+            " ON CONFLICT(user_id, session_id) DO UPDATE SET"
+            " title = excluded.title, payload = excluded.payload,"
+            " updated_at = excluded.updated_at",
+            (
+                user.id,
+                sid,
+                title or "",
+                json.dumps(turns or [], ensure_ascii=False),
+                now,
+                now,
+            ),
+        )
+        self._connection.commit()
+
+    @_serialised
+    def list_conversations(self, user: User) -> list[dict[str, Any]]:
+        """This user's conversations, newest first.
+
+        The list carries a title, when there is one, and the number of
+        turns, so the sidebar can show the student what is there without
+        loading every conversation in full.
+        """
+
+        import json
+
+        rows = self._connection.execute(
+            "SELECT session_id, title, payload, created_at, updated_at"
+            " FROM conversations WHERE user_id = ?"
+            " ORDER BY updated_at DESC",
+            (user.id,),
+        ).fetchall()
+        listing: list[dict[str, Any]] = []
+        for row in rows:
+            try:
+                turns = json.loads(row["payload"])
+            except ValueError:
+                turns = []
+            listing.append(
+                {
+                    "id": row["session_id"],
+                    "title": row["title"] or "",
+                    "at": row["updated_at"],
+                    "turns": len(turns) if isinstance(turns, list) else 0,
+                }
+            )
+        return listing
+
+    @_serialised
+    def get_conversation(self, user: User, session_id: str) -> dict[str, Any] | None:
+        """One conversation of this user's turns, or nothing."""
+
+        import json
+
+        sid = (session_id or "").strip() or "default"
+        row = self._connection.execute(
+            "SELECT title, payload, created_at, updated_at FROM conversations"
+            " WHERE user_id = ? AND session_id = ?",
+            (user.id, sid),
+        ).fetchone()
+        if row is None:
+            return None
+        try:
+            turns = json.loads(row["payload"])
+        except ValueError:
+            turns = []
+        return {
+            "id": sid,
+            "title": row["title"] or "",
+            "at": row["updated_at"],
+            "created_at": row["created_at"],
+            "turns": turns if isinstance(turns, list) else [],
+        }
+
+    @_serialised
+    def delete_conversation(self, user: User, session_id: str) -> bool:
+        """Forget one conversation.  True when there was one to forget."""
+
+        sid = (session_id or "").strip() or "default"
+        cursor = self._connection.execute(
+            "DELETE FROM conversations WHERE user_id = ? AND session_id = ?",
+            (user.id, sid),
+        )
+        self._connection.commit()
+        return cursor.rowcount > 0
+
+    @_serialised
+    def delete_conversations(self, user: User) -> int:
+        """Forget every conversation of this user.  How many there were."""
+
+        cursor = self._connection.execute(
+            "DELETE FROM conversations WHERE user_id = ?", (user.id,)
+        )
+        self._connection.commit()
+        return int(cursor.rowcount or 0)
+
     # -- personal records ------------------------------------------------
 
     @_serialised
@@ -462,6 +644,54 @@ class AccountStore:
             return json.loads(row["payload"])
         except ValueError:
             return None
+
+    @_serialised
+    def list_records(self, user: User) -> list[dict[str, Any]]:
+        """Every cached record of this user, with the time it was read.
+
+        This is the inventory the student is shown when they ask what is
+        stored on the machine.  It is read from the same table the
+        cached data itself lives in, so what is listed is what is really
+        there -- and the key it is listed under is the key the delete
+        takes, so the student can remove exactly what they can see.
+        """
+
+        rows = self._connection.execute(
+            "SELECT key, payload, fetched_at FROM records WHERE user_id = ?"
+            " ORDER BY key",
+            (user.id,),
+        ).fetchall()
+        import json
+
+        records: list[dict[str, Any]] = []
+        for row in rows:
+            try:
+                payload = json.loads(row["payload"])
+            except ValueError:
+                payload = {}
+            records.append(
+                {
+                    "key": row["key"],
+                    "payload": payload if isinstance(payload, dict) else {},
+                    "fetched_at": row["fetched_at"],
+                }
+            )
+        return records
+
+    @_serialised
+    def delete_record(self, user: User, key: str) -> bool:
+        """Throw one cached record away.  True when there was one.
+
+        Only the copy goes.  The connection that filled it is a separate
+        thing, and a student may want the copy gone without giving the
+        account up.
+        """
+
+        cursor = self._connection.execute(
+            "DELETE FROM records WHERE user_id = ? AND key = ?", (user.id, key)
+        )
+        self._connection.commit()
+        return cursor.rowcount > 0
 
 
 def session_cookie(token: str, *, secure: bool = False) -> str:

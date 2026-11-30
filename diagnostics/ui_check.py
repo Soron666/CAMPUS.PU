@@ -525,6 +525,86 @@ def main() -> int:
         )
 
         # ------------------------------------------------------------------
+        # Megha: the second assistant, and the scope that goes with her.
+        print("\n-- the other assistant --")
+        switcher = page.locator("#personaSwitch")
+        check(
+            "the switcher offers both assistants",
+            switcher.count() > 0
+            and "Megha" in switcher.inner_text()
+            and "CAMPUS.PU" in switcher.inner_text(),
+            switcher.inner_text().replace("\n", " ") if switcher.count() else "no switcher",
+        )
+
+        page.click("#personaSwitch button:has-text('Megha')")
+        page.wait_for_timeout(700)
+        check(
+            "the title is the assistant's name",
+            "Megha" in page.inner_text("#appTitle"),
+            page.inner_text("#appTitle"),
+        )
+        check(
+            "the teaching doors are not offered to her",
+            not page.is_visible("#teachItBtn") and not page.is_visible("#teachBtn"),
+            "teach buttons are visible",
+        )
+        check(
+            "her scope is on screen before she is asked anything",
+            "university questions only" in page.inner_text("#welcomeScope").lower(),
+            page.inner_text("#welcomeScope")[:140].replace("\n", " "),
+        )
+
+        # A question about the student.  She must refuse it, and no
+        # source may be shown, because nothing was looked up.
+        page.fill("#input", "How much have I missed?")
+        page.press("#input", "Enter")
+        wait_for_turn(page)
+        time.sleep(1.0)
+        bodies = page.locator(".msg.msg-bot .answer")
+        last = bodies.nth(bodies.count() - 1)
+        her_answer = last.inner_text()
+        check(
+            "she refuses a question about the student",
+            "university questions only" in her_answer.lower(),
+            her_answer[:160].replace("\n", " "),
+        )
+        check(
+            "she shows no source for it",
+            page.locator(".msg.msg-bot .sources").count() == 0
+            or "no sources" in page.inner_text("#thread").lower()
+            or page.locator(".msg.msg-bot .cite").count() == 0,
+            "sources were shown",
+        )
+
+        # And she still answers what she is for.
+        page.fill("#input", "How many credit hours does the BSc in CSE programme require?")
+        page.press("#input", "Enter")
+        wait_for_turn(page)
+        time.sleep(1.0)
+        bodies = page.locator(".msg.msg-bot .answer")
+        last = bodies.nth(bodies.count() - 1)
+        check(
+            "she answers a university question",
+            len(last.inner_text().strip()) > 30,
+            last.inner_text()[:140].replace("\n", " "),
+        )
+
+        # Back to the default assistant, so the rest of the check and the
+        # next person to open the page find the plain one.
+        page.click("#personaSwitch button:has-text('CAMPUS.PU')")
+        page.wait_for_timeout(600)
+        check(
+            "the default assistant comes back",
+            "CAMPUS.PU" in page.inner_text("#appTitle"),
+            page.inner_text("#appTitle"),
+        )
+        check(
+            "the teaching doors come back with her",
+            page.is_visible("#teachItBtn"),
+            "the teach button is hidden",
+        )
+
+        # ------------------------------------------------------------------
         print("\n-- the console --")
         check("no page errors", not page_errors, "; ".join(page_errors[:3]))
         check("no console errors", not console_errors, "; ".join(console_errors[:3]))

@@ -78,22 +78,31 @@ def authorisation_url(
     client_id: str,
     redirect_uri: str,
     state: str,
+    login_hint: str = "",
 ) -> str:
-    """The URL the student opens to grant access."""
+    """The URL the student opens to grant access.
 
-    query = urllib.parse.urlencode(
-        {
-            "client_id": client_id,
-            "redirect_uri": redirect_uri,
-            "response_type": "code",
-            "scope": " ".join(SCOPES),
-            "access_type": "offline",
-            "prompt": "consent",
-            "include_granted_scopes": "true",
-            "state": state,
-        }
-    )
-    return f"{AUTHORISE_URL}?{query}"
+    ``login_hint`` is the student's own Google address.  Google puts it
+    in the sign-in box, so the student types their **password on
+    Google's own page** and this application never sees it: Google does
+    not allow any application to sign in to Classroom with a password,
+    and the honest way to help the student is to make the one field
+    they have to type smaller.
+    """
+
+    query = {
+        "client_id": client_id,
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": " ".join(SCOPES),
+        "access_type": "offline",
+        "prompt": "consent",
+        "include_granted_scopes": "true",
+        "state": state,
+    }
+    if login_hint.strip():
+        query["login_hint"] = login_hint.strip()
+    return f"{AUTHORISE_URL}?{urllib.parse.urlencode(query)}"
 
 
 def exchange_code(
