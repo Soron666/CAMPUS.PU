@@ -950,50 +950,78 @@ def build_router(
         # password session if there is not.  The student may have
         # connected either way, and the panel shows the same thing
         # whichever way it was done.
+        #
+        # **A password session is shown as the answering path read it.**
+        # The panel used to make a reading of its own, over plain HTTP,
+        # and a plain HTTP reading cannot renew a session that has gone
+        # old -- it has no way to answer Google's password prompt.  So
+        # the panel said "the session may have ended -- sign in again"
+        # while the answer, read a moment later in a browser, worked
+        # and had renewed the session by itself.  The panel shows the
+        # record that path keeps, so the two cannot disagree.
         token = resolver._google_access_token()
         session = None if token else resolver._google_session()
         if token or session:
-            try:
-                if token:
-                    course_list = google_api.courses(token)
-                else:
-                    course_list = google_session_api.classroom_courses(session)
-                for course in course_list:
-                    entry = {
-                        "name": course["name"],
-                        "section": course["section"],
-                        "teacher": course["teacher"],
-                        "assignments": [],
-                    }
-                    try:
-                        if token:
+            if token:
+                try:
+                    for course in google_api.courses(token):
+                        entry = {
+                            "name": course["name"],
+                            "section": course["section"],
+                            "teacher": course["teacher"],
+                            "assignments": [],
+                        }
+                        try:
                             works = google_api.coursework(token, course["id"])
-                        else:
-                            works = google_session_api.classroom_coursework(
-                                session, course["id"]
-                            )
-                        for work in works:
-                            entry["assignments"].append(
+                            for work in works:
+                                entry["assignments"].append(
+                                    {
+                                        "title": work["title"],
+                                        "due": work.get("due"),
+                                        "state": work.get("state"),
+                                        "link": work.get("link", ""),
+                                    }
+                                )
+                        except google_api.GoogleError:
+                            pass
+                        summary["classroom"].append(entry)
+                except google_api.GoogleError as error:
+                    summary["notes"].append(
+                        f"Google Classroom could not be read: {error}"
+                    )
+                try:
+                    summary["calendar"] = google_api.upcoming_events(token)
+                except google_api.GoogleError as error:
+                    summary["notes"].append(
+                        f"Google Calendar could not be read: {error}"
+                    )
+            else:
+                record = _store().get_record(user, "classroom") or {}
+                for course in record.get("courses") or []:
+                    summary["classroom"].append(
+                        {
+                            "name": course.get("name", ""),
+                            "section": course.get("section", ""),
+                            "teacher": course.get("teacher", ""),
+                            "assignments": [
                                 {
-                                    "title": work["title"],
-                                    "due": work.get("due"),
-                                    "state": work.get("state"),
+                                    "title": work.get("title", ""),
+                                    "due": work.get("due", ""),
+                                    "state": work.get("state", ""),
                                     "link": work.get("link", ""),
                                 }
-                            )
-                    except google_api.GoogleError:
-                        pass
-                    summary["classroom"].append(entry)
-            except google_api.GoogleError as error:
-                summary["notes"].append(f"Google Classroom could not be read: {error}")
-
-            try:
-                if token:
-                    summary["calendar"] = google_api.upcoming_events(token)
-                else:
-                    summary["calendar"] = google_session_api.calendar_events(session)
-            except google_api.GoogleError as error:
-                summary["notes"].append(f"Google Calendar could not be read: {error}")
+                                for work in (course.get("assignments") or [])
+                            ],
+                        }
+                    )
+                events = (_store().get_record(user, "calendar") or {}).get("events")
+                if events:
+                    summary["calendar"] = events
+                if not record.get("courses"):
+                    summary["notes"].append(
+                        "Google Classroom is connected but has not been read yet. "
+                        "Ask a question about your own record and it will be."
+                    )
 
         zoom_credentials = resolver._zoom_credentials()
         if zoom_credentials.configured():

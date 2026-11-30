@@ -709,13 +709,14 @@ stays where you put her.
   differently each time is not greeting you.
 * **She is carried the way a cat is carried.** Pick her up and she does
   not hang limply: one arm goes straight out to the side, the other paw
-  comes up over her face, her head is cocked over towards the paw, and a
-  hand is closed round her chest -- a palm, four fingers and a thumb. She
-  is **not standing on anything**: the legs that reach the floor are put
-  away and two legs that dangle are shown instead, bent at the knee with
-  the feet turned back. A cat that is carried and still has her feet on
-  the floor is a cat that is standing with a hand in the way. Put her
-  down and she shakes herself off.
+  comes up over her face, and her head is cocked over towards that paw.
+  She is **not standing on anything**: the legs that reach the floor are
+  put away and two legs that dangle are shown instead, bent at the knee
+  with the feet turned back. A cat that is carried and still has her
+  feet on the floor is a cat that is standing with a hand in the way.
+  **The somebody who is carrying her is not part of the cat** -- the hand
+  that was drawn round her chest read as a second creature grabbing her,
+  and it is gone. Put her down and she shakes herself off.
 * **She looks for things with a glass.** While she is searching she holds
   a magnifying glass in her paw and sweeps it about, and her eyes go with
   it -- and when the passages come back she tells you **where** she was
@@ -1020,7 +1021,11 @@ different questions -- the panel asked whether there was a connector
 record, and the answer asked whether there was a session that worked --
 so the panel could say CONNECTED while the answer said *"Google Classroom
 is not connected for this account"*. Both now ask the same question, in
-one place, and give the same answer.
+one place, and give the same answer. The record drawer shows **the
+reading the answer was built from**, rather than making a reading of its
+own: a plain HTTP reading cannot renew a session that has gone old, so
+it used to tell the student to sign in again while the answer, read a
+moment later in a browser, worked.
 
 **A password session is read in a browser.** Google's own web apps draw
 themselves with JavaScript: the Classroom home page is a shell that

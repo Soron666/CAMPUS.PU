@@ -1389,6 +1389,19 @@ behaviour, update the docstring -- these are quoted in the report.
     face has an outline of its own, or it is a patch of the same colour
     lying on her eye; and each finger of the hand has a dark edge under
     it, or the four of them run together into one striped blob.
+123. **The carried pose is the cat, and only the cat.** One arm out to
+    the side, the other paw up over her face, her head cocked over
+    towards it, and the legs that dangle. The human hand that was drawn
+    round her chest read as a second creature grabbing her, and it is
+    gone: **the somebody who is carrying her is not part of the cat.**
+    The first attempt at this rule took away the wrong arm -- PUPA's
+    own. The arm that reads as grabbing is the human one.
+124. **The panel shows the reading the answer was built from.** A
+    password session cannot renew itself over plain HTTP -- there is no
+    way to answer Google's password prompt without a browser -- so a
+    panel that makes a reading of its own says "sign in again" as soon
+    as the session has gone old, while the answer, read in a browser,
+    works. The record drawer shows the record the answering path keeps.
 
 ## Things that are known to be awkward
 
