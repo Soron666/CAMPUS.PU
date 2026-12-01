@@ -1467,6 +1467,16 @@ behaviour, update the docstring -- these are quoted in the report.
     old file is never taken away. A copy that is told where it lives
     (`--root`) keeps everything of its own and is a separate
     installation.
+134. **The bundle check keeps its own accounts, and reads the doctor's
+    complaints where they are.** The accounts live in one place on the
+    machine, so the check must point `CAMPUS_PU_ACCOUNTS_DIR` at a place
+    of its own: otherwise it makes its throwaway account in the
+    student's own database, and the second run of the check finds that
+    account already there and refuses to make it again. The doctor
+    answers two probe questions and prints the answers, and an answer is
+    markdown -- it carries its own `- ` bullets -- so the complaints are
+    read from under the `PROBLEMS` heading, not from every line that
+    begins with a dash.
 
 
 ## Things that are known to be awkward
