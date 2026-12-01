@@ -45,6 +45,44 @@ def check(label: str, ok: bool, detail: str = "") -> None:
         FAILURES.append(label)
 
 
+#: The complaints the doctor may make about the **machine** rather than
+#: about the bundle.  A key that was never shipped is not a defect of
+#: the bundle; neither is a machine whose packages differ from the ones
+#: the index was built with -- that machine simply answers by keyword
+#: until the index is rebuilt there.  Every other complaint is a defect.
+MACHINE_COMPLAINTS = ("no Gemini API key", "different embedding model")
+
+
+def doctor_problems(out: str) -> list[str]:
+    """The doctor's complaints, and nothing else.
+
+    The doctor answers two probe questions and prints the answers, and an
+    answer is markdown: it carries its own ``- `` bullets.  Reading every
+    line that starts with a dash therefore found the *answers*, not the
+    problems, and a bundle that was perfectly fine failed the check with
+    the doctor's own answer about the credit hours.  The complaints live
+    under the PROBLEMS heading, so that is where they are read from --
+    and when the heading is not there, the doctor had no complaints.
+    """
+
+    problems: list[str] = []
+    under = False
+    for line in out.splitlines():
+        stripped = line.strip()
+        if stripped == "PROBLEMS":
+            under = True
+            continue
+        if not under:
+            continue
+        if stripped.startswith("- "):
+            problems.append(stripped[2:].strip())
+        elif stripped and set(stripped) != {"-"}:
+            # The rule under the heading is a line of dashes; anything
+            # else after the complaints means the section has ended.
+            break
+    return problems
+
+
 def run(cmd: list[str], cwd: Path, timeout: int = 900) -> tuple[int, str]:
     env = dict(os.environ)
     env["PYTHONPATH"] = str(cwd)
@@ -107,6 +145,19 @@ def main() -> int:
             return 1
         print(f"extracted {len(names)} entries to {project}\n")
 
+        # The accounts live in one place on the machine now, so every copy
+        # reads and writes the same place -- this extracted copy included.
+        # The check would then make its throwaway account in the
+        # student's own database, and the second run of the check would
+        # find that account already there and refuse to make it again,
+        # which takes down every personal layer check with it.  The check
+        # gets a place of its own, and the bundle is then checked the way
+        # a new student finds it: no key, no account, no connection, and
+        # nothing left behind.
+        accounts_dir = root / "accounts"
+        accounts_dir.mkdir(parents=True, exist_ok=True)
+        os.environ["CAMPUS_PU_ACCOUNTS_DIR"] = str(accounts_dir)
+
         print("-- the project sees itself --")
         code, out = run(
             [sys.executable, "-m", "campus_pu", "doctor"],
@@ -117,12 +168,10 @@ def main() -> int:
         # happen is a problem with the project itself -- a missing
         # index, a corpus that will not load, a service that will not
         # start.  So the key is the one complaint that is allowed.
-        problems = [
-            line.strip()
-            for line in out.splitlines()
-            if line.strip().startswith("- ")
+        problems = doctor_problems(out)
+        allowed = [
+            line for line in problems if any(c in line for c in MACHINE_COMPLAINTS)
         ]
-        allowed = [line for line in problems if "no Gemini API key" in line]
         check(
             "doctor passes",
             len(problems) == len(allowed),

@@ -18,6 +18,36 @@ PROJECT_ROOT = PACKAGE_ROOT.parent
 _ENV_PREFIX = "CAMPUS_PU_"
 
 
+def shared_accounts_dir() -> Path:
+    """Where the student accounts live, for every copy on this machine.
+
+    The student has a lot of copies of CAMPUS.PU, and a connection is
+    worth nothing when it is only in one of them: "I have to connect it
+    every time" is what a per-copy accounts database makes a student
+    say.  So the accounts -- the account, its connections, its
+    conversations, its records and the key it is encrypted with -- live
+    in one place on the machine, and every copy reads and writes that
+    place.
+
+    The place is deliberately **not** inside a project.  A copy that is
+    moved, copied or thrown away must not take the student's own
+    account with it, and a copy that is unpacked over another must not
+    overwrite it.
+
+    It can be moved with ``CAMPUS_PU_ACCOUNTS_DIR``.
+    """
+
+    override = os.environ.get("CAMPUS_PU_ACCOUNTS_DIR")
+    if override:
+        return Path(override).expanduser()
+    if os.name == "nt":
+        base = os.environ.get("LOCALAPPDATA") or str(
+            Path.home() / "AppData" / "Local"
+        )
+        return Path(base) / "CAMPUS.PU"
+    return Path.home() / ".local" / "share" / "campus-pu"
+
+
 def load_dotenv(path: Path | None = None) -> None:
     """Read ``KEY=value`` lines from ``.env`` beside the code.
 
@@ -89,15 +119,22 @@ class Settings:
     corpus_dir: Path = PROJECT_ROOT / "corpus"
     index_dir: Path = PROJECT_ROOT / "index"
     cache_dir: Path = PROJECT_ROOT / ".cache"
-    #: The student accounts, in one SQLite file.  It lives beside the
-    #: corpus rather than inside it: the corpus is the university's
-    #: public material, the accounts are the students' own, and mixing
-    #: the two would put one person's record where another's project
-    #: might sweep it up.
-    accounts_db: Path = PROJECT_ROOT / "data" / "accounts.db"
+    #: The student accounts, in one SQLite file, in one place on this
+    #: machine -- shared by every copy of CAMPUS.PU, so a connection
+    #: the student made once is a connection they keep.  It lives
+    #: outside the project rather than beside the corpus: the corpus is
+    #: the university's public material, the accounts are the
+    #: students' own, and mixing the two would put one person's record
+    #: where another's project might sweep it up.
+    accounts_db: Path = shared_accounts_dir() / "accounts.db"
     #: The key that encrypts the SIMS passwords.  It is created on first
     #: use with restrictive permissions and it never leaves the machine.
-    accounts_key: Path = PROJECT_ROOT / "data" / "master.key"
+    accounts_key: Path = shared_accounts_dir() / "master.key"
+    #: Where the accounts of an **older** copy of CAMPUS.PU live, so
+    #: that they can be brought into the shared place once, with their
+    #: connections.  Nothing is ever taken away from here.
+    legacy_accounts_db: Path = PROJECT_ROOT / "data" / "accounts.db"
+    legacy_accounts_key: Path = PROJECT_ROOT / "data" / "master.key"
 
     # --- who is using it ---------------------------------------------------
     # Recorded as the provenance of anything the student supplies, so a
@@ -324,6 +361,8 @@ class Settings:
             self.cache_dir,
             self.accounts_db.parent,
             self.accounts_key.parent,
+            self.legacy_accounts_db.parent,
+            self.legacy_accounts_key.parent,
         ):
             path.mkdir(parents=True, exist_ok=True)
 
@@ -361,6 +400,8 @@ class Settings:
             embedding_model=pick("embedding_model", str),
             accounts_db=pick("accounts_db", Path),
             accounts_key=pick("accounts_key", Path),
+            legacy_accounts_db=pick("legacy_accounts_db", Path),
+            legacy_accounts_key=pick("legacy_accounts_key", Path),
             top_k_lexical=pick("top_k_lexical", int),
             top_k_dense=pick("top_k_dense", int),
             top_k_final=pick("top_k_final", int),
@@ -393,8 +434,13 @@ class Settings:
             settings.corpus_dir = settings.root / "corpus"
             settings.index_dir = settings.root / "index"
             settings.cache_dir = settings.root / ".cache"
+            # A copy that is told where it lives keeps everything of its
+            # own -- the accounts as well -- so it is a separate
+            # installation and there is nothing to bring across.
             settings.accounts_db = settings.root / "data" / "accounts.db"
             settings.accounts_key = settings.root / "data" / "master.key"
+            settings.legacy_accounts_db = settings.root / "data" / "accounts.db"
+            settings.legacy_accounts_key = settings.root / "data" / "master.key"
 
         for key, value in overrides.items():
             if value is None or not hasattr(settings, key):
@@ -409,6 +455,8 @@ class Settings:
                 settings.cache_dir = settings.root / ".cache"
                 settings.accounts_db = settings.root / "data" / "accounts.db"
                 settings.accounts_key = settings.root / "data" / "master.key"
+                settings.legacy_accounts_db = settings.root / "data" / "accounts.db"
+                settings.legacy_accounts_key = settings.root / "data" / "master.key"
                 continue
             setattr(settings, key, value)
 

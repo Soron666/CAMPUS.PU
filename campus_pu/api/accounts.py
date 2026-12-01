@@ -47,6 +47,7 @@ from ..accounts import (
     AccountStore,
     User,
     clear_session_cookie,
+    migrate_accounts,
     read_session_cookie,
 )
 from ..config import Settings
@@ -176,6 +177,19 @@ class Accounts:
                     Path(self.settings.accounts_db),
                     master_key=Path(self.settings.accounts_key),
                 )
+                # An older copy of CAMPUS.PU kept its accounts in its
+                # own folder, so a student who connected Google in one
+                # copy and opened another found the connection gone.
+                # The accounts are in one place on the machine now, and
+                # the old ones are brought there -- once.
+                try:
+                    migrate_accounts(
+                        self._store,
+                        Path(self.settings.legacy_accounts_db),
+                        Path(self.settings.legacy_accounts_key),
+                    )
+                except Exception:  # noqa: BLE001 - a migration must not stop the service
+                    pass
             return self._store
 
     @property

@@ -105,6 +105,226 @@ def _serialised(method):
     return wrapper
 
 
+def migrate_accounts(
+    store: "AccountStore",
+    legacy_db: Path,
+    legacy_key: Path,
+) -> dict[str, int]:
+    """Bring the accounts of an older copy into the shared place.
+
+    A student who connected Google in one copy of CAMPUS.PU and then
+    opened another one found the connection gone, and connected it
+    again.  The accounts are in one place on the machine now, and this
+    is what brings the old ones there: the accounts themselves, the
+    connections (the newest of each service wins), the conversations
+    and the records.
+
+    Nothing is taken away: the old file stays where it is, and the next
+    copy that starts brings whatever is left of it.
+    """
+
+    moved = {"users": 0, "connectors": 0, "conversations": 0, "records": 0, "sessions": 0}
+    legacy_db = Path(legacy_db)
+    if not legacy_db.exists():
+        return moved
+    try:
+        if legacy_db.resolve() == store.path.resolve():
+            return moved
+    except OSError:  # pragma: no cover - a path that cannot be resolved
+        pass
+
+    legacy_master: bytes | None = None
+    legacy_key = Path(legacy_key)
+    if legacy_key.exists():
+        try:
+            legacy_master = secret_box.load_or_create_master_key(legacy_key)
+        except Exception:  # noqa: BLE001 - a key that cannot be read is a key that is gone
+            legacy_master = None
+
+    legacy = sqlite3.connect(f"file:{legacy_db}?mode=ro", uri=True)
+    legacy.row_factory = sqlite3.Row
+    try:
+        # An older copy's database may not have every table: one of
+        # them was made before the chats were kept in the account.  So
+        # the tables are asked about first, and what is not there is
+        # simply not moved.
+        tables = {
+            str(row["name"])
+            for row in legacy.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            ).fetchall()
+        }
+        people = (
+            legacy.execute(
+                "SELECT id, name, email, password, created_at, last_login_at"
+                " FROM users"
+            ).fetchall()
+            if "users" in tables
+            else []
+        )
+        for person in people:
+            email = str(person["email"] or "").strip().lower()
+            existing = store._connection.execute(
+                "SELECT id FROM users WHERE email = ?", (email,)
+            ).fetchone()
+            if existing is None:
+                cursor = store._connection.execute(
+                    "INSERT INTO users (name, email, password, created_at, last_login_at)"
+                    " VALUES (?, ?, ?, ?, ?)",
+                    (
+                        person["name"],
+                        email,
+                        person["password"],
+                        person["created_at"],
+                        person["last_login_at"],
+                    ),
+                )
+                user_id = int(cursor.lastrowid or 0)
+                moved["users"] += 1
+            else:
+                user_id = int(existing["id"])
+
+            for connector in (
+                legacy.execute(
+                    "SELECT name, secret, account, extra, connected_at FROM connectors"
+                    " WHERE user_id = ?",
+                    (person["id"],),
+                ).fetchall()
+                if "connectors" in tables
+                else []
+            ):
+                current = store._connection.execute(
+                    "SELECT connected_at FROM connectors WHERE user_id = ? AND name = ?",
+                    (user_id, connector["name"]),
+                ).fetchone()
+                if current is not None and str(current["connected_at"] or "") >= str(
+                    connector["connected_at"] or ""
+                ):
+                    # The shared copy was connected more recently.
+                    continue
+                secret = ""
+                if connector["secret"] and legacy_master is not None:
+                    try:
+                        plain = secret_box.decrypt(
+                            str(connector["secret"]), legacy_master
+                        )
+                    except ValueError:
+                        plain = ""
+                    if plain:
+                        secret = secret_box.encrypt(plain, store._master)
+                store._connection.execute(
+                    "INSERT INTO connectors (user_id, name, secret, account, extra,"
+                    " connected_at) VALUES (?, ?, ?, ?, ?, ?)"
+                    " ON CONFLICT(user_id, name) DO UPDATE SET"
+                    " secret = excluded.secret, account = excluded.account,"
+                    " extra = excluded.extra, connected_at = excluded.connected_at",
+                    (
+                        user_id,
+                        connector["name"],
+                        secret,
+                        connector["account"],
+                        connector["extra"],
+                        connector["connected_at"],
+                    ),
+                )
+                moved["connectors"] += 1
+
+            for conversation in (
+                legacy.execute(
+                    "SELECT session_id, title, payload, created_at, updated_at"
+                    " FROM conversations WHERE user_id = ?",
+                    (person["id"],),
+                ).fetchall()
+                if "conversations" in tables
+                else []
+            ):
+                cursor = store._connection.execute(
+                    "INSERT OR IGNORE INTO conversations (user_id, session_id, title,"
+                    " payload, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        user_id,
+                        conversation["session_id"],
+                        conversation["title"],
+                        conversation["payload"],
+                        conversation["created_at"],
+                        conversation["updated_at"],
+                    ),
+                )
+                moved["conversations"] += max(0, cursor.rowcount or 0)
+
+            for record in (
+                legacy.execute(
+                    "SELECT key, payload, fetched_at FROM records WHERE user_id = ?",
+                    (person["id"],),
+                ).fetchall()
+                if "records" in tables
+                else []
+            ):
+                cursor = store._connection.execute(
+                    "INSERT OR IGNORE INTO records (user_id, key, payload, fetched_at)"
+                    " VALUES (?, ?, ?, ?)",
+                    (user_id, record["key"], record["payload"], record["fetched_at"]),
+                )
+                moved["records"] += max(0, cursor.rowcount or 0)
+
+            # The sessions too, so that the student who is signed in
+            # now is still signed in after the accounts have moved.
+            for session in (
+                legacy.execute(
+                    "SELECT token_hash, created_at, expires_at FROM sessions"
+                    " WHERE user_id = ?",
+                    (person["id"],),
+                ).fetchall()
+                if "sessions" in tables
+                else []
+            ):
+                store._connection.execute(
+                    "INSERT OR IGNORE INTO sessions (token_hash, user_id, created_at,"
+                    " expires_at) VALUES (?, ?, ?, ?)",
+                    (
+                        session["token_hash"],
+                        user_id,
+                        session["created_at"],
+                        session["expires_at"],
+                    ),
+                )
+                moved["sessions"] += 1
+        store._connection.commit()
+    finally:
+        legacy.close()
+    return moved
+
+
+def migrate_to_shared_place(settings: Any) -> dict[str, int]:
+    """Bring an older copy's accounts, connections and key into the shared place.
+
+    The Gemini key the student pasted comes with the accounts, and the
+    model is chosen from that key -- so this has to happen **before**
+    the provider is picked.  The service started with the offline
+    answerer while the key sat, encrypted and unread, in the file it
+    had just been moved into.
+    """
+
+    from .llm_settings import migrate_saved_key
+
+    shared_db = Path(str(getattr(settings, "accounts_db", "")))
+    shared_key = Path(str(getattr(settings, "accounts_key", "")))
+    legacy_db = Path(str(getattr(settings, "legacy_accounts_db", "")))
+    legacy_key = Path(str(getattr(settings, "legacy_accounts_key", "")))
+    moved: dict[str, int] = {}
+    store = AccountStore(shared_db, master_key=shared_key)
+    try:
+        moved = migrate_accounts(store, legacy_db, legacy_key)
+    finally:
+        store.close()
+    try:
+        if migrate_saved_key(settings, legacy_db.parent / "llm.json", legacy_key):
+            moved["gemini_key"] = 1
+    except Exception:  # noqa: BLE001 - a key that cannot be moved is a key that is gone
+        pass
+    return moved
+
+
 @dataclass
 class User:
     """One account."""

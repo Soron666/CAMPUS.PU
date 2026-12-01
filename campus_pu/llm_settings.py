@@ -20,6 +20,65 @@ def _path(settings: Any) -> Path:
     return Path(settings.accounts_db).parent / "llm.json"
 
 
+def migrate_saved_key(
+    settings: Any,
+    legacy_path: Path,
+    legacy_key: Path,
+) -> bool:
+    """Bring the Gemini key of an older copy into the shared place.
+
+    The key is encrypted with the master key, and the master key moves
+    with the accounts -- so the key is read with the **old** master key
+    and written again with the new one.  A student who pasted the key
+    once should not have to paste it again for every copy.
+    """
+
+    legacy_path = Path(legacy_path)
+    target = _path(settings)
+    if not legacy_path.exists():
+        return False
+    try:
+        if legacy_path.resolve() == target.resolve():
+            return False
+    except OSError:  # pragma: no cover
+        pass
+    try:
+        data = json.loads(legacy_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, json.JSONDecodeError):
+        return False
+    stored = str(data.get("gemini_key", "") or "")
+    if not stored:
+        return False
+    if saved_key(settings):
+        # The shared place already has a key, and it is the one the
+        # service is using.  A copy that starts later must not put an
+        # older key in its place.
+        return False
+    plain = ""
+    old_master = None
+    legacy_key = Path(legacy_key)
+    if legacy_key.exists():
+        try:
+            old_master = load_or_create_master_key(legacy_key)
+        except Exception:  # noqa: BLE001
+            old_master = None
+    if old_master is not None:
+        try:
+            plain = decrypt(stored, old_master)
+        except ValueError:
+            plain = ""
+    if not plain:
+        return False
+    target.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"gemini_key": encrypt(plain, _master(settings))}
+    target.write_text(json.dumps(payload), encoding="utf-8")
+    try:
+        os.chmod(target, 0o600)
+    except OSError:  # pragma: no cover
+        pass
+    return True
+
+
 def normalize_key(raw: str) -> str:
     """The key as it should be stored.
 

@@ -44,9 +44,14 @@ _CONSOLE_HANDLERS: list[Any] = []
 # ----------------------------------------------------------------------
 
 def pid_path(settings: Any) -> Path:
-    """Where this installation records the pid of its running service."""
+    """Where this installation records the pid of its running service.
 
-    return Path(settings.accounts_db).parent / "server.pid"
+    It is **this installation's** own file and not the shared place
+    where the accounts live: the student runs a copy per port, and two
+    copies sharing one pid file would stop each other's service.
+    """
+
+    return Path(settings.root) / "data" / "server.pid"
 
 
 def write_pid(settings: Any) -> None:
