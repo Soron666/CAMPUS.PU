@@ -127,7 +127,20 @@ class WhatsAppLink:
 
     def __init__(self, settings: Any, *, port: int = BRIDGE_PORT) -> None:
         self.settings = settings
-        self.root = Path(getattr(settings, "root", ".")) / "whatsapp"
+        # The phone lives **with the accounts**, so that a link belongs
+        # to the account that made it and follows that account from one
+        # copy of CAMPUS.PU to the next -- the same rule the accounts
+        # themselves follow.  A copy that is told where it lives keeps
+        # its own, because its accounts are its own as well.
+        self.root = Path(
+            getattr(settings, "phone_dir", None)
+            or (Path(getattr(settings, "root", ".")) / "whatsapp")
+        )
+        #: Where the phone lived before it moved in with the accounts.
+        #: What is there is moved, not copied: a student who has already
+        #: linked their phone must not have to scan the code again
+        #: because the project learned a better place to keep it.
+        self.legacy_root = Path(getattr(settings, "root", ".")) / "whatsapp"
         self.session_dir = self.root / "session"
         self.message_file = self.root / "messages.jsonl"
         self.status_file = self.root / "status.json"
@@ -219,8 +232,15 @@ class WhatsAppLink:
 
     # -- the bridge ------------------------------------------------------
 
-    def start(self) -> LinkStatus:
-        """Start the bridge, if it is not already running."""
+    def start(self, *, wait_for_code: bool = True) -> LinkStatus:
+        """Start the bridge, if it is not already running.
+
+        ``wait_for_code`` is for the first time, when the student has to
+        scan something.  When the phone has been linked before there is
+        no code to wait for -- the session is on disk and the bridge
+        reconnects by itself -- and waiting would hold the service up for
+        half a minute every time it starts.
+        """
 
         with self._lock:
             if self.process is not None and self.process.poll() is None:
@@ -238,6 +258,7 @@ class WhatsAppLink:
             except WhatsAppLinkError as error:
                 return LinkStatus(state="error", error=str(error))
 
+            self._move_the_old_session()
             self.root.mkdir(parents=True, exist_ok=True)
             self.session_dir.mkdir(parents=True, exist_ok=True)
             environment = dict(os.environ)
@@ -275,6 +296,8 @@ class WhatsAppLink:
                 )
             except OSError as error:
                 return LinkStatus(state="error", error=str(error))
+        if not wait_for_code:
+            return self.status()
         # The bridge needs a moment to ask for its QR code, and a bridge
         # that is *trying again* needs a moment longer: a session
         # WhatsApp refused is cleared and the pairing starts again, so
@@ -324,6 +347,60 @@ class WhatsAppLink:
                 except Exception:  # noqa: BLE001
                     pass
         return LinkStatus(state="not-started")
+
+    @property
+    def running(self) -> bool:
+        """Is the bridge process alive?
+
+        The bridge is a child process, and a child process dies for
+        reasons that have nothing to do with the service: the phone went
+        off the network, the machine slept, the node runtime was
+        updated.  A link that is only alive while somebody is looking at
+        the panel is not a link, so this is asked regularly and the
+        bridge is started again when the answer is no.
+        """
+
+        process = self.process
+        return process is not None and process.poll() is None
+
+    def resume(self) -> LinkStatus:
+        """Start the bridge again, without waiting for a code.
+
+        The phone has been linked before, so the session is on disk and
+        the bridge reconnects by itself: there is no code to wait for.
+        """
+
+        return self.start(wait_for_code=False)
+
+    def _move_the_old_session(self) -> None:
+        """Move the session to where the phone lives now.
+
+        The phone moved in with the accounts, so that a link belongs to
+        the account that made it and follows that account from one copy
+        of CAMPUS.PU to the next.  A student who had already linked
+        their phone must not have to scan the code again because of it,
+        so what was in the old place is moved -- never copied, and never
+        thrown away.
+        """
+
+        try:
+            if self.legacy_root.resolve() == self.root.resolve():
+                return
+        except OSError:
+            return
+        if self.session_dir.exists():
+            return  # there is already a session here
+        old_session = self.legacy_root / "session"
+        if not old_session.exists():
+            return
+        try:
+            self.root.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(old_session), str(self.session_dir))
+            old_token = self.legacy_root / "token"
+            if old_token.exists() and not self.token_file.exists():
+                shutil.move(str(old_token), str(self.token_file))
+        except OSError:
+            pass
 
     def unlink(self) -> LinkStatus:
         """Stop the bridge and forget the phone.
@@ -414,6 +491,22 @@ class WhatsAppLink:
             # status file says where it got to before it stopped.
             payload = self._status_from_file()
             stopped = True
+            if not payload and self.running:
+                # It **is** running, but it has not said anything yet.
+                # The library it loads is heavy and the first status
+                # comes ten seconds or so after the process starts.
+                # Saying "not started" then is a lie -- and it is the
+                # kind of lie that stops the panel from asking again,
+                # so the code would arrive at nobody.
+                return LinkStatus(
+                    state="starting",
+                    group_list=self._groups(),
+                    note=(
+                        "The bridge is starting. The code appears in a few "
+                        "seconds -- the first time can take a little while, "
+                        "because the phone's own library is loaded."
+                    ),
+                )
         state = str(payload.get("status") or "not-started")
         note = ""
         if stopped and state == "connected":

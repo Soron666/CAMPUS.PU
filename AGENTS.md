@@ -30,7 +30,7 @@ python -m campus_pu ingest     # rebuild the index
 python -m campus_pu ask "..."
 python -m campus_pu eval --workers 4 --output reports/eval.json
 python -m campus_pu serve
-python run_tests.py            # 1288 tests
+python run_tests.py            # 1303 tests
 ```
 
 ### The launcher
@@ -1475,8 +1475,29 @@ behaviour, update the docstring -- these are quoted in the report.
     account already there and refuses to make it again. The doctor
     answers two probe questions and prints the answers, and an answer is
     markdown -- it carries its own `- ` bullets -- so the complaints are
-    read from under the `PROBLEMS` heading, not from every line that
+    reads from under the `PROBLEMS` heading, not from every line that
     begins with a dash.
+135. **The phone belongs to an account.** The linked phone is recorded
+    against the account that scanned the code, and its messages are read
+    for that account and for no other -- a phone is somebody's own, and
+    the messages in it are theirs. Its home is beside the accounts, so a
+    link follows the account from one copy of CAMPUS.PU to the next, and
+    a session that was already linked is moved rather than asked for
+    again.
+136. **A bridge that is running but has not spoken yet is starting.**
+    The library the bridge loads takes ten seconds, so for ten seconds
+    there is no code and no answer. Saying "not started" then is a lie,
+    and it is the kind of lie that stops the panel asking again -- so
+    the code arrives at nobody. The request starts the bridge and
+    answers at once; the panel asks every two and a half seconds.
+137. **The bridge is watched, and the phone has a clock of its own.** A
+    bridge is a child process, and child processes die for reasons that
+    have nothing to do with the service, so the bridge is started again
+    when it is found dead -- the session is on disk, so it comes back by
+    itself. The phone is read every few seconds rather than every five
+    minutes, because a message in a group chat is a question being asked
+    now, and the point of linking a phone is that PUPA hears about it
+    while the conversation is going on.
 
 
 ## Things that are known to be awkward

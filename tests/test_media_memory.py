@@ -235,6 +235,12 @@ class TheRefresherRemembersTest(unittest.TestCase):
         records: dict = {}
         self.records = records
 
+        class _User:
+            id = 1
+
+        self.user = _User()
+        owner = self.user
+
         class _Store:
             def get_record(self, user, key):
                 return records.get(key)
@@ -245,6 +251,11 @@ class TheRefresherRemembersTest(unittest.TestCase):
             def connector_for(self, user, name):
                 return None
 
+            def phone_owner(self):
+                # The phone is read for the account that owns it, so the
+                # store has to say whose phone this is.
+                return owner
+
         self.store = _Store()
 
         class _Link:
@@ -254,11 +265,6 @@ class TheRefresherRemembersTest(unittest.TestCase):
                 return []
 
         self.link = _Link()
-
-        class _User:
-            id = 1
-
-        self.user = _User()
 
     def tearDown(self):
         self._reindex.stop()

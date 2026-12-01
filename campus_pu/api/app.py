@@ -59,7 +59,7 @@ from .. import bilingual
 from ..grounding.answerer import build_assistant
 from ..llm.provider import build_provider
 from ..retrieval.hybrid import HybridRetriever
-from ..refresh import BackgroundRefresher
+from ..refresh import BackgroundRefresher, PhoneWatcher
 from .. import APP_NAME, __version__
 from .accounts import Accounts, build_router as build_account_router
 
@@ -384,6 +384,38 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         state["refresher_thread"] = refresher_thread
         refresher_thread.start()
+
+    # The phone has its own thread and its own clock.  The other
+    # sources are read every five minutes, because a student's record
+    # does not change minute by minute -- but a message in a group chat
+    # is a question being asked now, and the whole point of linking a
+    # phone is that PUPA hears about it while the conversation is going
+    # on.  The thread also watches the bridge and starts it again when
+    # it is found dead: the session is on disk, so it comes back by
+    # itself and the student has nothing to do.
+    phone_thread: PhoneWatcher | None = None
+
+    @app.on_event("startup")
+    def _start_phone() -> None:
+        nonlocal phone_thread
+        if not settings.connector_refresh_enabled:
+            return
+        phone_thread = PhoneWatcher(
+            accounts.refresher, interval=float(settings.phone_poll_seconds)
+        )
+        state["phone_thread"] = phone_thread
+        phone_thread.start()
+
+    @app.on_event("shutdown")
+    def _stop_phone() -> None:
+        if phone_thread is not None:
+            phone_thread.stop()
+        # The bridge is a child process, and a child process that
+        # outlives the service holds the port and the session open.
+        try:
+            accounts.whatsapp_link.stop()
+        except Exception:  # noqa: BLE001 - the service is stopping anyway
+            pass
 
     @app.on_event("shutdown")
     def _stop_refresher() -> None:
@@ -1562,24 +1594,49 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def whatsapp_link_status(request: Request) -> dict[str, Any]:
         """What the interface shows about the linked phone."""
 
-        accounts.require_user(request)
+        user = accounts.require_user(request)
         status = accounts.whatsapp_link.status()
-        return status.to_dict()
+        payload = status.to_dict()
+        # Whose phone it is.  The link belongs to an account, and the
+        # panel has to say so: a phone that is linked to somebody else
+        # is not this student's phone, however connected it looks.
+        owner = accounts.store.phone_owner()
+        payload["owner"] = owner.email if owner is not None else ""
+        payload["mine"] = bool(owner is not None and owner.id == user.id)
+        return payload
 
     @app.post("/api/whatsapp/link")
     def whatsapp_link_start(request: Request) -> dict[str, Any]:
-        """Start the bridge, so that a QR code appears."""
+        """Start the bridge, so that a QR code appears.
 
-        accounts.require_user(request)
-        status = accounts.whatsapp_link.start()
+        The phone is recorded against the account that asked for it.
+        That is what makes the link follow the account from one copy of
+        CAMPUS.PU to the next, and what says whose messages the ones on
+        the phone are.
+        """
+
+        user = accounts.require_user(request)
+        # The bridge is started and the answer comes straight back.  The
+        # code arrives ten seconds or so later -- the bridge loads a heavy
+        # library before it says anything -- and a request that waited
+        # for it would look broken to the student pressing the button.
+        # The panel asks again every two and a half seconds instead.
+        status = accounts.whatsapp_link.start(wait_for_code=False)
+        if status.state not in ("not-installed", "error"):
+            accounts.store.link_phone(
+                user,
+                account=status.phone,
+                extra={"state": status.state},
+            )
         return status.to_dict()
 
     @app.delete("/api/whatsapp/link")
     def whatsapp_link_unlink(request: Request) -> dict[str, Any]:
         """Forget the phone.  The session goes with it."""
 
-        accounts.require_user(request)
+        user = accounts.require_user(request)
         status = accounts.whatsapp_link.unlink()
+        accounts.store.unlink_phone(user)
         return status.to_dict()
 
     @app.post("/api/whatsapp/history")
