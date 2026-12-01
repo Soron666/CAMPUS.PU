@@ -207,12 +207,66 @@ def _nice_date(value: str) -> str:
     return date.strftime("%d %b %Y").lstrip("0")
 
 
+#: The kinds of piece of coursework that are work the student hands
+#: in.  The Classwork tab holds materials as well as assignments -- a
+#: lecture slide, a course outline, a recording of the class -- and
+#: calling those assignments tells the student they have work to do
+#: that they do not have: "What assignments do I have?" came back with
+#: fifteen things, twelve of them lectures.
+_ASSIGNMENT_KINDS = frozenset(
+    {
+        "assignment",
+        "question",
+        "short_answer_question",
+        "multiple_choice_question",
+        "quiz",
+        "project",
+    }
+)
+
+#: The kinds that are not work to be handed in.
+_MATERIAL_KINDS = frozenset(
+    {"material", "topic", "announcement", "course_work", "text", "lesson"}
+)
+
+#: The titles that say a thing is a lecture, for when Google did not
+#: say what kind it is.  The course name is often in front of the name
+#: of the thing -- "CSE437 Course Outline" -- so the words are looked
+#: for anywhere in the title.
+_MATERIAL_TITLES = re.compile(
+    r"\b(lectures?|slides?|course outline|class recording|recordings?|handout)\b",
+    re.IGNORECASE,
+)
+
+
+def is_assignment(work: dict[str, Any]) -> bool:
+    """Is this piece of coursework work the student hands in?
+
+    Google writes the kind of a piece of coursework in ``workType``
+    (the API) and in ``data-stream-item-type`` (the page), and the
+    reader keeps it.  A material is not an assignment.
+    """
+
+    kind = str(work.get("type") or "").strip().lower()
+    if kind in _ASSIGNMENT_KINDS:
+        return True
+    if kind in _MATERIAL_KINDS:
+        return False
+    title = str(work.get("title") or "").strip()
+    return not _MATERIAL_TITLES.search(title)
+
+
 def _every_assignment(courses: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Every assignment of every course, with its course's name on it."""
+    """Every assignment of every course, with its course's name on it.
+
+    A material is left out: it is not work to be handed in.
+    """
 
     items: list[dict[str, Any]] = []
     for course in courses:
         for work in course.get("assignments") or []:
+            if not is_assignment(work):
+                continue
             entry = dict(work)
             entry["course"] = course.get("name", "")
             entry["course_id"] = course.get("id", "")
@@ -262,7 +316,9 @@ def _classrooms(records: Records) -> CommandResult:
         )
     lines = []
     for course in courses:
-        count = len(course.get("assignments") or [])
+        count = len(
+            [work for work in (course.get("assignments") or []) if is_assignment(work)]
+        )
         lines.append(
             f"- **{course.get('name', '')}**"
             + (f" ({course['section']})" if course.get("section") else "")
@@ -597,6 +653,8 @@ def _course_gpa(course: dict[str, Any]) -> tuple[float | None, int, int]:
     without_mark = 0
     without_max = 0
     for work in course.get("assignments") or []:
+        if not is_assignment(work):
+            continue
         mark = _first_number(work, _MARK_FIELDS)
         if mark is None:
             without_mark += 1

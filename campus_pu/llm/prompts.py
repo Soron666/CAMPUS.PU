@@ -81,6 +81,45 @@ SYSTEM_PROMPT_EXTERNAL = _SYSTEM_PROMPT_TEMPLATE.format(
 )
 
 
+#: The rule that says which language the answer is in.
+_LANGUAGE_RULE = "6. Answer in the same language as the question (English or Bangla)."
+
+#: The rule that replaces it when the student has asked for the answer
+#: in one language whatever the question was written in.
+_LANGUAGE_RULES = {
+    "english": (
+        "6. Answer in English, even when the question was asked in Bangla. "
+        "Write every course code, date, figure and name exactly as the "
+        "sources write it."
+    ),
+    "bangla": (
+        "6. Answer in Bangla, even when the question was asked in English. "
+        "Write every course code, date, figure and name exactly as the "
+        "sources write it."
+    ),
+}
+
+
+def system_prompt_in(language: str, base: str = SYSTEM_PROMPT) -> str:
+    """The system prompt for an answer that has to come in one language.
+
+    "Give the reply in English" is the previous question asked again,
+    and the answer is English even though the question was Bangla -- so
+    rule 6 has to be **replaced**, not obeyed.
+
+    The ordinary prompt is not touched: it comes from the same
+    template and stays byte for byte what it was, so the measured
+    behaviour of every other question does not move.
+    """
+
+    rule = _LANGUAGE_RULES.get((language or "").strip().lower())
+    if not rule:
+        return base
+    if _LANGUAGE_RULE not in base:
+        return base
+    return base.replace(_LANGUAGE_RULE, rule)
+
+
 REFUSAL_TEXT = (
     "I could not find that in the Presidency University documents I have.\n\n"
     "This assistant answers from its own corpus of official documents, and "

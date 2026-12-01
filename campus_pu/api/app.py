@@ -53,8 +53,9 @@ except ImportError:  # pragma: no cover - depends on the environment
     MULTIPART_AVAILABLE = False
 
 from ..config import Settings
-from ..conversation import Conversation, ConversationStore
+from ..conversation import Conversation, ConversationStore, is_correction
 from ..corpus.store import IndexStore
+from .. import bilingual
 from ..grounding.answerer import build_assistant
 from ..llm.provider import build_provider
 from ..retrieval.hybrid import HybridRetriever
@@ -1014,6 +1015,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             except Exception:  # noqa: BLE001 - a memory that cannot be read changes nothing
                 spoken = question
 
+        # "Give the reply in English" is not a new question: it is the
+        # **last** question, asked again in the other language.  It used
+        # to be refused with "I could not find that in the Presidency
+        # University documents I have" -- the one answer that helps
+        # nobody.
+        replay = bilingual.replay_language(spoken)
+        language = ""
+        again = False
+        correction = False
+        if conversation.turns:
+            last = conversation.turns[-1]
+            previous = last.question
+            if replay and previous.strip() and previous.strip() != spoken.strip():
+                language = replay
+                spoken = previous
+                again = True
+            elif is_correction(spoken, last.question, last.answer):
+                # The student is saying that the last answer was
+                # wrong.  The last question is asked again -- and if
+                # that question was a command, the command is done
+                # again, so the answer is the command's answer and not
+                # a model's reading of it.
+                spoken = previous
+                again = True
+                correction = True
+
         # A lesson is not a question.  "Remember that hw means homework"
         # is answered by remembering it, not by a model.
         taught = _taught_phrase(question)
@@ -1048,6 +1075,55 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if surprise_asked:
                 yield from _answer_a_surprise(user)
                 return
+            if correction:
+                # The last answer was a command's, and the student is
+                # saying it was wrong.  The command is done again.
+                #
+                # "What assignments do I have?" was answered with a
+                # list that held the lectures as well, and "these are
+                # lectures not assignments" was the student saying so.
+                # The answer is the command's answer, made again.
+                from .. import commands
+
+                command = commands.match(spoken)
+                if command is not None:
+                    try:
+                        records = (
+                            accounts.resolver(user).command_records()
+                            if user is not None
+                            else _empty_records()
+                        )
+                    except Exception as error:  # noqa: BLE001 - said to the student
+                        records = None
+                        failure = str(error)
+                    if records is not None:
+                        result = command.run(records)
+                        sources = [
+                            {
+                                "label": result.source or "your own record",
+                                "document": result.title,
+                                "snippet": "",
+                                "authority": "personal",
+                            }
+                        ]
+                        answer = {
+                            "question": spoken,
+                            "answer": result.text,
+                            "sources": sources,
+                            "citations": {},
+                            "refused": False,
+                            "personal": True,
+                        }
+                        conversation.add(spoken, result.text, False, sources)
+                        _remember_conversation(user, payload.session_id, conversation)
+                        yield _sse("meta", {"sources": sources})
+                        yield _sse("done", {"answer": answer})
+                        return
+                    yield from _answer_events(
+                        f"Your own record could not be read: {failure}"
+                    )
+                    return
+
             # The personal evidence is collected here, inside the
             # generator, so the response starts immediately and the
             # student sees the sources before the answer is written.
@@ -1059,6 +1135,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 top_k=payload.top_k,
                 history=conversation,
                 personal=personal,
+                language=language,
+                again=again,
             ):
                 kind = str(event.get("type", "message"))
                 body = {k: v for k, v in event.items() if k != "type"}
@@ -1071,7 +1149,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     answer.pop("retrieval", None)
                     answer.pop("retrieved_documents", None)
                     conversation.add(
-                        question,
+                        spoken if again else question,
                         str(answer.get("answer", "")),
                         bool(answer.get("refused", False)),
                         list(answer.get("sources") or []),

@@ -54,6 +54,7 @@ from ..llm.prompts import (
     WEB_REFUSAL_TEXT,
     build_grounded_prompt,
     build_no_evidence_prompt,
+    system_prompt_in,
 )
 from ..llm.provider import LLMProvider, ProviderError, build_provider
 from ..personal import asked_question, question_has_parts
@@ -119,6 +120,27 @@ REFUSAL_MARKERS = (
 #:
 #: It is only ever added to the *second* attempt, so the measured
 #: behaviour of the first attempt does not move.
+#: The paragraph that is added to the second attempt when the
+#: student's own record is what is in front of the model.  A passage
+#: that says what the record does **not** hold is not the whole
+#: record, and the model read one such passage and answered the student
+#: with it: "what is my exam syllabus" came back as "the exam page of
+#: your SIMS could not be read", while the classroom passage beside it
+#: held the teacher's own post about that very syllabus.
+#:
+#: The note names the passage by its **label**, because a model that is
+#: told "one of these is a note" has to work out which one; a model
+#: that is told "P4 is a note" does not.
+RESCUE_RECORD_NOTE = (
+    "\n\nONE OF THESE PASSAGES IS A NOTE ABOUT WHAT THE RECORD DOES NOT "
+    "HOLD: {labels}.\n"
+    "A passage that says a page could not be read is **not** the answer "
+    "to the question, and it does not mean the record holds nothing "
+    "about it.  Another passage may hold the answer, and that is the "
+    "one to answer from.  If none of the passages answers the question, "
+    "say so plainly.\n"
+)
+
 RESCUE_INSTRUCTION = (
     "\n\nA NOTE ON THESE PASSAGES:\n"
     "These passages were retrieved for this question, and the question's "
@@ -793,6 +815,12 @@ class PreparedAnswer:
     #: or the written one -- when it was named by the question or taken
     #: from the conversation.
     kind: str = ""
+    #: The language the answer has to be in, when the student asked for
+    #: it: "give the reply in English" is the previous question asked
+    #: again, and the answer is English even though the question was
+    #: Bangla.  Empty means the ordinary rule -- the answer is in the
+    #: language the question was asked in.
+    language: str = ""
     #: The English words that stand for the Bangla words of the question.
     #: Empty for an English question, and the reason the student's own
     #: document can be matched in a Bangla question at all: the document
@@ -854,6 +882,8 @@ class GroundedAssistant:
         top_k: int | None = None,
         history: Conversation | None = None,
         personal: Any = None,
+        language: str = "",
+        again: bool = False,
     ) -> Answer:
         """Answer one question.
 
@@ -895,7 +925,12 @@ class GroundedAssistant:
             return answer
 
         prepared = self._prepare(
-            question, top_k=top_k, history=history, personal=personal
+            question,
+            top_k=top_k,
+            history=history,
+            personal=personal,
+            language=language,
+            again=again,
         )
 
         # --- gate 1: is there enough evidence at all? ---
@@ -989,6 +1024,8 @@ class GroundedAssistant:
         top_k: int | None = None,
         history: Conversation | None = None,
         personal: Any = None,
+        language: str = "",
+        again: bool = False,
     ) -> Iterator[dict[str, Any]]:
         """Answer a question, yielding the answer while it is produced.
 
@@ -1023,7 +1060,11 @@ class GroundedAssistant:
             return
 
         prepared = self._prepare(
-            question, top_k=top_k, history=history, personal=personal
+            question,
+            top_k=top_k,
+            history=history,
+            personal=personal,
+            language=language,
         )
 
         # The gate runs before any text is produced, so a refusal arrives
@@ -1158,8 +1199,20 @@ class GroundedAssistant:
         top_k: int | None = None,
         history: Conversation | None = None,
         personal: Any = None,
+        language: str = "",
+        again: bool = False,
     ) -> PreparedAnswer:
-        """Retrieve, judge, and build the prompt -- without generating."""
+        """Retrieve, judge, and build the prompt -- without generating.
+
+        ``language`` is the language the answer has to be in, when the
+        student asked for one: "give the reply in English" is the
+        previous question asked again, and the answer is English even
+        though the question was Bangla.
+
+        ``again`` says the same thing without the language: the
+        student is saying the last answer was wrong, and the last
+        question is asked again.
+        """
 
         conversation_block = ""
         follow_up = False
@@ -1168,6 +1221,21 @@ class GroundedAssistant:
         if history is not None and history.has_history:
             follow_up = is_follow_up(question, has_history=True)
             conversation_block = history.prompt_block()
+            if language or again:
+                # A replay does not show the thread it is replaying.
+                #
+                # The thread holds the previous answer, in the language
+                # the student is asking to leave, and the model copies
+                # the answer it can see: the replay of a Bangla answer
+                # came back in Bangla, with the English rule sitting in
+                # the system prompt all the while.  The turn being
+                # replayed is the one being asked again -- so it does
+                # not need to be shown twice.
+                #
+                # A correction is the same thing: the last answer is
+                # the one that is wrong, and the model copies the
+                # answer it can see.
+                conversation_block = ""
 
         # --- reading the question in two languages ---
         # A Bangla question has to be searched for in English, because
@@ -1707,6 +1775,7 @@ class GroundedAssistant:
             off_topic=off_topic,
             multi_part=multi_part,
             kind=kind,
+            language=language,
             service_question=bool(getattr(personal, "service_question", False)),
             groups=groups,
             not_theirs=not_theirs,
@@ -1779,6 +1848,26 @@ class GroundedAssistant:
             return text
         return (text + "\n\n" + "\n".join(missing)).strip()
 
+    @staticmethod
+    def _answer_in_bangla(prepared: PreparedAnswer) -> bool:
+        """Is this answer to be in Bangla?
+
+        The ordinary rule is the question's own language.  The student
+        can overrule it -- "give the reply in English" is the previous
+        question asked again, and the answer is English even though the
+        question was Bangla -- and then the answer, and the refusal
+        that stands in for it, are in the language they asked for.
+        """
+
+        language = str(getattr(prepared, "language", "") or "").strip().lower()
+        if language == "english":
+            return False
+        if language == "bangla":
+            return True
+        return bilingual.is_bangla_question(
+            getattr(prepared, "question", "") or ""
+        )
+
     def _refusal_text(self, prepared: PreparedAnswer) -> str:
         """The refusal that fits the question.
 
@@ -1794,7 +1883,7 @@ class GroundedAssistant:
         corpus is silent.
         """
 
-        bangla = bilingual.is_bangla_question(getattr(prepared, "question", "") or "")
+        bangla = self._answer_in_bangla(prepared)
         if getattr(prepared, "off_topic", False):
             # Neither of the other two refusals fits: nothing was looked
             # up and nothing was missing.  This one says what the
@@ -1868,9 +1957,10 @@ class GroundedAssistant:
         move because the web learned to answer.
         """
 
+        language = str(getattr(prepared, "language", "") or "")
         if prepared.web_sources:
-            return SYSTEM_PROMPT_EXTERNAL
-        return SYSTEM_PROMPT
+            return system_prompt_in(language, SYSTEM_PROMPT_EXTERNAL)
+        return system_prompt_in(language, SYSTEM_PROMPT)
 
     @staticmethod
     def _evidence_leads(heading_match: SearchHit, hits: list[SearchHit]) -> bool:
@@ -2389,6 +2479,54 @@ class GroundedAssistant:
         "no group message has arrived",
     )
 
+    #: The words that are the shape of a question rather than its
+    #: subject.  "What is my exam syllabus" asks about an exam
+    #: syllabus; "what" and "my" are how the question is shaped, and a
+    #: passage that holds the word "what" holds nothing.  Counting them
+    #: let a note that begins "What your record could not say" beat the
+    #: passage that actually answered the question.
+    QUESTION_WORDS = frozenset(
+        {
+            "what", "which", "when", "where", "who", "whom", "whose",
+            "why", "how", "my", "mine", "me", "myself", "our", "ours",
+            "you", "your", "yours", "please", "tell", "give", "show",
+            "say", "know", "have", "has", "had", "was", "were", "are",
+            "and", "the", "for", "with", "that", "this", "there",
+            "from", "about", "been", "being", "does", "did", "can",
+            "could", "will", "would", "should",
+        }
+    )
+
+    def _is_a_gap_note(self, source: Any) -> bool:
+        """Does this passage only say what the record does not hold?"""
+
+        body = str(getattr(source, "text", "") or "").lower()
+        if not body.strip():
+            return False
+        return any(marker in body for marker in self.RECORD_LACKS)
+
+    def _asked_words(self, question: str) -> set[str]:
+        """The words of a question that carry its **subject**."""
+
+        words: set[str] = set()
+        for word in re.findall(r"[a-z0-9']+", (question or "").lower()):
+            word = word.replace("'", "")
+            if len(word) <= 2:
+                continue
+            if word in self.QUESTION_WORDS:
+                continue
+            stem = word[:-1] if word.endswith("s") else word
+            if stem in self.QUESTION_WORDS:
+                continue
+            words.add(word)
+        return words
+
+    def _shared_words(self, source: Any, asked: set[str]) -> int:
+        """How many of the asked words a passage holds."""
+
+        body = str(getattr(source, "text") or "").lower()
+        return sum(1 for word in asked if word in body)
+
     def _record_lacks_passage(self, prepared: PreparedAnswer) -> str:
         """The record's own "I do not hold it", as text.
 
@@ -2408,6 +2546,132 @@ class GroundedAssistant:
             title = getattr(source, "title", "") or "your record"
             return f"{title} [{label}]:\n\n{body[:1200]}"
         return ""
+
+    def _excerpt(self, body: str, asked: set[str], limit: int = 1200) -> str:
+        """The part of a passage that is about the question.
+
+        A passage is not always short: the classroom holds every
+        course, every assignment and every post, and the teacher's post
+        about the exam syllabus sits in the middle of it.  The first
+        thousand characters are the courses and the deadlines, and the
+        answer is nowhere in them -- so the passage is cut around the
+        words the question uses.
+
+        The same window is shown to the model when it is asked which
+        passage answers the question, so the model sees what the
+        student will be shown.
+        """
+
+        text = str(body or "")
+        if len(text) <= limit:
+            return text
+        words = asked or set()
+        if not words:
+            return text[:limit]
+        step = max(200, limit // 4)
+        last = max(0, len(text) - limit)
+        # The last window matters as much as the first: the teacher's
+        # post is often at the end of the classroom listing, and a
+        # window that never reached the end would never find it.
+        starts = list(range(0, last + 1, step))
+        if last not in starts:
+            starts.append(last)
+        best_start = 0
+        best_score = -1
+        for start in starts:
+            window = text[start:start + limit].lower()
+            score = sum(window.count(word) for word in words)
+            if score > best_score:
+                best_score = score
+                best_start = start
+        if best_score <= 0:
+            # Nothing in the passage speaks to the question, so the head
+            # of it is what there is.
+            return text[:limit]
+        # The window is moved so that the words the question uses sit
+        # near the front of it: the answer is in the middle of a
+        # passage, and the student is shown the answer, not the list
+        # that comes before it.
+        window = text[best_start:best_start + limit].lower()
+        anchor = min(
+            (window.find(word) for word in words if window.find(word) >= 0),
+            default=0,
+        )
+        start = best_start + max(0, anchor - limit // 4)
+        # The window starts on a line, so a passage is not cut through
+        # the middle of one.
+        head = text.rfind("\n", 0, start)
+        if head != -1:
+            start = head + 1
+        return text[start:start + limit]
+
+    def _model_picks_the_passage(
+        self, prepared: PreparedAnswer, sources: list[Any]
+    ) -> Any | None:
+        """Ask the model which passage answers the question.
+
+        The word-overlap is a guess: it counts the words the question
+        and the passage share, and a note that begins "What your record
+        could not say" shared them with almost any question.  The model
+        is the one that understands what a question is asking for, so
+        it is asked -- "which of these passages answers the question?"
+        -- and it answers with a label and nothing else.
+
+        It is asked only when the model did not answer the question in
+        the first place, so this is a second chance and not a second
+        opinion, and it is asked only about the student's own record,
+        which is the one place a passage can be quoted instead of an
+        answer.
+        """
+
+        if not sources:
+            return None
+        question = str(getattr(prepared, "question", "") or "")
+        asked = self._asked_words(question)
+        blocks: list[str] = []
+        for source in sources:
+            body = str(getattr(source, "text", "") or "").strip()
+            if not body:
+                continue
+            label = str(getattr(source, "label", "") or "")
+            title = str(getattr(source, "title", "") or "your record")
+            blocks.append(f"[{label}] {title}\n{self._excerpt(body, asked, 1500)}")
+        if not blocks:
+            return None
+        prompt = (
+            "These are passages from one student's own university record.\n\n"
+            + "\n\n".join(blocks)
+            + f"\n\nThe student's question: {question}\n\n"
+            "Which passage above answers the question? Answer with that "
+            "passage's label and nothing else -- for example 'P3'.\n"
+            "A passage that says what the record does **not** hold is not "
+            "the answer"
+            + (f": {self._gap_labels(sources)}." if self._gap_labels(sources) else ".")
+            + "\nIf none of them answers the question, answer 'none'."
+        )
+        try:
+            result = self.provider.generate(
+                prompt,
+                system=(
+                    "You match a question to the passage that answers it. "
+                    "You answer with a label and nothing else."
+                ),
+                temperature=0.0,
+                max_tokens=40,
+            )
+        except Exception:  # noqa: BLE001 - a model that cannot be asked cannot answer
+            return None
+        if not getattr(result, "ok", False):
+            return None
+        text = str(getattr(result, "text", "") or "").strip()
+        match = re.search(r"\b(P\d{1,2})\b", text)
+        if not match:
+            return None
+        label = match.group(1)
+        for source in sources:
+            if str(getattr(source, "label", "") or "") == label:
+                return source
+        return None
 
     def _record_lacks_fallback(self, prepared: PreparedAnswer) -> Answer | None:
         """The record's own "I do not hold it", quoted instead of a refusal."""
@@ -2456,40 +2720,76 @@ class GroundedAssistant:
             web_remembered=prepared.web_remembered,
                 )
 
-        for source in sources:
-            body = str(getattr(source, "text", "") or "").strip()
-            if not body:
-                continue
-            if not any(marker in body.lower() for marker in self.RECORD_LACKS):
-                continue
-            label = getattr(source, "label", "P1")
-            title = getattr(source, "title", "") or "your record"
-            return Answer(
-                question=prepared.question,
-                text=f"{title} [{label}]:\n\n{body[:1200]}",
-                refused=False,
-                refusal_reason="",
-                confidence=prepared.search.confidence,
-                sources=prepared.source_payloads,
-                retrieved_documents=prepared.retrieved_documents,
-                retrieved_texts=prepared.retrieved_texts,
-                retrieved_chunk_ids=prepared.retrieved_chunk_ids,
-                retrieval=prepared.search.to_dict(),
-                provider=self.provider.name,
-                model=getattr(self.provider, "model", ""),
-                warnings=[
-                    "The model did not answer, so the record's own statement "
-                    "about what it does not hold is quoted instead."
-                ],
-                follow_up=prepared.follow_up,
-                context_used=prepared.context_used,
-                personal=True,
-                personal_notes=prepared.personal_notes,
-                personal_question=prepared.personal_question,
-                signed_out=prepared.signed_out,
-            web_remembered=prepared.web_remembered,
+        # **The model is asked which passage answers the question.**
+        chosen = self._model_picks_the_passage(prepared, sources)
+        if chosen is not None and not self._is_a_gap_note(chosen):
+            return self._quoted_passage(
+                prepared,
+                chosen,
+                "The model did not answer, so the passage it chose as the "
+                "answer is quoted instead.",
+            )
+
+        # **A gap note is not an answer when the answer is right there.**
+        #
+        # "What is my exam syllabus" came back as the record's own "the
+        # exam page of your SIMS could not be read" while the classroom
+        # passage beside it held the teacher's own post about that very
+        # syllabus.  A note about one page missing must not stand in for
+        # another page that holds the answer -- so the two are compared,
+        # and the one that holds more of the question's subject wins.
+        gaps = [source for source in sources if self._is_a_gap_note(source)]
+        content = [source for source in sources if not self._is_a_gap_note(source)]
+        if content and gaps:
+            asked = self._asked_words(getattr(prepared, "question", "") or "")
+            holding = self._closest_source(prepared, content)
+            lacking = self._closest_source(prepared, gaps)
+            if self._shared_words(holding, asked) > self._shared_words(lacking, asked):
+                return self._quoted_passage(
+                    prepared,
+                    holding,
+                    "The model did not answer, so the passage that holds the "
+                    "answer is quoted instead.",
+                )
+
+        for source in gaps:
+            return self._quoted_passage(
+                prepared,
+                source,
+                "The model did not answer, so the record's own statement "
+                "about what it does not hold is quoted instead.",
             )
         return None
+
+    def _quoted_passage(self, prepared: PreparedAnswer, source: Any, warning: str) -> Answer:
+        """One passage of the student's own record, quoted as the answer."""
+
+        body = str(getattr(source, "text", "") or "").strip()
+        label = getattr(source, "label", "P1")
+        title = getattr(source, "title", "") or "your record"
+        asked = self._asked_words(getattr(prepared, "question", "") or "")
+        return Answer(
+            question=prepared.question,
+            text=f"{title} [{label}]:\n\n{self._excerpt(body, asked, 1200)}",
+            refused=False,
+            refusal_reason="",
+            confidence=prepared.search.confidence,
+            sources=prepared.source_payloads,
+            retrieved_documents=prepared.retrieved_documents,
+            retrieved_texts=prepared.retrieved_texts,
+            retrieved_chunk_ids=prepared.retrieved_chunk_ids,
+            retrieval=prepared.search.to_dict(),
+            provider=self.provider.name,
+            model=getattr(self.provider, "model", ""),
+            warnings=[warning],
+            follow_up=prepared.follow_up,
+            context_used=prepared.context_used,
+            personal=True,
+            personal_notes=prepared.personal_notes,
+            personal_question=prepared.personal_question,
+            signed_out=prepared.signed_out,
+            web_remembered=prepared.web_remembered,
+        )
 
     def _closest_source(self, prepared: PreparedAnswer, sources: list[Any]) -> Any:
         """The passage of the student's own record that is about the question.
@@ -2856,9 +3156,7 @@ class GroundedAssistant:
             if fallback is not None:
                 return fallback
 
-            bangla = bilingual.is_bangla_question(
-                getattr(prepared, "question", "") or ""
-            )
+            bangla = self._answer_in_bangla(prepared)
             if prepared.signed_out:
                 decline = (
                     BANGLA_SIGNED_OUT_REFUSAL_TEXT if bangla else SIGNED_OUT_REFUSAL_TEXT
@@ -3061,6 +3359,23 @@ class GroundedAssistant:
           failure, and that is handled where it happened, not here.
         """
 
+        # **The student's own record is rescued too.**  It was not,
+        # and that is where "what is my exam syllabus" died: the model
+        # said it could not find the syllabus, the classroom passage
+        # beside it held the teacher's own post about that very
+        # syllabus, and the model was never asked again.
+        #
+        # It is rescued only when a passage holds **something**.  A
+        # question whose passages are all notes about what is missing
+        # has nothing to rescue, and the honest refusal is the right
+        # one.
+        if prepared.personal_sufficient and prepared.personal_sources:
+            if not any(
+                not self._is_a_gap_note(source)
+                for source in prepared.personal_sources
+            ):
+                return False
+            return not answer.error
         if not prepared.search.sufficient:
             return False
         if not any(
@@ -3072,6 +3387,35 @@ class GroundedAssistant:
         if answer.error:
             return False
         return True
+
+    def _gap_labels(self, sources: list[Any]) -> str:
+        """The labels of the passages that only say what is missing."""
+
+        return ", ".join(
+            f"[{label}]"
+            for label in (
+                str(getattr(source, "label", "") or "")
+                for source in sources
+                if self._is_a_gap_note(source)
+            )
+            if label
+        )
+
+    def _gap_note(self, sources: list[Any]) -> str:
+        """The note that names the gap-note passages, by their labels.
+
+        "One of these passages is a note" leaves the model to work out
+        which one; "P4 is a note" does not.  The model read the gap
+        note and answered the student with it -- "what is my exam
+        syllabus" came back as "the exam page of your SIMS could not be
+        read" -- while the classroom passage beside it held the
+        teacher's own post about that very syllabus.
+        """
+
+        labels = self._gap_labels(sources)
+        if not labels:
+            return ""
+        return RESCUE_RECORD_NOTE.format(labels=labels)
 
     def _rescue(
         self, prepared: PreparedAnswer, answer: Answer, started: float
@@ -3104,8 +3448,14 @@ class GroundedAssistant:
                 "even where it says it in another form."
             )
 
+        extra = RESCUE_INSTRUCTION + named
+        if prepared.personal_sources:
+            note = self._gap_note(prepared.personal_sources)
+            if note:
+                extra += note
+
         result = self.provider.generate(
-            prepared.prompt + RESCUE_INSTRUCTION + named,
+            prepared.prompt + extra,
             system=self._system_prompt(prepared),
             temperature=self.settings.llm_temperature,
             max_tokens=self.settings.llm_max_tokens,

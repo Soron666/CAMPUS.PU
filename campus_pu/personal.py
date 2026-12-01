@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from . import bilingual
+from .commands import is_assignment
 from . import class_links as class_links_api
 from . import matching
 from .bilingual import GLOSSARY
@@ -597,6 +598,35 @@ def _course_codes_as_written(question: str) -> list[tuple[str, str]]:
     for match in _CODE_SPACED_RE.finditer(question or ""):
         written.append((f"{match.group(1)}{match.group(2)}", f"{match.group(1)} {match.group(2)}"))
     return written
+
+
+def _codes_in_text(text: str) -> list[str]:
+    """The course codes a piece of text holds, in upper case."""
+
+    codes = {match.group(1).upper() for match in _CODE_RE.finditer(text or "")}
+    codes.update(
+        f"{match.group(1)}{match.group(2)}"
+        for match in _CODE_SPACED_RE.finditer(text or "")
+    )
+    return sorted(codes)
+
+
+def _one_character_out(wanted: str, available: str) -> bool:
+    """Are these the same course, with one letter typed wrong?
+
+    "my CSC 403 result" is "my CSE403 result" with a letter gone
+    wrong on a phone keyboard, and the record holds CSE403.  A student
+    is not helped by being told their record holds no result for a
+    course they are sitting in.
+
+    The closeness is deliberately tight: **one** character, and only
+    among the codes the record actually holds.  CSE403 and CSE404 are
+    two courses and stay two courses.
+    """
+
+    if len(wanted) != len(available) or wanted == available:
+        return False
+    return sum(1 for a, b in zip(wanted, available) if a != b) == 1
 
 
 def _course_codes_in(question: str) -> set[str]:
@@ -1601,7 +1631,12 @@ class PersonalResolver:
 
         return context
 
-    def _results_passage(self, facts: list[Any], question: str = "") -> str:
+    def _results_passage(
+        self,
+        facts: list[Any],
+        question: str = "",
+        register: list[Any] | None = None,
+    ) -> str:
         """The student's own results, one line per course.
 
         When the question names a course, only that course's line is
@@ -1632,13 +1667,58 @@ class PersonalResolver:
             lines.append(label)
             shown += 1
         if not shown:
-            # No row for that course: say so rather than handing over
-            # somebody else's results.
-            lines.append(
-                "Your record holds no result for "
-                + ", ".join(sorted(wanted))
-                + "."
-            )
+            # The code the student wrote is not the code the record
+            # holds, but it is **one letter** out of it -- "my CSC 403
+            # result" is "my CSE403 result" typed on a phone keyboard.
+            # So the record's own code is looked for, and the row that
+            # holds it is shown.
+            near: set[str] = set()
+            for fact in facts:
+                label = str(getattr(fact, "label", "") or "")
+                if not label:
+                    continue
+                for code in _codes_in_text(label):
+                    if any(_one_character_out(written, code) for written in wanted):
+                        near.add(code)
+            for fact in facts:
+                label = str(getattr(fact, "label", "") or "")
+                if not label:
+                    continue
+                if not any(code in label.upper() for code in near):
+                    continue
+                lines.append(label)
+                shown += 1
+        if not shown:
+            # The course the student wrote may be **on the register**
+            # and hold no result: a course of the running semester has
+            # no grade yet, and the student asking "my CSE403 result"
+            # wants to know that -- not to be told about a course they
+            # have never taken.
+            courses = _parse_register(list(register or []))
+            near = [
+                course
+                for course in courses
+                if course.code
+                and any(
+                    _one_character_out(written, course.code) for written in wanted
+                )
+            ]
+            if near:
+                course = near[0]
+                lines.append(f"Your record holds no result for {course.code}.")
+                if course.semester:
+                    lines.append(
+                        f"The record shows {course.code} in your register for "
+                        f"{course.semester}, and no grade has been recorded for it."
+                    )
+            else:
+                # No row for that course: say so rather than handing
+                # over somebody else's results.
+                lines.append(
+                    "Your record holds no result for "
+                    + ", ".join(sorted(wanted))
+                    + "."
+                )
         return "\n".join(lines)
 
     def _schedule_passage(
@@ -1845,7 +1925,9 @@ class PersonalResolver:
             if topic == "schedule" and schedule_rows:
                 text = self._schedule_passage(schedule_rows, section, question)
             elif topic == "results":
-                text = self._results_passage(section, question)
+                text = self._results_passage(
+                    section, question, grouped.get("courses") or []
+                )
             else:
                 text = sims_api.facts_to_passage(
                     section, heading=f"Your SIMS record -- {topic}"
@@ -1895,11 +1977,27 @@ class PersonalResolver:
                             f" The question asks about {written}, and {written} IS on "
                             f"the register."
                         )
-                    else:
+                        continue
+                    # The code the student wrote is not on the register,
+                    # but it is **one letter** out of a code that is:
+                    # "my CSC 403 result" is "my CSE403 result" typed on
+                    # a phone keyboard, and telling the student they do
+                    # not have CSE403 is telling them something false.
+                    near = [
+                        other
+                        for other in sorted(on_register)
+                        if _one_character_out(code, other)
+                    ]
+                    if near:
                         text += (
-                            f" The question asks about {written}, and {written} is NOT "
-                            f"on the register: the student does not have it."
+                            f" The question asks about {written}, which is one letter "
+                            f"out of {near[0]}; {near[0]} IS on the register."
                         )
+                        continue
+                    text += (
+                        f" The question asks about {written}, and {written} is NOT "
+                        f"on the register: the student does not have it."
+                    )
                 add(
                     "Your register",
                     text,
@@ -2340,17 +2438,29 @@ class PersonalResolver:
                 f"({course.get('section') or 'no section'})"
                 f" -- teacher {course.get('teacher') or 'not given'}"
             )
-            for work in course.get("assignments") or []:
+            # The assignments come first, and the materials after them,
+            # and each says what it is.
+            #
+            # The model put the lectures under "Assignments for course
+            # ..." when the passage said "Material: ..." -- so the
+            # material says plainly that it is not an assignment.  A
+            # student told they have work to do that they do not have
+            # is told something false.
+            works = list(course.get("assignments") or [])
+            for work in sorted(
+                works, key=lambda one: 0 if is_assignment(one) else 1
+            ):
                 # The state is only said when there is one.  "state "
                 # with nothing after it reads like a mistake, and the
                 # answer quotes it.
                 state = f", state {work['state']}" if work.get("state") else ""
-                # A material is not an assignment, and the Classwork tab
-                # holds both.  Calling a lecture slide an assignment
-                # tells the student they have work to do that they do
-                # not have.
+                label = _WORK_LABELS.get(
+                    str(work.get("type") or "").lower(), "Assignment"
+                )
+                if not is_assignment(work):
+                    label = "Material (not an assignment, nothing to hand in)"
                 lines.append(
-                    f"{_WORK_LABELS.get(str(work.get('type') or '').lower(), 'Assignment')}: "
+                    f"{label}: "
                     f"{work.get('title', '')} -- course "
                     f"{course.get('name', '')}, due {work.get('due') or 'no due date'}"
                     f"{state}"

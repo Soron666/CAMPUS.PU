@@ -31,6 +31,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from .commands import is_assignment
 from .integrations.whatsapp import group_name as _group_name_of
 from .integrations.whatsapp import group_names as _group_names_of
 
@@ -218,6 +219,10 @@ def triage_classroom(
     for course in courses or []:
         course_name = str(course.get("name") or "").strip()
         for work in course.get("assignments") or []:
+            # A lecture slide is not work to be done, and it is not
+            # important.
+            if not is_assignment(work):
+                continue
             title = str(work.get("title") or "").strip()
             if not title:
                 continue
