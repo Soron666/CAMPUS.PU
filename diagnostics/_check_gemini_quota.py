@@ -38,10 +38,10 @@ def main() -> int:
     from campus_pu import llm_settings
     from campus_pu.llm.http_providers import GeminiProvider
 
-    settings = Settings.from_env(
-        accounts_db=INSTALL / "data" / "accounts.db",
-        accounts_key=INSTALL / "data" / "master.key",
-    )
+    # The accounts live in one place on the machine now, and the running
+    # service reads that place -- so the session is started **there**, or
+    # the service is asked as a stranger.
+    settings = Settings.from_env()
     key = llm_settings.saved_key(settings)
     print("a key is saved here:", bool(key))
     if not key:

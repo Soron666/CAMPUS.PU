@@ -27,10 +27,10 @@ def main() -> int:
     from campus_pu.personal import PersonalResolver
     from campus_pu.retrieval.hybrid import HybridRetriever
 
-    settings = Settings.from_env(
-        accounts_db=INSTALL / "data" / "accounts.db",
-        accounts_key=INSTALL / "data" / "master.key",
-    )
+    # The accounts live in one place on the machine now, and the running
+    # service reads that place -- so the session is started **there**, or
+    # the service is asked as a stranger.
+    settings = Settings.from_env()
     key = llm_settings.saved_key(settings)
     llm_settings.apply(settings)
     store = IndexStore(settings)

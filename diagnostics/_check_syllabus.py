@@ -34,10 +34,10 @@ def main() -> int:
     from campus_pu.config import Settings
     from campus_pu.personal import PersonalResolver, detect_topics
 
-    settings = Settings.from_env(
-        accounts_db=INSTALL / "data" / "accounts.db",
-        accounts_key=INSTALL / "data" / "master.key",
-    )
+    # The accounts live in one place on the machine now, and the running
+    # service reads that place -- so the session is started **there**, or
+    # the service is asked as a stranger.
+    settings = Settings.from_env()
     store = AccountStore(
         pathlib.Path(settings.accounts_db),
         master_key=pathlib.Path(settings.accounts_key),
