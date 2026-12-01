@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -25,6 +26,14 @@ sys.path.insert(0, str(ROOT / "tests"))
 # on a bad one, and a machine with no route out would fail the build.
 # The web search has its own tests, and they stub the network.
 os.environ["CAMPUS_PU_WEB_SEARCH"] = "0"
+
+# The accounts live in one place on the machine now, so that a
+# connection a student made once is a connection they keep -- and that
+# place must never be the one the student actually uses.  The suite
+# gets its own, in a temporary directory, before anything is imported:
+# the default is worked out when the settings are first built.
+_TEST_ACCOUNTS = Path(tempfile.mkdtemp(prefix="campus-pu-test-accounts-"))
+os.environ["CAMPUS_PU_ACCOUNTS_DIR"] = str(_TEST_ACCOUNTS)
 
 from campus_pu.util import ensure_ascii_stream  # noqa: E402
 

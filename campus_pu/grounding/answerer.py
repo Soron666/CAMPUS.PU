@@ -2505,8 +2505,20 @@ class GroundedAssistant:
             return False
         return any(marker in body for marker in self.RECORD_LACKS)
 
-    def _asked_words(self, question: str) -> set[str]:
-        """The words of a question that carry its **subject**."""
+    def _asked_words(
+        self,
+        question: str,
+        groups: dict[str, list[str]] | None = None,
+    ) -> set[str]:
+        """The words of a question that carry its **subject**.
+
+        A Bangla question has no Latin words in it and the passages
+        are in English, so the English words the question stands for
+        are asked for as well: "আমার পরবর্তী পরীক্ষা কবে?" is about
+        "exam" and "examination", and without them every comparison
+        came out at zero -- the passage that held the answer looked
+        like a passage that held nothing.
+        """
 
         words: set[str] = set()
         for word in re.findall(r"[a-z0-9']+", (question or "").lower()):
@@ -2519,6 +2531,15 @@ class GroundedAssistant:
             if stem in self.QUESTION_WORDS:
                 continue
             words.add(word)
+        for english in (groups or {}).values():
+            for raw in english:
+                word = str(raw or "").strip().lower()
+                if len(word) <= 2 or word in self.QUESTION_WORDS:
+                    continue
+                stem = word[:-1] if word.endswith("s") else word
+                if stem in self.QUESTION_WORDS:
+                    continue
+                words.add(word)
         return words
 
     def _shared_words(self, source: Any, asked: set[str]) -> int:
@@ -2603,7 +2624,25 @@ class GroundedAssistant:
         head = text.rfind("\n", 0, start)
         if head != -1:
             start = head + 1
-        return text[start:start + limit]
+
+        # The window alone is not the passage: the answer is often at
+        # the **end** of it.  The passage that answers "when is my next
+        # exam" is 5,400 characters of "these courses are NOT on the
+        # student's register", and the student's own rows are at the
+        # end of it -- while the question's own words ("exam") are in
+        # the noise at the top.  So the head and the tail are shown
+        # with it, and the answer is in one of the three.
+        parts: list[str] = []
+        if start > 0:
+            beginning = text[:400].rstrip()
+            if beginning:
+                parts.append(beginning)
+        parts.append(text[start:start + limit].rstrip())
+        if start + limit < len(text):
+            end = text[-700:].lstrip()
+            if end:
+                parts.append(end)
+        return "\n...\n".join(parts)
 
     def _model_picks_the_passage(
         self, prepared: PreparedAnswer, sources: list[Any]
@@ -2627,7 +2666,7 @@ class GroundedAssistant:
         if not sources:
             return None
         question = str(getattr(prepared, "question", "") or "")
-        asked = self._asked_words(question)
+        asked = self._asked_words(question, getattr(prepared, "groups", None))
         blocks: list[str] = []
         for source in sources:
             body = str(getattr(source, "text", "") or "").strip()
@@ -2741,10 +2780,36 @@ class GroundedAssistant:
         gaps = [source for source in sources if self._is_a_gap_note(source)]
         content = [source for source in sources if not self._is_a_gap_note(source)]
         if content and gaps:
-            asked = self._asked_words(getattr(prepared, "question", "") or "")
+            asked = self._asked_words(
+                getattr(prepared, "question", "") or "",
+                getattr(prepared, "groups", None),
+            )
             holding = self._closest_source(prepared, content)
             lacking = self._closest_source(prepared, gaps)
             if self._shared_words(holding, asked) > self._shared_words(lacking, asked):
+                return self._quoted_passage(
+                    prepared,
+                    holding,
+                    "The model did not answer, so the passage that holds the "
+                    "answer is quoted instead.",
+                )
+
+        if content:
+            # The model chose nothing and no passage is a gap note, and
+            # the student was told "I could not find that in your own
+            # record" while the passage that holds the answer was in
+            # front of the model.  So the passage that holds the most
+            # of the question's subject words is quoted instead.
+            #
+            # A question the record holds nothing about shares no
+            # words with any passage, so the refusal still stands for
+            # it.
+            asked = self._asked_words(
+                getattr(prepared, "question", "") or "",
+                getattr(prepared, "groups", None),
+            )
+            holding = self._closest_source(prepared, content)
+            if holding is not None and self._shared_words(holding, asked) > 0:
                 return self._quoted_passage(
                     prepared,
                     holding,
@@ -2767,7 +2832,10 @@ class GroundedAssistant:
         body = str(getattr(source, "text", "") or "").strip()
         label = getattr(source, "label", "P1")
         title = getattr(source, "title", "") or "your record"
-        asked = self._asked_words(getattr(prepared, "question", "") or "")
+        asked = self._asked_words(
+            getattr(prepared, "question", "") or "",
+            getattr(prepared, "groups", None),
+        )
         return Answer(
             question=prepared.question,
             text=f"{title} [{label}]:\n\n{self._excerpt(body, asked, 1200)}",
@@ -2808,6 +2876,15 @@ class GroundedAssistant:
 
         question = str(getattr(prepared, "question", "") or "")
         words = {word for word in re.findall(r"[a-z0-9']+", question.lower()) if len(word) > 2}
+        # A Bangla question has no Latin words in it, so every passage
+        # scored the same and the first one won -- and then it shared
+        # no word with the question.  The English words the question
+        # stands for are counted as well.
+        for english in (getattr(prepared, "groups", None) or {}).values():
+            for raw in english:
+                word = str(raw or "").strip().lower()
+                if len(word) > 2:
+                    words.add(word)
         best = None
         best_score = -1.0
         for candidate in sources:

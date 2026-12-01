@@ -288,6 +288,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     settings.ensure_dirs()
 
+    # The accounts of an older copy of CAMPUS.PU are brought into the
+    # shared place first: the Gemini key the student pasted comes with
+    # them, and the model is chosen from that key.
+    try:
+        from ..accounts import migrate_to_shared_place
+
+        migrate_to_shared_place(settings)
+    except Exception:  # noqa: BLE001 - a migration must not stop the service
+        pass
+
     # A Gemini key pasted into the page on an earlier run.
     from .. import llm_settings
 

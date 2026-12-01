@@ -86,9 +86,12 @@ def ask(token: str, question: str, session_id: str) -> dict:
             payload = json.loads(data)
         except ValueError:
             continue
-        if event in ("answer", "done"):
+        if event == "meta":
+            answer["sources"] = payload.get("sources") or []
+        elif event in ("answer", "done"):
             body = payload.get("answer")
             answer = body if isinstance(body, dict) else payload
+            answer.setdefault("sources", [])
         elif event == "error":
             answer["error"] = payload
     return answer
@@ -109,6 +112,8 @@ def main() -> int:
     print("   -> in Bangla:", in_bangla(first_text))
     if not in_bangla(first_text):
         failures.append("the Bangla question was not answered in Bangla")
+    for source in first.get("sources") or []:
+        print("   source:", str(source.get("label")), "|", str(source.get("document"))[:60])
 
     started = time.perf_counter()
     second = ask(token, REPLAY, "replay-check")
@@ -119,6 +124,12 @@ def main() -> int:
     print(second_text[:600])
     print("   -> in Bangla:", in_bangla(second_text))
     print("   -> refused:", second.get("refused"))
+    for warning in second.get("warnings") or []:
+        print("   warning:", str(warning)[:200])
+    for note in second.get("personal_notes") or []:
+        print("   note:", str(note)[:200])
+    for source in second.get("sources") or []:
+        print("   source:", str(source.get("label")), "|", str(source.get("document"))[:60])
     if in_bangla(second_text):
         failures.append("the replay came back in Bangla")
     if "could not find that in the Presidency University" in second_text:
