@@ -579,6 +579,21 @@ def build_router(
                 entry["hint"] = extra.get("page") or data.get("account") or "connected"
                 entry["page"] = extra.get("page") or data.get("account", "")
             status[name] = entry
+        # The linked phone is a connection too, and the panel has to say
+        # so: "your phone is not connected" while the phone is sitting
+        # there linked is a lie.  It is reported after the doors above,
+        # because it is not one of them -- it is the phone the student
+        # already has, and it belongs to one account.
+        phone = store.connector_for(user, "phone")
+        if phone:
+            phone_extra = phone.get("extra") or {}
+            status["phone"] = {
+                "connected": True,
+                "account": phone.get("account", ""),
+                "connected_at": phone.get("connected_at", ""),
+                "hint": "your phone is linked",
+                "state": str(phone_extra.get("state", "") or ""),
+            }
         return status
 
     @router.get("/me/connectors")

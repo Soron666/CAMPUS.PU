@@ -301,6 +301,9 @@ class TestThePhoneIsPulledLive(unittest.TestCase):
     def setUp(self):
         self.store = make_store()
         self.user = make_user(self.store)
+        # The phone belongs to the account that linked it, and the
+        # messages in it are that account's.
+        self.store.link_phone(self.user)
 
     def test_a_message_is_shown_with_the_name_of_its_group(self):
         link = FakeLink(

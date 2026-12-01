@@ -135,6 +135,12 @@ class Settings:
     #: connections.  Nothing is ever taken away from here.
     legacy_accounts_db: Path = PROJECT_ROOT / "data" / "accounts.db"
     legacy_accounts_key: Path = PROJECT_ROOT / "data" / "master.key"
+    #: The linked phone's own folder: the session, the bridge's files and
+    #: the messages it has received.  It lives **with the accounts**, so a
+    #: phone that is linked belongs to the account that linked it and
+    #: follows that account from one copy of CAMPUS.PU to the next --
+    #: the same rule the accounts themselves follow.
+    phone_dir: Path = shared_accounts_dir() / "phone"
 
     # --- who is using it ---------------------------------------------------
     # Recorded as the provenance of anything the student supplies, so a
@@ -241,6 +247,11 @@ class Settings:
     chunk_min_chars: int = 80
 
     # --- personal connectors ------------------------------------------------
+    # How often the linked phone is read while the service is up.  A
+    # phone is not like the other sources: a message in a group chat is
+    # a question being asked now, and the point of linking a phone is
+    # that PUPA hears about it while the conversation is going on.
+    phone_poll_seconds: int = 8
     # How often the background refresher re-reads a signed-in student's
     # own record (SIMS, Classroom, Calendar, WhatsApp).  The student's
     # record changes without notice -- a mark is entered in the office, an
@@ -363,6 +374,7 @@ class Settings:
             self.accounts_key.parent,
             self.legacy_accounts_db.parent,
             self.legacy_accounts_key.parent,
+            self.phone_dir,
         ):
             path.mkdir(parents=True, exist_ok=True)
 
@@ -402,6 +414,7 @@ class Settings:
             accounts_key=pick("accounts_key", Path),
             legacy_accounts_db=pick("legacy_accounts_db", Path),
             legacy_accounts_key=pick("legacy_accounts_key", Path),
+            phone_dir=pick("phone_dir", Path),
             top_k_lexical=pick("top_k_lexical", int),
             top_k_dense=pick("top_k_dense", int),
             top_k_final=pick("top_k_final", int),
@@ -419,6 +432,7 @@ class Settings:
             llm_max_tokens=pick("llm_max_tokens", int),
             llm_stop_on_repetition=_env_bool("llm_stop_on_repetition", True),
             connector_refresh_seconds=pick("connector_refresh_seconds", int),
+            phone_poll_seconds=pick("phone_poll_seconds", int),
             connector_refresh_enabled=_env_bool("connector_refresh_enabled", True),
             on_demand_refresh=_env_bool("on_demand_refresh", True),
             on_demand_refresh_timeout=pick("on_demand_refresh_timeout", float),
@@ -441,6 +455,7 @@ class Settings:
             settings.accounts_key = settings.root / "data" / "master.key"
             settings.legacy_accounts_db = settings.root / "data" / "accounts.db"
             settings.legacy_accounts_key = settings.root / "data" / "master.key"
+            settings.phone_dir = settings.root / "data" / "phone"
 
         for key, value in overrides.items():
             if value is None or not hasattr(settings, key):
@@ -457,6 +472,7 @@ class Settings:
                 settings.accounts_key = settings.root / "data" / "master.key"
                 settings.legacy_accounts_db = settings.root / "data" / "accounts.db"
                 settings.legacy_accounts_key = settings.root / "data" / "master.key"
+                settings.phone_dir = settings.root / "data" / "phone"
                 continue
             setattr(settings, key, value)
 

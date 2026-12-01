@@ -4267,18 +4267,28 @@
         if (data.groups && data.groups.length) {
           status.textContent += " From: " + data.groups.join(", ") + ".";
         }
+        // Whose phone it is.  The link belongs to an account, and the
+        // panel has to say so: a phone that is linked to somebody else
+        // is not this student's phone, however connected it looks.
+        if (data.mine) {
+          status.textContent += " Linked to this account.";
+        } else if (data.owner) {
+          status.textContent += " This phone is linked to " + data.owner +
+            ", not to this account.";
+        }
         return;
       }
       show.hidden = false;
       unlink.hidden = true;
       // Keep asking while there is something to wait for: the bridge
-      // is starting, or a code is waiting to be scanned.
-      if (data.state === "waiting" || data.state === "starting") {
-        if (!timer) {
-          timer = setInterval(refresh, 2500);
-        }
-      } else {
+      // is starting, a code is waiting to be scanned, or the bridge is
+      // being brought back after it died.  It stops only when there is
+      // nothing left to wait for -- the bridge is not installed, or it
+      // has failed and only the student can fix that.
+      if (data.state === "not-installed" || data.state === "error") {
         stopPolling();
+      } else if (!timer) {
+        timer = setInterval(refresh, 2500);
       }
     }
 

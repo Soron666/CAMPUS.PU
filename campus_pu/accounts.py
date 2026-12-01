@@ -658,6 +658,55 @@ class AccountStore:
     def connector_names(self, user: User) -> list[str]:
         return sorted(user.connectors.keys())
 
+    # -- the linked phone -------------------------------------------------
+
+    #: The name a linked phone is recorded under.  It is not a door the
+    #: student authorises -- it is the phone they already have -- but it
+    #: is recorded the same way, because that is what makes the link
+    #: belong to an account rather than to a copy of the project.
+    PHONE_CONNECTOR = "phone"
+
+    @_serialised
+    def link_phone(
+        self,
+        user: User,
+        account: str = "",
+        extra: dict[str, Any] | None = None,
+    ) -> None:
+        """Record that this account has its own phone linked to it.
+
+        The phone is not a credential, so no secret is kept.  What is
+        kept is the fact that *this* account owns the phone, and that is
+        what says whose messages the ones on it are.
+        """
+
+        self.connect(user, self.PHONE_CONNECTOR, account=account, extra=extra)
+
+    @_serialised
+    def unlink_phone(self, user: User) -> None:
+        """Give the phone back: this account no longer owns it."""
+
+        self.disconnect(user, self.PHONE_CONNECTOR)
+
+    @_serialised
+    def phone_owner(self) -> User | None:
+        """The account whose phone is linked to this machine.
+
+        There is one phone on a machine and it belongs to one account:
+        the one that scanned the code.  A phone is somebody's own and
+        the messages in it are theirs, so the account is recorded with
+        the link, and the record is what says whose messages these are.
+        """
+
+        row = self._connection.execute(
+            "SELECT user_id FROM connectors WHERE name = ?"
+            " ORDER BY connected_at DESC LIMIT 1",
+            (self.PHONE_CONNECTOR,),
+        ).fetchone()
+        if row is None:
+            return None
+        return self.get_user(int(row["user_id"]))
+
     # -- sessions --------------------------------------------------------
 
     @_serialised

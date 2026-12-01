@@ -168,6 +168,24 @@ class Refresher:
 
     # -- one account ----------------------------------------------------
 
+    def refresh_phone(self) -> dict[str, Any] | None:
+        """The messages that arrived on the linked phone.
+
+        They are read for the account the phone was linked to, and for
+        no other account.  This is the fast path: the phone is read
+        every few seconds while the service is up, because a message
+        that arrives in a group chat is a question that is being asked
+        now, not in five minutes.
+        """
+
+        link = self.whatsapp_link
+        if link is None:
+            return None
+        owner = self.store.phone_owner()
+        if owner is None:
+            return None
+        return self._refresh_whatsapp_link(owner, self.resolver_factory(owner))
+
     def refresh_user(self, user: Any) -> dict[str, Any]:
         """Re-read every connected source of one account.
 
@@ -402,6 +420,13 @@ class Refresher:
 
         link = self.whatsapp_link
         if link is None:
+            return None
+        # The phone belongs to the account that linked it, and to no other
+        # account: a phone is somebody's own, and the messages in it are
+        # theirs.  Without this the messages went to every account on
+        # the machine, which is not a thing a student would want.
+        owner = self.store.phone_owner()
+        if owner is None or owner.id != getattr(user, "id", None):
             return None
         try:
             messages = link.new_messages()
@@ -973,6 +998,90 @@ class Refresher:
                 continue
             reports.append({"user_id": user.id, **report})
         return reports
+
+
+class PhoneWatcher:
+    """The thread that keeps the linked phone's messages current.
+
+    The other sources are somebody else's servers: SIMS has to be signed
+    into, Google has to be asked politely, and a student's own record
+    does not change minute by minute -- so they are read every five
+    minutes.  A phone is different.  Messages arrive in it at any
+    moment, and the whole point of linking a phone is that PUPA hears
+    about them while the conversation is going on, so the phone has its
+    own thread and its own clock.
+
+    The bridge is watched as well.  It is a child process, and child
+    processes die for reasons that have nothing to do with the service:
+    the phone went off the network, the machine slept, node was
+    updated.  A link that is only alive while somebody is looking at the
+    panel is not a link, so the bridge is started again when it is
+    found dead -- and the session is on disk, so it comes back without
+    anybody scanning anything.
+    """
+
+    def __init__(self, refresher: Refresher, interval: float = 8.0) -> None:
+        self.refresher = refresher
+        self.interval = max(2.0, float(interval))
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        #: How many times the bridge has been started again.  It is here
+        #: to be looked at: a bridge that keeps dying is a bridge that
+        #: needs something said about it.
+        self.restarts = 0
+
+    def start(self) -> None:
+        """Start the thread.  Starting it twice does nothing."""
+
+        if self._thread is not None:
+            return
+        self._thread = threading.Thread(
+            target=self._run, name="campus-pu-phone", daemon=True
+        )
+        self._thread.start()
+
+    def stop(self) -> None:
+        """Ask the thread to finish, and wait for it to finish.
+
+        Waiting matters for the same reason it matters for the other
+        thread: the thread reads the account database, and a service
+        that closes the database while the thread is still reading it
+        would leave the file locked on the machine for good.
+        """
+
+        self._stop.set()
+        thread = self._thread
+        if thread is not None and thread.is_alive():
+            thread.join(timeout=5.0)
+
+    def _run(self) -> None:
+        while not self._stop.is_set():
+            try:
+                self._pass()
+            except Exception:  # noqa: BLE001 - the thread must survive a bad pass
+                pass
+            # Waiting on the event rather than on sleep means a stop is
+            # immediate instead of up to a full interval away.
+            self._stop.wait(self.interval)
+
+    def _pass(self) -> None:
+        """One turn: keep the bridge alive, then read what came in."""
+
+        link = self.refresher.whatsapp_link
+        if link is None:
+            return
+        owner = self.refresher.store.phone_owner()
+        if owner is None:
+            # No account owns a phone on this machine, so there is
+            # nothing to read and no bridge to keep.
+            return
+        if not link.running:
+            # The bridge is not running.  The session is on disk, so it
+            # comes back by itself: there is no code to scan and nothing
+            # for the student to do.
+            link.resume()
+            self.restarts += 1
+        self.refresher.refresh_phone()
 
 
 class BackgroundRefresher:

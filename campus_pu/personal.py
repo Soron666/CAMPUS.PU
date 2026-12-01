@@ -2253,6 +2253,26 @@ class PersonalResolver:
             pass
         return payload
 
+    def _the_phone_is_mine(self) -> bool:
+        """Is the linked phone this account's own?
+
+        The phone is recorded against the account that scanned the code.
+        A resolver asked on behalf of another account must not read it:
+        the messages on a phone are the messages of the person who owns
+        it, and nobody else's.
+        """
+
+        owner = getattr(self.store, "phone_owner", None)
+        if not callable(owner):
+            return False
+        try:
+            the_owner = owner()
+        except Exception:  # noqa: BLE001 - the record is optional
+            return False
+        if the_owner is None:
+            return False
+        return getattr(the_owner, "id", None) == getattr(self.user, "id", None)
+
     def _live_whatsapp_record(self) -> dict[str, Any] | None:
         """The phone, read now.
 
@@ -2270,6 +2290,12 @@ class PersonalResolver:
 
         link = self.whatsapp_link
         if link is None:
+            return None
+        # The phone belongs to the account that linked it, and to no other
+        # account: a phone is somebody's own, and the messages in it are
+        # theirs.  Without this the phone was read for every account on
+        # the machine, which is not a thing a student would want.
+        if not self._the_phone_is_mine():
             return None
         try:
             messages = link.all_messages()
