@@ -39,6 +39,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Iterable
 
+import re
+
 from .textproc import content_tokens, tokenize
 
 #: Words that point back at something already mentioned.  Matched on the
@@ -96,6 +98,66 @@ class Turn:
             refused=bool(payload.get("refused", False)),
             sources=list(payload.get("sources") or []),
         )
+
+
+#: The words that say the last answer was not what the student
+#: wanted.  These are enough on their own: a student who says "this
+#: is wrong" is correcting the last answer, whatever it was.
+_COMPLAINT = re.compile(
+    r"\b(wrong|incorrect|incorrectly|mistake|mistaken|misread)\b"
+    r"|\bnot\s+(right|correct)\b",
+    re.IGNORECASE,
+)
+
+#: The denials that say a thing is not what it was called.
+_DENIAL = re.compile(r"\b(?:not|no|never|n't)\s+(\w+)", re.IGNORECASE)
+
+
+def is_correction(
+    question: str,
+    previous_question: str = "",
+    previous_answer: str = "",
+) -> bool:
+    """Is this the student saying that the last answer was wrong?
+
+    "this are lectures not assignment" is not a question about the
+    university: it is the student saying that the list they were given
+    is the wrong list.  It was refused with "I could not find that in
+    the Presidency University documents I have", which is the one
+    answer that helps nobody.
+
+    It is recognised in two ways.  A complaint ("this is wrong") is a
+    correction on its own -- the student is correcting whatever came
+    last.  And a denial ("not assignments") is a correction when it
+    denies a word the last answer used.
+
+    It is deliberately narrow.  "I do not have assignment 1" denies a
+    word the last answer used, but it denies "have", which the last
+    answer did not say: that is a new question, and it is answered as
+    one.  And a question is never a correction -- "is my cgpa wrong?"
+    is a question.
+    """
+
+    text = (question or "").strip()
+    if not text or "?" in text:
+        return False
+    if len(text.split()) > 16:
+        return False
+    if _COMPLAINT.search(text):
+        return True
+    words = set(content_tokens(text))
+    if not words:
+        return False
+    earlier = set(content_tokens(f"{previous_question} {previous_answer}"))
+    if not earlier:
+        return False
+    if not (words & earlier):
+        return False
+    for match in _DENIAL.finditer(text):
+        denied = set(content_tokens(match.group(1)))
+        if denied & earlier:
+            return True
+    return False
 
 
 def is_follow_up(question: str, *, has_history: bool = True) -> bool:

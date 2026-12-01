@@ -375,6 +375,90 @@ def looks_like_question(text: str) -> bool:
     return "?" in text or "?" in lowered
 
 
+#: The words that ask for the last answer again, in another language.
+#: "Give reply in English" is not a new question -- it is the previous
+#: question asked again -- and it used to be answered with "I could not
+#: find that in the Presidency University documents I have", which is
+#: the one answer that helps nobody.
+_REPLAY_STOPWORDS = frozenset(
+    """
+    give gives giving show shows reply replies answering answer answers
+    respond response responding say says saying tell tells telling repeat
+    repeats repeating write writes writing replay again same once more
+    me my our us please it its that this these those the a an in into to
+    of on and can could would will shall you your we do does is are was
+    were want need like only translated translation version
+    """.split()
+)
+
+#: The same words in Bangla.
+_REPLAY_STOPWORDS_BANGLA = frozenset(
+    """
+    দিন দিয়ে দেওয়া দিবে বলুন বলো বলে উত্তর করুন করো করে আবার একই
+    পুনরায় ভাবে ভাবেই জানান জানাতে দিবেন দেন আগের আগে গতকালের
+    """.split()
+)
+
+#: The languages an answer can be asked for.
+_REPLAY_LANGUAGES = {
+    "english": "english",
+    "bangla": "bangla",
+    "bengali": "bangla",
+    "bangal": "bangla",
+}
+
+
+def replay_language(question: str) -> str:
+    """The language the student wants the **last** answer in.
+
+    "Give the reply in English" is not a question about the university
+    or about the student: it is a request for the previous answer, in
+    the other language.  It used to be refused with "I could not find
+    that in the Presidency University documents I have" -- the one
+    answer that helps nobody.
+
+    It returns "english", "bangla" or "" (no replay was asked for).
+
+    It is deliberately strict.  A question that merely **mentions** a
+    language -- "what does the syllabus say in English?" -- is a
+    question, and it is answered as one.  So a replay request has to
+    say nothing else: every word of it is a word of the request.
+    """
+
+    text = (question or "").strip()
+    if not text or "?" in text:
+        return ""
+
+    language = ""
+    for word in re.findall(r"[a-z]+", text.lower()):
+        if word in _REPLAY_LANGUAGES:
+            language = _REPLAY_LANGUAGES[word]
+    for word in re.findall(r"[\u0980-\u09FF]+", text):
+        if word.startswith("ইংরেজি"):
+            language = "english"
+        elif word.startswith("বাংলা"):
+            language = "bangla"
+    if not language:
+        return ""
+
+    leftover: list[str] = []
+    for word in re.findall(r"[a-z]+", text.lower()):
+        if word in _REPLAY_STOPWORDS or word in _REPLAY_LANGUAGES:
+            continue
+        leftover.append(word)
+    for word in re.findall(r"[\u0980-\u09FF]+", text):
+        if word in _REPLAY_STOPWORDS_BANGLA:
+            continue
+        if word.startswith("ইংরেজি"):
+            continue
+        if word.startswith("বাংলা"):
+            continue
+        leftover.append(word)
+    if leftover:
+        return ""
+    return language
+
+
 def _key_variants(word: str) -> list[str]:
     """The forms one Bangla word may appear in.
 
