@@ -127,6 +127,44 @@ QUESTION_VERBS = frozenset(
     """.split()
 )
 
+#: Words that say **when** a thing is, rather than what it is.
+#:
+#: "Which exam is next?" is a question about exams and about the dates
+#: they fall on -- and no document ever says "next".  The answer is
+#: found by comparing the dates in the document with the date of the
+#: day, so the word that says *when* is dropped before the coverage is
+#: counted: the same rule as the question words, for the same reason.
+#:
+#: A drop of this kind is only safe because the date of the day is
+#: given to the model as well.  Without it the question would be
+#: answered with the wrong date, which is worse than a refusal.
+ORDER_WORDS = frozenset(
+    """
+    next latest earliest upcoming soonest previous prior recent recently
+    coming following nearest closest last first today tomorrow yesterday
+    tonight now soon
+    """.split()
+)
+
+#: Words that say **when** a thing is, rather than what it is.
+#:
+#: "Which exam is next?" is a question about exams and about the dates
+#: they fall on -- and no document ever says "next".  The answer is
+#: found by comparing the dates in the document with the date of the
+#: day, so the word that says *when* is dropped before the coverage is
+#: counted: the same rule as the question words, for the same reason.
+#:
+#: A drop of this kind is only safe because the date of the day is
+#: given to the model as well.  Without it the question would be
+#: answered with the wrong date, which is worse than a refusal.
+ORDER_WORDS = frozenset(
+    """
+    next latest earliest upcoming soonest previous prior recent recently
+    coming following nearest closest last first today tomorrow yesterday
+    tonight now soon
+    """.split()
+)
+
 #: English words that stand for another word in a document.
 #:
 #: A student asks for the "latest circular" and the university publishes

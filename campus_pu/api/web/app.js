@@ -31,6 +31,11 @@
     lastSpeech: "",         // the last answer, as it should be spoken
     user: null,             // the signed-in account, or null
     connectors: {},         // connector name -> {connected, ...}
+    accounts: {             // the students on this machine
+      accounts: [],         // {id, name, email, signed_in, owner}
+      may_manage: false,    // whether this account looks after them
+      owner: 0
+    },
     links: {},              // Meet, Zoom, Classroom, SIMS
     personalNotes: [],      // connection notes from the last turn
     commands: [],           // the things the student can tell PUPA to do
@@ -2895,12 +2900,13 @@
         body.appendChild(elFrom("div", "notice notice-refusal",
           '<span class="notice-label">Refused</span>' +
           escapeHtml(answer.refusal_reason || "The corpus does not cover this.")));
-      } else if (citations.total) {
-        var summary = citations.supported + "/" + citations.total +
-          " citations point at a passage that supports the sentence (" +
-          Math.round((citations.accuracy || 0) * 100) + "%)";
-        body.appendChild(elFrom("div", "cite-summary", escapeHtml(summary)));
       }
+      // The citation report is not shown.  "1/2 citations point at a
+      // passage that supports the sentence (100%)" is the inside of the
+      // answering layer, not an answer: a student cannot act on it, and
+      // under every reply it read like a fault in the reply.  The
+      // numbers stay in the payload, for the checks and for the
+      // benchmark.
 
       renderSources(body, state.sources, false);
 
@@ -3782,6 +3788,20 @@
     });
   }
 
+  // The students on this machine.  A classroom is more than one
+  // student, and the machine keeps an account for each of them.
+  function loadClassroom() {
+    return api("/me/accounts").then(function (data) {
+      state.accounts = data || { accounts: [], may_manage: false, owner: 0 };
+      if (el.drawer.classList.contains("open") && state.user) {
+        renderAccountPanel();
+      }
+      return data;
+    }).catch(function () {
+      state.accounts = { accounts: [], may_manage: false, owner: 0 };
+    });
+  }
+
   function paintAccount() {
     var user = state.user;
     if (user) {
@@ -3907,6 +3927,7 @@
   function openAccountPanel() {
     if (state.user) {
       renderAccountPanel();
+      loadClassroom();
     } else {
       renderSignInPanel();
     }
@@ -4279,6 +4300,13 @@
         return;
       }
       show.hidden = false;
+      // A button that is shown has to be pressable.  The button is
+      // turned off while the request is in flight and it was never
+      // turned on again: one press and "Show the code" was dead for the
+      // rest of the panel's life.  A student whose network had come
+      // back could not ask for a code again without reloading the page,
+      // and a card with a dead button looks broken rather than busy.
+      show.disabled = false;
       unlink.hidden = true;
       // Keep asking while there is something to wait for: the bridge
       // is starting, a code is waiting to be scanned, or the bridge is
@@ -4441,6 +4469,98 @@
     });
     head.appendChild(signOut);
     body.appendChild(head);
+
+    // -- the students on this machine --
+    //
+    // A classroom is more than one student: the machine keeps an
+    // account for each of them, and each account keeps its own SIMS
+    // record, its own Google account and its own phone -- so the
+    // assistant answers for whoever is signed in.
+    var classroom = elFrom("div", "classroom");
+    classroom.appendChild(elFrom("div", "section-head", "Students on this machine"));
+    var everyone = (state.accounts && state.accounts.accounts) || [];
+    var mayManage = !!(state.accounts && state.accounts.may_manage);
+    var list = elFrom("div", "account-list");
+    everyone.forEach(function (person) {
+      var row = elFrom("div", "account-row");
+      var who = elFrom("div", "account-who");
+      who.appendChild(elFrom("strong", null, escapeHtml(person.name)));
+      who.appendChild(elFrom("span", null, escapeHtml(person.email)));
+      row.appendChild(who);
+      if (person.signed_in) {
+        row.appendChild(elFrom("span", "account-tag", "signed in"));
+      } else if (mayManage) {
+        var to = elFrom("button", "mini-btn", "Switch to");
+        to.type = "button";
+        to.addEventListener("click", function () {
+          to.disabled = true;
+          api("/me/accounts/" + person.id + "/switch", { method: "POST" })
+            .then(function () { return loadAccount(); })
+            .then(loadClassroom)
+            .catch(function (error) {
+              to.disabled = false;
+              classroom.appendChild(notice("warn", error.message));
+            });
+        });
+        row.appendChild(to);
+      }
+      list.appendChild(row);
+    });
+    classroom.appendChild(list);
+
+    if (mayManage) {
+      var addWrap = elFrom("div", "account-signup");
+      addWrap.appendChild(elFrom("h4", null, "Add a student"));
+      var addForm = elFrom("form", "account-form");
+      var sName = field("Their name", "className", "text", "Soron Khan");
+      var sEmail = field(
+        "Their email address", "classEmail", "email",
+        "they@student.presidency.edu.bd");
+      var sPassword = field(
+        "A password for them", "classPassword", "password",
+        "at least 8 characters");
+      var addMessage = elFrom("div", "account-message");
+      [sName, sEmail, sPassword].forEach(function (item) {
+        addForm.appendChild(item.label);
+        addForm.appendChild(item.input);
+      });
+      addForm.appendChild(addMessage);
+      addForm.appendChild(elFrom("div", "account-note small",
+        "Each student keeps their own SIMS record on this machine, and " +
+        "the assistant answers for whoever is signed in. The account that " +
+        "was here first looks after them: it can add a student, switch to " +
+        "one and take one away."));
+      var addRow = elFrom("div", "correction-row");
+      var addButton = elFrom("button", "mini-btn primary", "Add the student");
+      addButton.type = "submit";
+      addRow.appendChild(addButton);
+      addForm.appendChild(addRow);
+      addWrap.appendChild(addForm);
+      classroom.appendChild(addWrap);
+
+      addForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        addMessage.textContent = "";
+        addButton.disabled = true;
+        api("/me/accounts", {
+          method: "POST",
+          body: {
+            name: sName.input.value.trim(),
+            email: sEmail.input.value.trim(),
+            password: sPassword.input.value
+          }
+        }).then(function () {
+          // The new student is signed in now: the next thing to do is
+          // to put their SIMS login in, and that has to happen while
+          // they are the one signed in.
+          return loadAccount();
+        }).then(loadClassroom).catch(function (error) {
+          addMessage.textContent = error.message;
+          addButton.disabled = false;
+        });
+      });
+    }
+    body.appendChild(classroom);
 
     // -- quick links --
     var links = elFrom("div", "quick-links");

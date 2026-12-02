@@ -95,20 +95,32 @@ class ScheduleRow:
         return bool(self.register_section)
 
     def _when(self) -> str:
-        """When the row happens."""
+        """When the row happens.
 
-        time = self.fields.get("time")
-        if time:
-            return time
+        A row in the university's own final-exam schedule carries a
+        **date** and a **time**, and they are two different facts: the
+        time is "8:00 AM - 10:00 AM" and the date is "4 January 27
+        Friday".  The time was returned and the date was dropped, so the
+        line said what time the exam was on and never said which day --
+        and the question "which exam is next" is about the day.
+
+        So the date comes first and the clock comes after it, and a row
+        that has only one of the two still says that one.
+        """
+
+        date = self.fields.get("date") or ""
+        clock = ""
+        time = self.fields.get("time") or ""
         day = self.fields.get("day") or ""
         start = self.fields.get("start") or ""
         end = self.fields.get("end") or ""
-        if day and start:
-            if end:
-                return f"{day} {start}-{end}"
-            return f"{day} {start}"
-        date = self.fields.get("date") or ""
-        return date
+        if time:
+            clock = time
+        elif day and start:
+            clock = f"{day} {start}-{end}" if end else f"{day} {start}"
+        if date and clock:
+            return f"{date}, {clock}"
+        return clock or date
 
     def summary(self) -> str:
         """The row in one line, without the labels.
@@ -336,9 +348,32 @@ def as_passage(
             "The student's SIMS register lists: " + ", ".join(codes) + "."
         )
 
-    # The warning comes first.  A student who asks about a course that
-    # is not theirs has to be told so before the times and the rooms,
-    # or the answer reads as though the row were theirs.
+    # The student's own rows come first.
+    #
+    # They used to come last: the passage said what the student can
+    # take, and then -- twenty-four lines later -- said which rows are
+    # the student's own.  Every line of those twenty-four was somebody
+    # else's exam, with their time and their room, and the rows that
+    # answer "which exam is next" were the last thing in the passage.
+    #
+    # So the passage answered a different question first, and the model
+    # read it and said that the documents did not hold the answer.  The
+    # rows were there.  They were simply at the end.
+    #
+    # The warning about the rows that are not theirs still comes before
+    # their times and their rooms, so a row that is not the student's
+    # is never read as though it were: every row says whose it is.
+    for row in mine:
+        lines.append(
+            f"THIS ROW IS THE STUDENT'S -- {row.code}, section {row.section}: "
+            f"{row.summary()}"
+        )
+
+    for row in own_rows:
+        lines.append(
+            f"The student's own class -- {row.summary()}"
+        )
+
     if not_mine:
         by_document: dict[str, list[ScheduleRow]] = {}
         for row in not_mine:
@@ -361,12 +396,6 @@ def as_passage(
                 f"student's register, so those rows are not the student's "
                 f"exam: {listed}."
             )
-
-    for row in mine:
-        lines.append(
-            f"THIS ROW IS THE STUDENT'S -- {row.code}, section {row.section}: "
-            f"{row.summary()}"
-        )
 
     for row in other_section:
         lines.append(

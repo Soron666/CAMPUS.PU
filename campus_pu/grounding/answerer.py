@@ -22,6 +22,7 @@ from __future__ import annotations
 import re
 import time
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, Iterator
 
 from .. import bilingual
@@ -67,7 +68,14 @@ from ..retrieval.hybrid import (
     heading_text,
     word_covered,
 )
-from ..textproc import QUESTION_VERBS, content_tokens, snippet, stem, tokenize
+from ..textproc import (
+    ORDER_WORDS,
+    QUESTION_VERBS,
+    content_tokens,
+    snippet,
+    stem,
+    tokenize,
+)
 from ..voice import speech_text
 from .citations import CitationReport, verify_citations
 from . import counter
@@ -282,6 +290,30 @@ class Answer:
             "signed_out": self.signed_out,
             "web_remembered": self.web_remembered,
         }
+
+
+def _today_line() -> str:
+    """Today, in words that can be compared with a date in a table.
+
+    "Wednesday 2 December 2026" -- the schedules in the corpus say
+    "4 January 27" and "18 January 27", and the model has to see both to say
+    which one of them is still to come.
+    """
+
+    return " ".join(datetime.now().strftime("%A %d %B %Y").split())
+
+
+def _asks_when(question: str) -> bool:
+    """Is this a question about *when* something is?
+
+    "Which exam is next" is a question about exams and about the dates
+    they fall on.  It needs the date of the day, and it is a question
+    that the gate must not refuse because no document says "next".
+    """
+
+    return any(
+        token in ORDER_WORDS for token in tokenize(question, stem_words=False)
+    )
 
 
 def _looks_like_refusal(text: str) -> bool:
@@ -1743,12 +1775,15 @@ class GroundedAssistant:
                 heading_hint = f"[S1] ('{section}')"
 
         multi_part = question_has_parts(question)
+        # The day it is, when the question asks about *when*.
+        today = _today_line() if _asks_when(question) else ""
         prompt = build_grounded_prompt(
             model_question,
             labelled,
             conversation_block or None,
             multi_part=multi_part,
             heading_hint=heading_hint,
+            today=today,
         )
 
         return PreparedAnswer(
@@ -2836,9 +2871,17 @@ class GroundedAssistant:
             getattr(prepared, "question", "") or "",
             getattr(prepared, "groups", None),
         )
+        # The passage often begins with the name of the thing it is a
+        # passage of -- "Your WhatsApp messages" is a passage that opens
+        # "Your WhatsApp messages (53 from your groups, ...)" -- and the
+        # label beside it says the name already.  So the name is not
+        # said twice.
+        excerpt = self._excerpt(body, asked, 1200)
+        if title and excerpt.startswith(title):
+            excerpt = excerpt[len(title) :].lstrip(" :-:\n")
         return Answer(
             question=prepared.question,
-            text=f"{title} [{label}]:\n\n{self._excerpt(body, asked, 1200)}",
+            text=f"{title} [{label}]:\n\n{excerpt}",
             refused=False,
             refusal_reason="",
             confidence=prepared.search.confidence,
@@ -2927,6 +2970,10 @@ class GroundedAssistant:
         label = getattr(source, "label", "P1")
         title = getattr(source, "title", "") or "your record"
         quoted = body[:1200]
+        # The same rule as the other quotation: a passage that opens
+        # with the name of the document does not have it said again.
+        if title and quoted.startswith(title):
+            quoted = quoted[len(title) :].lstrip(" :-:\n")
         return Answer(
             question=prepared.question,
             text=f'Your {title} says [{label}]:\n\n{quoted}',
@@ -3514,7 +3561,9 @@ class GroundedAssistant:
         terms = [
             token
             for token in content_tokens(prepared.question)
-            if len(token) > 2 and token not in QUESTION_VERBS
+            if len(token) > 2
+            and token not in QUESTION_VERBS
+            and token not in ORDER_WORDS
         ]
         named = ""
         if terms:

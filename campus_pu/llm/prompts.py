@@ -289,6 +289,7 @@ def build_grounded_prompt(
     conversation: str | None = None,
     multi_part: bool = False,
     heading_hint: str = "",
+    today: str = "",
 ) -> str:
     """Assemble the user prompt: the question, then the numbered sources.
 
@@ -442,6 +443,23 @@ def build_grounded_prompt(
             "sources may share a word with the question and be about "
             "something else entirely."
         )
+    # The day it is.  "Which exam is next?" cannot be answered without
+    # it: the schedules say "4 January 27" and "18 January 27", and which of
+    # them is still to come is a comparison against the day.  The model
+    # was given the schedules and no date, and it answered with the one
+    # date it could see -- or with none at all.
+    #
+    # It is given only when the question asks about *when*, so that
+    # every other question's prompt stays byte for byte what it was.
+    today_note = ""
+    if today:
+        today_note = (
+            f" Today is {today}. When the question asks which of several "
+            "things comes next, or which one is still to come, compare the "
+            "dates in the sources with today's date and answer with the one "
+            "that has not happened yet."
+        )
+
     return (
         "SOURCES:\n"
         f"{source_block}\n"
@@ -454,7 +472,7 @@ def build_grounded_prompt(
         "INSTRUCTIONS:\n"
         f"Answer the question using only the SOURCES above, {citing}. If the SOURCES do not answer it, say so instead of "
         "answering from memory.\n"
-        f"{personal_note}{external_note}{multi_part_note}{heading_note}"
+        f"{personal_note}{external_note}{multi_part_note}{heading_note}{today_note}"
         "Each source names the document it was taken from on its first "
         "line, and then gives the passage itself. If the question asks for "
         "a named document -- a routine, a notice, a schedule, a form -- the "
