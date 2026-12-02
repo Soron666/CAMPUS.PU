@@ -400,6 +400,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         nonlocal phone_thread
         if not settings.connector_refresh_enabled:
             return
+        # A phone that was linked before the service knew whose it was
+        # has no owner, and an unowned phone is a phone that nobody
+        # reads.  The account that signed in last takes it, so a student
+        # who has already linked their phone does not have to link it
+        # again.
+        try:
+            accounts.adopt_the_phone()
+        except Exception:  # noqa: BLE001 - the phone is optional
+            pass
         phone_thread = PhoneWatcher(
             accounts.refresher, interval=float(settings.phone_poll_seconds)
         )

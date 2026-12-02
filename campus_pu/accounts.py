@@ -689,6 +689,22 @@ class AccountStore:
         self.disconnect(user, self.PHONE_CONNECTOR)
 
     @_serialised
+    def most_recent_user(self) -> User | None:
+        """The account that signed in last.
+
+        It is the one a phone on this machine belongs to when nobody has
+        claimed it: one machine, one phone, one account.  The sign-in
+        time is what says who has been using the service.
+        """
+
+        row = self._connection.execute(
+            "SELECT id FROM users ORDER BY last_login_at DESC, id DESC LIMIT 1"
+        ).fetchone()
+        if row is None:
+            return None
+        return self.get_user(int(row["id"]))
+
+    @_serialised
     def phone_owner(self) -> User | None:
         """The account whose phone is linked to this machine.
 
