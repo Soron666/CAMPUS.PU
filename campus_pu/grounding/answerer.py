@@ -1881,7 +1881,48 @@ class GroundedAssistant:
             return text
         if any(SIGN_IN_AGAIN in note and SIGN_IN_AGAIN in text for note in missing):
             return text
-        return (text + "\n\n" + "\n".join(missing)).strip()
+        # **A note the answer already says is not added again.**
+        #
+        # The model is shown the note, and it often repeats it: "The
+        # exam page of your SIMS could not be read (nothing was found
+        # there)." came out of the model *and* out of here, so the
+        # reply carried it twice.  And the copy the model wrote has no
+        # citation, so the interface warned about a sentence the
+        # student did not need to be warned about.
+        #
+        # The note is the record's own words and the model was shown
+        # them, so it says them the same way.
+        carried = [
+            note
+            for note in missing
+            if not self._the_note_is_already_said(note, text)
+        ]
+        if not carried:
+            return text
+        return (text + "\n\n" + "\n".join(carried)).strip()
+
+    @staticmethod
+    def _the_note_is_already_said(note: str, text: str) -> bool:
+        """Does the answer already carry this note?
+
+        The whole note counts, and so does the note without the
+        bracketed reason: a model that repeats the note usually repeats
+        the sentence and drops the parenthesis.
+        """
+
+        def plain(value: str) -> str:
+            value = re.sub(r"\([^)]*\)", " ", value.lower())
+            value = re.sub(r"[^a-z0-9 ]+", " ", value)
+            return " ".join(value.split())
+
+        said = plain(text)
+        if not said:
+            return False
+        whole = plain(note)
+        if whole and whole in said:
+            return True
+        core = plain(note.split("(")[0])
+        return bool(core) and core in said
 
     @staticmethod
     def _answer_in_bangla(prepared: PreparedAnswer) -> bool:

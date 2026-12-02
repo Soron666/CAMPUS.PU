@@ -587,12 +587,30 @@ def content_tokens(text: str) -> list[str]:
     return [t for t in tokenize(text, drop_stopwords=True) if len(t) > 1]
 
 
+#: The abbreviated months that a date in the university's own documents
+#: ends with: "4 January 27", "18 January 27".
+#:
+#: The full stop inside one of them is **not** the end of a sentence --
+#: and it was, so the sentence was split after "Dec.", the claim lost
+#: its citation, and the answer was told that a sentence carried none
+#: while the citation beside it was reported as pointing at nothing.
+#:
+#: Only an abbreviation that a **number** follows is protected: "Dec. 26"
+#: is a date, and "the exam is on 4 Dec." is a sentence that ends.
+DATE_ABBREVIATION_RE = re.compile(
+    r"\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec)\.(?=\s*\d)"
+)
+
+
 def sentences(text: str) -> list[str]:
     """Split into sentences, handling English and Bangla terminators."""
 
     if not text:
         return []
     protected = text.replace("।", "<BANGLA_DANDA>")
+    # A date's abbreviated month keeps its full stop: the sentence was
+    # split after "Dec." and the claim lost its citation.
+    protected = DATE_ABBREVIATION_RE.sub(r"\1<ABBREVIATION_DOT>", protected)
     # Split after an English terminator, after a Bangla danda, or on a
     # blank line.  The danda needs its own alternative because it is not
     # followed by a space in the usual way.
@@ -602,7 +620,11 @@ def sentences(text: str) -> list[str]:
     )
     out: list[str] = []
     for part in parts:
-        cleaned = part.replace("<BANGLA_DANDA>", "।").strip()
+        cleaned = (
+            part.replace("<BANGLA_DANDA>", "।")
+            .replace("<ABBREVIATION_DOT>", ".")
+            .strip()
+        )
         if cleaned:
             out.append(cleaned)
     return out

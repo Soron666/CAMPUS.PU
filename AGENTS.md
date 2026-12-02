@@ -30,7 +30,7 @@ python -m campus_pu ingest     # rebuild the index
 python -m campus_pu ask "..."
 python -m campus_pu eval --workers 4 --output reports/eval.json
 python -m campus_pu serve
-python run_tests.py            # 1319 tests
+python run_tests.py            # 1327 tests
 ```
 
 ### The launcher
@@ -1576,6 +1576,32 @@ behaviour, update the docstring -- these are quoted in the report.
     switch to one or take one away. The list carries no secret -- no
     password, no token, no SIMS account -- and a student who is taken
     off the machine leaves nothing of their SIMS password behind.
+150. **A passage must speak the question's words.** The rows that are
+    the student's own are their exams and their classes, and the
+    passage did not say so -- so a model asked "which exam is next"
+    looked for the word "exam", did not find it, and found it in a
+    WhatsApp message instead: it answered with a classmate saying
+    "tomorrow there is an exam at eight" and the date was nowhere. The
+    rule the rescue already states is the rule that answers it: a
+    passage that speaks to the question's words is the answer.
+151. **A date's full stop is not the end of a sentence.** The university
+    writes "4 January 27", and the sentence was split after "Dec." -- so
+    the claim lost its citation, the answer was told that a sentence
+    carried none, and the citation beside it was reported as pointing
+    at nothing. Only an abbreviation that a **number** follows is
+    protected: "Dec. 26" is a date, and "the exam is on 4 Dec." is a
+    sentence that ends.
+152. **A note the answer already says is not said again.** The model is
+    shown the record's own note and often repeats it, and the note was
+    added again on top of that: the reply carried the same two lines
+    twice, and the copy the model wrote has no citation -- so the
+    interface warned about the one sentence the student most needed to
+    read.
+153. **A note about a page that would not open is not a claim.** It is
+    the record's own words, and the interface shows it to the student
+    with the connections it belongs to. Counting it as a sentence that
+    carried no citation put an orange warning under a correct answer,
+    which reads as though the answer were wrong.
 
 
 ## Things that are known to be awkward

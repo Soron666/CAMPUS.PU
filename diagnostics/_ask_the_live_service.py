@@ -16,8 +16,10 @@ Usage:
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import sys
+import time
 import urllib.request
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -45,11 +47,11 @@ def session_cookie() -> str:
         store.close()
 
 
-def ask(question: str, session: str) -> None:
+def ask(question: str, session: str, chat: str) -> None:
     print("=" * 70)
-    print("Q:", question)
+    print("Q:", question, "| conversation:", chat)
     print("=" * 70)
-    body = json.dumps({"question": question, "session_id": "diag"}).encode("utf-8")
+    body = json.dumps({"question": question, "session_id": chat}).encode("utf-8")
     request = urllib.request.Request(
         BASE + "/chat",
         data=body,
@@ -97,8 +99,14 @@ def main() -> int:
         "what exam do i have from 4th december",
     ]
     session = session_cookie()
-    for question in questions:
-        ask(question, session)
+    # Each question gets its own conversation unless the question says
+    # otherwise, so that the first turn of a conversation can be told
+    # apart from the second.
+    chat = os.environ.get("CAMPUS_PU_DIAG_CHAT", "")
+    for index, question in enumerate(questions):
+        if not chat:
+            chat = f"diag-{int(time.time())}-{index}"
+        ask(question, session, chat)
     return 0
 
 
