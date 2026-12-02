@@ -106,6 +106,34 @@
     });
   }
 
+  // Does the reply already carry this note?
+
+  // The model is shown the record's own note and often repeats it, so
+  // the answer and the "Your connections" box said the same sentence
+  // twice: "The exam page of your SIMS could not be read (nothing was
+  // found there)."  A reply that repeats itself reads as a fault in
+  // the reply.
+
+  // The whole note counts, and so does the note without the bracketed
+  // reason: a model that repeats a note usually repeats the sentence
+  // and drops the parenthesis.  This is the same rule the answerer
+  // keeps in Python, so the page and the payload agree.
+  function theNoteIsAlreadySaid(note, text) {
+    function plain(value) {
+      return String(value == null ? "" : value)
+        .toLowerCase()
+        .replace(/\([^)]*\)/g, " ")
+        .replace(/[^a-z0-9 ]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+    var said = plain(text);
+    if (!said) return false;
+    var whole = plain(note);
+    if (whole && said.indexOf(whole) >= 0) return true;
+    var core = plain(String(note == null ? "" : note).split("(")[0]);
+    return !!core && said.indexOf(core) >= 0;
+  }
   function elFrom(tag, cls, html) {
     var node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -2914,6 +2942,20 @@
       // they are why the answer might be thinner than it should be --
       // "SIMS is not connected", "Google Classroom is not connected".
       var notes = answer.personal_notes || state.personalNotes || [];
+      // **A note the answer already says is not said again.**
+      //
+      // The answer carries the record's own note -- "The exam page of
+      // your SIMS could not be read (nothing was found there)." -- and
+      // the box under it said the same sentence again.  The student
+      // read one note twice under one answer, and a reply that repeats
+      // itself looks like a fault in the reply.
+      //
+      // The answer comes first and it is the better sentence, so the
+      // box keeps only the notes the answer does not carry.  A box with
+      // nothing left in it is not drawn.
+      notes = notes.filter(function (note) {
+        return !theNoteIsAlreadySaid(note, text);
+      });
       if (notes.length) {
         body.appendChild(elFrom("div", "notice notice-info",
           '<span class="notice-label">Your connections</span>' +

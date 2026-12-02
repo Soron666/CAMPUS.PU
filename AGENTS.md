@@ -30,7 +30,7 @@ python -m campus_pu ingest     # rebuild the index
 python -m campus_pu ask "..."
 python -m campus_pu eval --workers 4 --output reports/eval.json
 python -m campus_pu serve
-python run_tests.py            # 1327 tests
+python run_tests.py            # 1333 tests
 ```
 
 ### The launcher
@@ -1602,6 +1602,15 @@ behaviour, update the docstring -- these are quoted in the report.
     with the connections it belongs to. Counting it as a sentence that
     carried no citation put an orange warning under a correct answer,
     which reads as though the answer were wrong.
+154. **A note the answer carries is not shown again in the box under it.**
+    The answerer refuses to *add* a note the answer already says, and
+    the page keeps the same rule: the note is not said a second time in
+    the "Your connections" box. The reply carried "The exam page of
+    your SIMS could not be read (nothing was found there)." twice -- once
+    as the answer's last paragraph and once in the box -- and a student
+    reads the second copy as a fault in the answer. A box with nothing
+    left in it is not drawn at all. The rule is the same one in the two
+    places that show the note, so that the two cannot disagree.
 
 
 ## Things that are known to be awkward
