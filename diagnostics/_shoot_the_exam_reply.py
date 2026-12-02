@@ -60,9 +60,35 @@ def main() -> int:
         page.reload(wait_until="domcontentloaded")
         page.wait_for_timeout(3000)
 
-        page.fill("#chat-input", QUESTION)
-        page.press("#chat-input", "Enter")
-        page.wait_for_timeout(12000)
+        # A new chat first: a conversation that still holds an old,
+        # wrong answer can hold the new one back, and the student asks
+        # in whatever chat is open.
+        page.evaluate(
+            """() => {
+                const buttons = Array.from(document.querySelectorAll('button, a'));
+                const fresh = buttons.find(function (node) {
+                    return /new chat/i.test(node.textContent || '');
+                });
+                if (fresh) fresh.click();
+            }"""
+        )
+        page.wait_for_timeout(1500)
+
+        # What the browser actually sends is worth seeing: the question
+        # the panel asks is not always the question the student typed.
+        page.on(
+            "request",
+            lambda request: print(
+                "  -> ", request.method, request.url.replace(BASE, ""),
+                (request.post_data or "")[:400],
+            )
+            if "/chat" in request.url or "commands" in request.url
+            else None,
+        )
+
+        page.fill("#input", QUESTION)
+        page.press("#input", "Enter")
+        page.wait_for_timeout(28000)
 
         path = folder / "the-exam-reply.png"
         page.screenshot(path=str(path), full_page=False)

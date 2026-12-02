@@ -412,7 +412,20 @@ def as_passage(
     if not lines:
         return ""
 
+    # The passage has to **speak the question's words**.
+    #
+    # The rows are the student's own exams and their own classes, with
+    # the dates on them -- and the passage did not say so.  So a model
+    # asked "which exam is next" looked for the word "exam", did not
+    # find it here, and found it in a WhatsApp message instead: it
+    # answered with a classmate saying "tomorrow there is an exam at
+    # eight" and the date was nowhere.
+    #
+    # The rule the rescue already states is the rule that answers it: a
+    # passage that speaks to the question's words is the answer.
     return (
-        "The student's register, checked against the schedules they have:\n"
+        "The student's register, checked against the schedules they have. "
+        "These are the student's own rows in those schedules -- their exams "
+        "and their classes -- with the dates on them:\n"
         + "\n".join(lines)
     )

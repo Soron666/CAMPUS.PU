@@ -130,6 +130,21 @@ def extract_labels(text: str) -> list[str]:
     return seen
 
 
+#: The words a note about a page that would not open begins with.
+#:
+#: A sentence that says a page could not be read is not a claim about
+#: the world: it is the record's own note, and the interface shows it
+#: to the student with the connections it belongs to.  Counting it as a
+#: sentence that carried no citation made the interface warn about the
+#: one sentence the student most needed to read -- and the warning sat
+#: under a correct answer, which reads as though the answer were wrong.
+GAP_NOTE_MARKERS = (
+    "could not be read",
+    "could not be reached",
+    "nothing was found there",
+)
+
+
 def _is_content_sentence(sentence: str) -> bool:
     """Whether a sentence carries information worth citing."""
 
@@ -142,6 +157,10 @@ def _is_content_sentence(sentence: str) -> bool:
         return False
     # A line that is only a list marker or a heading is not a claim.
     if stripped.startswith("#"):
+        return False
+    # A note about a page that would not open is not a claim either.
+    lowered = stripped.lower()
+    if any(marker in lowered for marker in GAP_NOTE_MARKERS):
         return False
     return len(content_tokens(stripped)) >= 2
 
