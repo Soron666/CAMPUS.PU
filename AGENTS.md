@@ -30,7 +30,7 @@ python -m campus_pu ingest     # rebuild the index
 python -m campus_pu ask "..."
 python -m campus_pu eval --workers 4 --output reports/eval.json
 python -m campus_pu serve
-python run_tests.py            # 1305 tests
+python run_tests.py            # 1319 tests
 ```
 
 ### The launcher
@@ -1513,6 +1513,69 @@ behaviour, update the docstring -- these are quoted in the report.
     it, stops that, and then says which process is serving and when it
     started. A health check that is answered by the service that was
     meant to be replaced is a restart that lies.
+140. **"Next" is not a thing a document has to contain.** The gate counts
+    how much of a question's content words the evidence covers, and it
+    refused "which exam is next" because "next" was in no passage. But
+    "next" says *when*, not *what*: no document ever says "next", and the
+    answer is found by comparing the dates in the document with the date
+    of the day. So the order words are dropped before the coverage is
+    counted, with the question words, for the same reason.
+141. **The model is told what day it is, when the question asks about
+    *when*.** The schedules say "4 Dec. 26" and "18 Dec. 26", and which
+    of them is still to come is a comparison against today -- a
+    comparison the model cannot make when it has not been told the day.
+    The date goes into the prompt, and only for a question that asks
+    about *when*, so every other question's prompt stays byte for byte
+    what it was.
+142. **A document's heading is not the document.** A schedule is filed as
+    a heading -- the title and the times -- and as rows: the dates, the
+    courses and the rooms. The heading is short and full of the words
+    the question uses, so it took the cut on its own and the rows were
+    left outside it. The rows come in beside the heading, and beside
+    it in the list: the answering layer reads the *first* passages, and
+    a row at the end of the list is a row that is never read.
+143. **A row must say which day it is, not only what time.** The final
+    schedule writes a date and a time in every row, and the join kept
+    the time and dropped the date -- so the line it made for the
+    student's own row said what time the exam was on and never said
+    what day. A date and a time are two different facts, and a question
+    about *when* wants both.
+144. **The student's own rows come first.** The passage said what the
+    student can take, and then -- twenty-four lines later -- said which
+    rows are the student's own. Every line of those twenty-four was
+    somebody else's exam, and the rows that answer "which exam is next"
+    were the last thing in the passage. So the passage answered a
+    different question first, and the model read it and said the
+    documents did not hold the answer. The rows were there. They were
+    simply at the end.
+145. **A reply carries no metrics.** "1/2 citations point at a passage
+    that supports the sentence (100%)" is the inside of the answering
+    layer, not an answer: a student cannot act on it, and under every
+    reply it read like a fault in the reply. The numbers stay in the
+    payload, for the checks and for the benchmark.
+146. **The name of a thing is not said twice.** The fallback quotes a
+    passage and labels it -- "Your WhatsApp messages" -- and the passage
+    itself begins with the same words, so the reply said the name once
+    in the label and once in the quote.
+147. **A button that is shown has to be pressable.** The button was
+    turned off when it was pressed and only turned on again when the
+    request *failed*, so after one press it was dead for the rest of the
+    panel's life: the student could not ask again without reloading the
+    page, and a card with a dead button looks broken rather than busy.
+148. **The panel must not disagree with itself about the phone.** The
+    card said "not linked" and the connections list beside it said "your
+    phone is linked" -- the list took the word from the *record* and
+    never asked whether the bridge was talking to WhatsApp right now.
+    "Connected" is the live truth, the same word every other connector
+    uses, and the record is reported beside it so nothing is lost.
+149. **A classroom is more than one student.** The machine keeps an
+    account for each of them, and each account keeps its own SIMS
+    record, its own Google account and its own phone, so the assistant
+    answers for whoever is signed in. The account that was here first
+    looks after the machine: it is the only one that may add a student,
+    switch to one or take one away. The list carries no secret -- no
+    password, no token, no SIMS account -- and a student who is taken
+    off the machine leaves nothing of their SIMS password behind.
 
 
 ## Things that are known to be awkward

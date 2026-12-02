@@ -499,6 +499,42 @@ class AccountStore:
         return users
 
     @_serialised
+    def owner_id(self) -> int:
+        """The account that was here first.
+
+        It looks after the machine: it is the only one that may add a
+        student, switch to one or remove one.  No table is needed to
+        say so -- the oldest account is the owner.
+        """
+
+        row = self._connection.execute(
+            "SELECT id FROM users ORDER BY id ASC LIMIT 1"
+        ).fetchone()
+        return int(row["id"]) if row else 0
+
+    @_serialised
+    def remove_user(self, user_id: int) -> bool:
+        """Forget an account and everything it kept.
+
+        The connectors, the records, the conversations and the sessions
+        go with it: a student who is taken off the machine leaves
+        nothing of their SIMS password behind.
+        """
+
+        row = self._connection.execute(
+            "SELECT id FROM users WHERE id = ?", (int(user_id),)
+        ).fetchone()
+        if not row:
+            return False
+        for table in ("connectors", "records", "sessions", "conversations"):
+            self._connection.execute(
+                f"DELETE FROM {table} WHERE user_id = ?", (int(user_id),)
+            )
+        self._connection.execute("DELETE FROM users WHERE id = ?", (int(user_id),))
+        self._connection.commit()
+        return True
+
+    @_serialised
     def user_for_whatsapp_number(self, phone_number_id: str) -> User | None:
         """The account a WhatsApp message belongs to.
 

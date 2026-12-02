@@ -479,6 +479,155 @@ def build_router(
         response.headers["Set-Cookie"] = clear_session_cookie()
         return {"signed_out": True}
 
+    # -- the students on this machine --------------------------------------
+
+    def _the_owner(user: User) -> int:
+        """The account that looks after this machine, or a refusal.
+
+        The account that was here first looks after it: it is the only
+        one that may add a student, switch to one or remove one.  A
+        student who is not the owner is told so plainly rather than
+        being left to wonder why the button did nothing.
+        """
+
+        owner = _store().owner_id()
+        if owner and owner != user.id:
+            raise HTTPException(
+                status_code=403,
+                detail=(
+                    "Only the account that was here first can look after the "
+                    "students on this machine."
+                ),
+            )
+        return owner
+
+    @router.get("/me/accounts")
+    def accounts_on_this_machine(request: Request) -> dict[str, Any]:
+        """Every student this machine knows about.
+
+        A classroom is more than one student.  The machine keeps an
+        account for each of them, and each account keeps its own SIMS
+        record, its own Google account and its own phone, so that the
+        assistant answers for whoever is signed in.
+
+        No secret is in this list: no password, no token, no student
+        number, no SIMS account.
+        """
+
+        user = accounts.require_user(request)
+        store = _store()
+        owner = store.owner_id()
+        everyone = []
+        for person in store.list_users():
+            everyone.append(
+                {
+                    "id": person.id,
+                    "name": person.name,
+                    "email": person.email,
+                    "created_at": person.created_at,
+                    "last_login_at": person.last_login_at,
+                    "signed_in": person.id == user.id,
+                    "owner": person.id == owner,
+                    "connections": len(person.connectors),
+                }
+            )
+        return {"accounts": everyone, "owner": owner, "may_manage": owner == user.id}
+
+    @router.post("/me/accounts")
+    def add_a_student(
+        payload: SignupRequest, request: Request, response: Response
+    ) -> dict[str, Any]:
+        """Add another student to this machine, and sign in as them.
+
+        The student who is signed in stays signed in until this is
+        called, and the new account is signed in afterwards -- because
+        the next thing to do is to put that student's SIMS login in, and
+        that has to happen while they are the one signed in.
+        """
+
+        user = accounts.require_user(request)
+        _the_owner(user)
+        store = _store()
+        try:
+            student = store.create_user(
+                name=payload.name,
+                email=payload.email,
+                password=payload.password,
+            )
+        except ValueError as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
+
+        notes: list[str] = []
+        if payload.sims_username.strip() and payload.sims_password:
+            check = _check_sims(payload.sims_username.strip(), payload.sims_password)
+            if check["ok"]:
+                store.connect(
+                    student,
+                    "sims",
+                    secret=payload.sims_password,
+                    account=payload.sims_username.strip(),
+                )
+                notes.append("The SIMS account is connected.")
+            else:
+                # The credentials are saved either way and checked the
+                # first time a question needs them: refusing the add
+                # over a network problem would be worse than the
+                # problem.
+                store.connect(
+                    student,
+                    "sims",
+                    secret=payload.sims_password,
+                    account=payload.sims_username.strip(),
+                )
+                notes.append(
+                    "SIMS could not be reached just now, so the credentials "
+                    "were saved and will be checked when they are first used."
+                )
+
+        _set_session(response, student)
+        return {"user": student.public(), "notes": notes}
+
+    @router.post("/me/accounts/{user_id}/switch")
+    def switch_to(
+        user_id: int, request: Request, response: Response
+    ) -> dict[str, Any]:
+        """Sign in as one of the students on this machine.
+
+        The password is not asked for again: the account that looks
+        after the machine is the one that put the student there.
+        """
+
+        user = accounts.require_user(request)
+        _the_owner(user)
+        student = _store().get_user(int(user_id))
+        if student is None:
+            raise HTTPException(status_code=404, detail="There is no such account.")
+        _set_session(response, student)
+        return {"user": student.public()}
+
+    @router.delete("/me/accounts/{user_id}")
+    def remove_account(user_id: int, request: Request) -> dict[str, Any]:
+        """Take a student off this machine.
+
+        Their records, their connectors, their conversations and their
+        sessions go with them: nothing of their SIMS password is left
+        behind.
+        """
+
+        user = accounts.require_user(request)
+        _the_owner(user)
+        if int(user_id) == user.id:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "You cannot remove the account you are signed in with. "
+                    "Sign out first."
+                ),
+            )
+        if not _store().remove_user(int(user_id)):
+            raise HTTPException(status_code=404, detail="There is no such account.")
+        return {"removed": int(user_id)}
+
     @router.get("/me")
     def me(request: Request) -> dict[str, Any]:
         """Who am I, and what have I connected?
@@ -624,13 +773,36 @@ def build_router(
         # already has, and it belongs to one account.
         phone = store.connector_for(user, "phone")
         if phone:
-            phone_extra = phone.get("extra") or {}
+            # Two facts, and they are not the same fact:
+            #
+            #   * the **record** -- this account owns a phone on this
+            #     machine, and the number is the one it was linked with;
+            #   * the **live link** -- whether the bridge is talking to
+            #     WhatsApp right now, so that the messages are read.
+            #
+            # This said "your phone is linked" from the record alone,
+            # while the card beside it said "not linked" from the live
+            # link: two truths about one thing, and no way for the
+            # student to tell which was real.
+            #
+            # So "connected" is the live truth -- it is the same word
+            # every other connector uses -- and the record is reported
+            # beside it, so that the fact that this phone belongs to
+            # this account is not lost.
+            live = accounts.whatsapp_link.status()
+            linked = bool(live.linked)
             status["phone"] = {
-                "connected": True,
+                "connected": linked,
+                "recorded": True,
                 "account": phone.get("account", ""),
                 "connected_at": phone.get("connected_at", ""),
-                "hint": "your phone is linked",
-                "state": str(phone_extra.get("state", "") or ""),
+                "state": live.state,
+                "hint": (
+                    "your phone is linked"
+                    if linked
+                    else "your phone is linked to this account, but it is not "
+                    "connected right now"
+                ),
             }
         return status
 

@@ -1362,6 +1362,29 @@ button { font-family: inherit; }
 .account-who span { font-size: 11.5px; color: var(--text-muted); }
 .account-head .mini-btn { margin-left: auto; }
 
+/* the students on this machine */
+.classroom { display: flex; flex-direction: column; gap: 12px; }
+.account-list { display: flex; flex-direction: column; gap: 7px; }
+.account-row {
+  display: flex; align-items: center; gap: 11px;
+  padding: 9px 12px;
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+}
+.account-row .account-who { flex: 1; min-width: 0; }
+.account-row .mini-btn { margin-left: auto; flex: none; }
+.account-tag {
+  font-size: 10px; font-weight: 700;
+  letter-spacing: .04em; text-transform: uppercase;
+  color: var(--accent-text);
+  background: var(--accent);
+  color: #fff;
+  border-radius: 999px;
+  padding: 3px 9px;
+  flex: none;
+}
+
 .section-head {
   font-size: 10.5px; font-weight: 700;
   letter-spacing: .05em; text-transform: uppercase;

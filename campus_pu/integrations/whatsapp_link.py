@@ -562,8 +562,10 @@ class WhatsAppLink:
                 said + ". The bridge could not finish connecting to "
                 "WhatsApp from this machine, so the code never arrives. "
                 "Nothing was changed on your phone and nothing was sent "
-                "from it. The bridge keeps trying, so this clears itself "
-                "when the network comes back."
+                "from it. The bridge keeps trying, so it will reach "
+                "WhatsApp again when the network allows -- and when it "
+                "does it asks for a code again, and that code is yours "
+                "to scan."
             )
         elif state == "error":
             note = STATES.get("error", "")

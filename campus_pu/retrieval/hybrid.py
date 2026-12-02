@@ -34,6 +34,7 @@ from .. import bilingual
 from ..kinds import LAB, document_kind, question_kind
 from ..spelling import Vocabulary
 from ..textproc import (
+    ORDER_WORDS,
     QUESTION_VERBS,
     SYNONYMS_EN,
     content_tokens,
@@ -493,6 +494,68 @@ class HybridRetriever:
                 self._matrix = matrix / norms
 
     # -- dense ----------------------------------------------------------
+    def _rows_beside_the_headings(
+        self,
+        hits: list[SearchHit],
+        scored: list[tuple[float, int]],
+        lexical_norm: np.ndarray,
+        dense_scores: np.ndarray,
+    ) -> list[SearchHit]:
+        """Put a document's rows in beside its heading.
+
+        The heading of a document says what the document is; the rows
+        say what is in it.  A question about a schedule is answered by
+        the rows, and the heading alone -- short, and full of the words
+        the question uses -- takes the cut on its own and leaves the
+        rows outside it.
+
+        One row per heading is added, and only for a document that has
+        rows at all, so the cut grows by a little and not by a flood.
+        """
+
+        rows_by_document: dict[str, list[int]] = {}
+        for index, chunk in enumerate(self.index.chunks):
+            if chunk.section:
+                rows_by_document.setdefault(chunk.doc_id, []).append(index)
+        if not rows_by_document:
+            return hits
+
+        fused_by_index = dict(scored)
+        seen = {hit.chunk.chunk_id for hit in hits}
+        by_heading: dict[str, SearchHit] = {}
+        for hit in hits:
+            if hit.chunk.section:
+                continue
+            candidates = [
+                index
+                for index in rows_by_document.get(hit.chunk.doc_id, [])
+                if self.index.chunks[index].chunk_id not in seen
+            ]
+            if not candidates:
+                continue
+            best = max(candidates, key=lambda index: fused_by_index.get(index, 0.0))
+            chunk = self.index.chunks[best]
+            seen.add(chunk.chunk_id)
+            by_heading[hit.chunk.chunk_id] = SearchHit(
+                chunk=chunk,
+                score=float(fused_by_index.get(best, 0.0)),
+                lexical_score=float(lexical_norm[best]),
+                dense_score=float(dense_scores[best]),
+                rank=hit.rank,
+            )
+        if not by_heading:
+            return hits
+        # The row goes **next to** its heading, not at the end of the
+        # list.  The answering layer reads the first passages of the
+        # list, and a row at the end of it is a row that is never read.
+        out: list[SearchHit] = []
+        for hit in hits:
+            out.append(hit)
+            row = by_heading.get(hit.chunk.chunk_id)
+            if row is not None:
+                out.append(row)
+        return out
+
     def _index_embedding_identity(self) -> tuple[str, str]:
         """The backend and model the stored vectors were built with.
 
@@ -630,6 +693,7 @@ class HybridRetriever:
             for token in content
             if not bilingual.is_question_word(token)
             and token not in QUESTION_VERBS
+            and token not in ORDER_WORDS
         ]
 
         # --- lexical ---
@@ -825,6 +889,21 @@ class HybridRetriever:
                     rank=rank,
                 )
             )
+
+        # A document's heading is not the document.
+        #
+        # A schedule is filed as a heading -- the title and the times --
+        # and as rows: the dates, the courses and the rooms.  The
+        # heading is short and it is full of the words the question
+        # uses ("final examination schedule"), so it wins the cut on its
+        # own and the rows are left outside it.  The model is then shown
+        # a title and asked for a date, and it says that the documents
+        # do not hold one -- while the rows are sitting in the index
+        # with every date in them.
+        #
+        # So the rows come in beside the heading: the heading still says
+        # what the document is, and the rows say what is in it.
+        hits = self._rows_beside_the_headings(hits, scored, lexical_norm, dense_scores)
 
         # The passages of the *other* schedule are not evidence for this
         # question, and they are taken out of the cut rather than left

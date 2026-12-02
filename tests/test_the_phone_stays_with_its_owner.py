@@ -217,7 +217,13 @@ class TestThePhoneBelongsToAnAccount(unittest.TestCase):
         self.assertIsNone(refresher._refresh_whatsapp_link(other, None))
 
     def test_the_panel_is_told_whose_phone_it_is(self):
-        """The panel must not say "not connected" about a linked phone."""
+        """The panel must say whose phone it is, and must not lie about it.
+
+        The phone belongs to this account, and the panel says so.  It is
+        not **connected** in this test -- there is no bridge on this
+        machine -- and the panel must not say that it is: the card
+        beside it would be telling the student a different thing.
+        """
 
         from fastapi.testclient import TestClient
 
@@ -246,7 +252,8 @@ class TestThePhoneBelongsToAnAccount(unittest.TestCase):
 
         connectors = client.get("/me/connectors").json()["connectors"]
         self.assertIn("phone", connectors)
-        self.assertTrue(connectors["phone"]["connected"])
+        self.assertTrue(connectors["phone"]["recorded"])
+        self.assertFalse(connectors["phone"]["connected"])
         self.assertEqual(connectors["phone"]["account"], "+8801700000000")
 
 
