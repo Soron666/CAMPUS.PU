@@ -226,6 +226,44 @@ class Accounts:
             self._whatsapp_link = link_api.WhatsAppLink(self.settings)
         return self._whatsapp_link
 
+    # -- the linked phone -------------------------------------------------
+
+    def adopt_the_phone(self) -> None:
+        """Give the phone on this machine to the account that owns it.
+
+        The phone is recorded against the account that linked it.  A
+        phone that was linked before that record existed -- or by a copy
+        of CAMPUS.PU that has since been replaced -- has no owner, and an
+        unowned phone is a phone that nobody reads: the messages on it go
+        nowhere and the bridge is not even started.
+
+        So the account that signed in last takes it.  One machine, one
+        phone, one account, and the student who linked their phone does
+        not have to link it again because the project learned to keep a
+        record of it.
+        """
+
+        link = self.whatsapp_link
+        # The phone moves first.  A phone that was linked before the
+        # project kept a record of it is still in the place it was
+        # linked in, and the service will not start the bridge for a
+        # phone nobody owns -- so the phone is moved before anybody is
+        # asked to own it.
+        link.move_the_phone()
+        if not link.session_exists():
+            return
+        store = self.store
+        if store.phone_owner() is not None:
+            return
+        user = store.most_recent_user()
+        if user is None:
+            return
+        store.link_phone(
+            user,
+            account=link.phone_number(),
+            extra={"state": "linked", "adopted": True},
+        )
+
     # -- who is asking --------------------------------------------------
 
     def current_user(self, request: Request) -> User | None:

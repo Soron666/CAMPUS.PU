@@ -667,6 +667,10 @@ async function main() {
   // a network that is down would otherwise spin the bridge for ever.
   let restarts = 0;
   const RESTART_LIMIT = 5;
+  // The pause between attempts stops growing here.  A network that is
+  // down is asked once a minute -- which is not hammering -- and a
+  // network that comes back is noticed within the minute.
+  const RESTART_PAUSE_CAP = 60 * 1000;
   // Set when the bridge is shutting down, so that a close on the way out
   // is not read as a failure and does not start a new socket.
   let stopping = false;
@@ -682,12 +686,25 @@ async function main() {
    */
   async function restartSocket() {
     if (restarts >= RESTART_LIMIT) {
-      state.status = "error";
-      state.error =
-        "The link to WhatsApp could not be made: " +
-        (state.error || "the connection was closed.");
+      // The bridge does not give up.  A network that is down comes back,
+      // and a bridge that has given up is a phone that is never read
+      // again -- the student would have to press the button once more to
+      // find out that the network had come back.  So the attempt is
+      // made again, and the pause between attempts stops growing.
+      state.status = "reconnecting";
+      if (
+        !String(state.error || "").startsWith(
+          "The link to WhatsApp could not be made:"
+        )
+      ) {
+        state.error =
+          "The link to WhatsApp could not be made: " +
+          (state.error || "the connection was closed.");
+      }
       state.qr = "";
       writeStatus();
+      await pendingSave;
+      setTimeout(startSocket, RESTART_PAUSE_CAP);
       return;
     }
     restarts += 1;

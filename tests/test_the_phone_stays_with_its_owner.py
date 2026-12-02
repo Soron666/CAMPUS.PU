@@ -97,7 +97,7 @@ class TestThePhoneLivesWithTheAccounts(unittest.TestCase):
         (old / "session" / "creds.json").write_text("{}", encoding="utf-8")
 
         link = link_api.WhatsAppLink(settings)
-        link._move_the_old_session()
+        link.move_the_phone()
 
         self.assertTrue((link.session_dir / "creds.json").exists())
         self.assertFalse((old / "session").exists())
@@ -129,13 +129,59 @@ class TestThePhoneBelongsToAnAccount(unittest.TestCase):
         self.store.unlink_phone(self.user)
         self.assertIsNone(self.store.phone_owner())
 
-    def test_the_messages_are_read_for_the_owner_and_for_nobody_else(self):
-        """A phone is somebody's own.
+    def test_a_phone_with_no_owner_is_taken_by_the_last_account_to_sign_in(self):
+        """A phone that was linked before the record existed still belongs to somebody.
 
-        Before this, the messages on the linked phone were written into
-        every account on the machine.  They are read for the account the
-        phone was linked to, and for no other account.
+        The session is on disk and nobody has claimed it, so an unowned
+        phone is a phone that nobody reads.  The account that signed in
+        last takes it -- one machine, one phone, one account -- so a
+        student who has already linked their phone does not have to link
+        it again.
         """
+
+        from campus_pu.api.accounts import Accounts
+
+        root = Path(tempfile.mkdtemp())
+        settings = settings_for(root)
+        # A phone that was linked before: a session on disk, and nobody
+        # holding the record of it.
+        (settings.phone_dir / "session").mkdir(parents=True)
+        (settings.phone_dir / "session" / "creds.json").write_text("{}", encoding="utf-8")
+
+        store = AccountStore(settings.accounts_db, master_key=settings.accounts_key)
+        first = store.create_user(name="One", email="one@pu.edu.bd", password="hunter2hunter2")
+        second = store.create_user(name="Two", email="two@pu.edu.bd", password="hunter2hunter2")
+        store.authenticate(first.email, "hunter2hunter2")
+        store.authenticate(second.email, "hunter2hunter2")
+
+        service = Accounts(settings, {})
+        service.adopt_the_phone()
+
+        owner = store.phone_owner()
+        self.assertIsNotNone(owner)
+        self.assertEqual(owner.id, second.id)
+
+    def test_a_phone_that_is_already_owned_is_not_taken_away(self):
+        from campus_pu.api.accounts import Accounts
+
+        root = Path(tempfile.mkdtemp())
+        settings = settings_for(root)
+        (settings.phone_dir / "session").mkdir(parents=True)
+        (settings.phone_dir / "session" / "creds.json").write_text("{}", encoding="utf-8")
+
+        store = AccountStore(settings.accounts_db, master_key=settings.accounts_key)
+        first = store.create_user(name="One", email="one@pu.edu.bd", password="hunter2hunter2")
+        second = store.create_user(name="two", email="two@pu.edu.bd", password="hunter2hunter2")
+        store.link_phone(first)
+
+        service = Accounts(settings, {})
+        service.adopt_the_phone()
+
+        owner = store.phone_owner()
+        self.assertIsNotNone(owner)
+        self.assertEqual(owner.id, first.id)
+
+    def test_the_messages_are_read_for_the_owner_and_for_nobody_else(self):
 
         other = make_user(self.store, email="other@pu.edu.bd")
         link = SimpleNamespace(

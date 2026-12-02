@@ -258,7 +258,7 @@ class WhatsAppLink:
             except WhatsAppLinkError as error:
                 return LinkStatus(state="error", error=str(error))
 
-            self._move_the_old_session()
+            self.move_the_phone()
             self.root.mkdir(parents=True, exist_ok=True)
             self.session_dir.mkdir(parents=True, exist_ok=True)
             environment = dict(os.environ)
@@ -372,8 +372,31 @@ class WhatsAppLink:
 
         return self.start(wait_for_code=False)
 
-    def _move_the_old_session(self) -> None:
-        """Move the session to where the phone lives now.
+    def session_exists(self) -> bool:
+        """Is there a phone linked on this machine?
+
+        The session is the phone's own identity here: it is what the
+        bridge reconnects with, so it is what says there is a phone to
+        read at all.
+        """
+
+        try:
+            return self.session_dir.is_dir() and any(self.session_dir.iterdir())
+        except OSError:
+            return False
+
+    def phone_number(self) -> str:
+        """The number of the linked phone, if the bridge has said.
+
+        It is read from the bridge's own status file, because the bridge
+        is the one that knows it.  It is the number and nothing else:
+        no secret, nothing that could be used to reach the phone.
+        """
+
+        return str(self._status_from_file().get("phone") or "")
+
+    def move_the_phone(self) -> None:
+        """Move the phone to where it lives now.
 
         The phone moved in with the accounts, so that a link belongs to
         the account that made it and follows that account from one copy
@@ -381,6 +404,14 @@ class WhatsAppLink:
         their phone must not have to scan the code again because of it,
         so what was in the old place is moved -- never copied, and never
         thrown away.
+
+        The **messages** move with it.  They are the student's own and
+        they have already been read: a student whose phone had been
+        linked for days saw the panel say "0 messages read" and the
+        groups they are in disappear, because the backlog stayed in the
+        old folder.  The status file does not move -- it is a statement
+        about the moment, and the bridge writes its own the moment it
+        starts.
         """
 
         try:
@@ -388,19 +419,23 @@ class WhatsAppLink:
                 return
         except OSError:
             return
-        if self.session_dir.exists():
-            return  # there is already a session here
-        old_session = self.legacy_root / "session"
-        if not old_session.exists():
+        if not self.legacy_root.is_dir():
             return
         try:
             self.root.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(old_session), str(self.session_dir))
-            old_token = self.legacy_root / "token"
-            if old_token.exists() and not self.token_file.exists():
-                shutil.move(str(old_token), str(self.token_file))
         except OSError:
-            pass
+            return
+        for name in ("session", "token", "messages.jsonl", "groups.jsonl", "media"):
+            old = self.legacy_root / name
+            new = self.root / name
+            if not old.exists() or new.exists():
+                # What is already in the new home stays: it is the
+                # newer of the two.
+                continue
+            try:
+                shutil.move(str(old), str(new))
+            except OSError:
+                pass
 
     def unlink(self) -> LinkStatus:
         """Stop the bridge and forget the phone.
@@ -509,6 +544,29 @@ class WhatsAppLink:
                 )
         state = str(payload.get("status") or "not-started")
         note = ""
+        # The bridge says **why** it failed, in its own words: "The link
+        # to WhatsApp could not be made: Connection Failure".  A sentence
+        # that says only "the bridge could not be started" is a sentence
+        # that says nothing, and the student is left with no idea whether
+        # to wait, to press the button again, or to look at their
+        # network.
+        #
+        # It is carried by **any** state that is not a healthy one: the
+        # bridge keeps trying now, so while it is trying the state is
+        # "reconnecting", and the reason was on the card but not on the
+        # note -- which said "the link is being made again" without
+        # saying why.
+        said = str(payload.get("error") or "").strip()
+        if said and state != "connected":
+            note = (
+                said + ". The bridge could not finish connecting to "
+                "WhatsApp from this machine, so the code never arrives. "
+                "Nothing was changed on your phone and nothing was sent "
+                "from it. The bridge keeps trying, so this clears itself "
+                "when the network comes back."
+            )
+        elif state == "error":
+            note = STATES.get("error", "")
         if stopped and state == "connected":
             # The file says the phone was linked, and the bridge that
             # linked it is not answering.  The file is a statement about

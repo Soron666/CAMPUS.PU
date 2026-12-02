@@ -30,7 +30,7 @@ python -m campus_pu ingest     # rebuild the index
 python -m campus_pu ask "..."
 python -m campus_pu eval --workers 4 --output reports/eval.json
 python -m campus_pu serve
-python run_tests.py            # 1303 tests
+python run_tests.py            # 1305 tests
 ```
 
 ### The launcher
@@ -1498,6 +1498,21 @@ behaviour, update the docstring -- these are quoted in the report.
     minutes, because a message in a group chat is a question being asked
     now, and the point of linking a phone is that PUPA hears about it
     while the conversation is going on.
+138. **The bridge keeps trying, and the panel says why.** A network that
+    is down comes back, and a bridge that has given up is a phone that is
+    never read again -- the student would have to press the button once
+    more to find out that the network had come back. So the attempt is
+    made again, and the pause between attempts stops growing at a
+    minute. And the bridge's own words about the failure are on the
+    card: "the bridge could not be started" says nothing about whether
+    to wait, to press the button again, or to look at the network.
+139. **A restart that does not restart is worse than no restart.** The
+    pid file is a hint -- it is written by whoever started the service
+    last and it is stale the moment that service dies by another road --
+    and the port is the truth. So the restart asks the port who is on
+    it, stops that, and then says which process is serving and when it
+    started. A health check that is answered by the service that was
+    meant to be replaced is a restart that lies.
 
 
 ## Things that are known to be awkward
