@@ -42,6 +42,9 @@ import { pathToFileURL } from "node:url";
 import makeWASocket, {
   useMultiFileAuthState,
   DisconnectReason,
+  downloadContentFromMessage,
+  getUrlFromDirectPath,
+  toBuffer,
 } from "@whiskeysockets/baileys";
 import QRCode from "qrcode";
 
@@ -156,6 +159,28 @@ function writeStatus() {
 const writtenIds = new Set();
 
 /**
+ * The files that have been downloaded already, by the message they came
+ * with.
+ *
+ * The history the phone pushes overlaps itself, and every push would
+ * download the same notice again -- a notice is a megabyte and a group
+ * sends it to every student in it.  The file that is already on disk is
+ * the same file, so it is not fetched a second time.
+ */
+const downloadedFiles = new Map();
+
+/**
+ * The ids of the messages that were written down with a file.
+ *
+ * The history the phone pushes overlaps itself, so a message is written
+ * once.  But a message can **grow**: the first time it came it was a
+ * line of words, and the next time it came with the file that belongs to
+ * it.  The line that is already there does not say so, so the message is
+ * written again with the file on it.
+ */
+const writtenWithMedia = new Set();
+
+/**
  * A failure in one handler must not end the bridge.
  *
  * Node ends the process on an unhandled rejection, and every handler
@@ -191,7 +216,18 @@ function rememberIds() {
       if (!trimmed) continue;
       try {
         const message = JSON.parse(trimmed);
-        if (message && message.id) writtenIds.add(String(message.id));
+        if (message && message.id) {
+          writtenIds.add(String(message.id));
+          if (message.media && message.media_name) {
+            writtenWithMedia.add(String(message.id));
+            downloadedFiles.set(String(message.id), {
+              path: String(message.media),
+              name: String(message.media_name),
+              size: Number(message.media_size || 0),
+              media_type: String(message.media_type || ""),
+            });
+          }
+        }
       } catch (error) {
         // A line that is not a message is not a message.
       }
@@ -215,8 +251,16 @@ function rememberIds() {
 function writeMessage(message) {
   if (!MESSAGE_FILE) return;
   if (message && message.id) {
-    if (writtenIds.has(String(message.id))) return;
-    writtenIds.add(String(message.id));
+    const identifier = String(message.id);
+    if (writtenIds.has(identifier)) {
+      // A message that is already in the file is not written again --
+      // unless it has grown, and a file that has just been downloaded is
+      // worth saying: the line that is already there does not say it.
+      const carries = Boolean(message.media);
+      if (!carries || writtenWithMedia.has(identifier)) return;
+    }
+    writtenIds.add(identifier);
+    if (message.media) writtenWithMedia.add(identifier);
   }
   try {
     fs.appendFileSync(MESSAGE_FILE, JSON.stringify(message) + "\n", "utf8");
@@ -232,9 +276,47 @@ function writeMessage(message) {
   );
 }
 
+/**
+ * The body of a message, with the wrappers taken off.
+ *
+ * A file does not always arrive on its own.  A document with a caption, a
+ * message that disappears, an edited message: the file is one layer down,
+ * inside a wrapper that carries nothing else.  The bridge used to look at
+ * the top layer only, so a file that arrived in one of those shapes was
+ * not seen at all -- and a marks sheet posted as a document with a caption
+ * was one of them.
+ */
+const WRAPPED_BODIES = [
+  "documentWithCaptionMessage",
+  "viewOnceMessage",
+  "viewOnceMessageV2",
+  "viewOnceMessageV2Extension",
+  "ephemeralMessage",
+  "editedMessage",
+  "botInvokeMessage",
+  "lottieStickerMessage",
+  "groupMentionedMessage",
+  "associatedChildMessage",
+  "statusMentionMessage",
+  "groupStatusMentionMessage",
+  "pollCreationOptionImageMessage",
+];
+
+function bodyOf(message) {
+  let body = (message && message.message) || {};
+  for (const name of WRAPPED_BODIES) {
+    const inner = body[name];
+    if (inner && typeof inner === "object" && inner.message) {
+      body = inner.message;
+      break;
+    }
+  }
+  return body;
+}
+
 /** The text of a message, whatever shape it arrived in. */
 function messageText(message) {
-  const body = message.message || {};
+  const body = bodyOf(message);
   if (body.conversation) return body.conversation;
   if (body.extendedTextMessage && body.extendedTextMessage.text) {
     return body.extendedTextMessage.text;
@@ -255,8 +337,14 @@ function messageText(message) {
  * image as far as the reader is concerned -- it is a picture of
  * something -- and it is read as one.
  */
-function mediaOf(message) {
-  const body = (message && message.message) || {};
+/**
+ * The attachment of a message, as the library wrote it.
+ *
+ * The keys of the file live here and not in `mediaOf`, because they
+ * are bytes and cannot be written down with the message.
+ */
+function rawMediaOf(message) {
+  const body = bodyOf(message);
   const kinds = [
     ["documentMessage", "document"],
     ["imageMessage", "image"],
@@ -267,44 +355,114 @@ function mediaOf(message) {
   for (const pair of kinds) {
     const media = body[pair[0]];
     if (media && typeof media === "object") {
-      return {
-        kind: pair[1],
-        mimetype: String(media.mimetype || ""),
-        fileName: String(media.fileName || ""),
-        caption: String(media.caption || ""),
-        length: Number(media.fileLength || 0),
-      };
+      return { field: pair[0], kind: pair[1], media: media };
     }
   }
   return null;
+}
+
+function mediaOf(message) {
+  const raw = rawMediaOf(message);
+  if (!raw) return null;
+  const media = raw.media;
+  return {
+    kind: raw.kind,
+    mimetype: String(media.mimetype || ""),
+    // A document carries its name twice: once as the name it was sent
+    // with and once as its title.  The name is the one the student
+    // recognises, so that is the one that is kept.
+    fileName: String(media.fileName || media.title || ""),
+    caption: String(media.caption || ""),
+    length: Number(media.fileLength || 0),
+  };
+}
+
+/**
+ * The extensions the assistant knows how to read.
+ */
+const KNOWN_EXTENSIONS = new Set([
+  ".pdf", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff",
+  ".xlsx", ".xlsm", ".xls", ".csv", ".docx", ".doc", ".txt", ".md", ".markdown",
+  ".rtf", ".mp4", ".3gp", ".ogg", ".opus", ".mp3", ".m4a", ".aac", ".amr",
+]);
+
+/**
+ * The extension a mime type stands for.
+ *
+ * A mime type is not a file name: "application/pdf" has no dot in it and
+ * no extension at all, so the extension has to be looked up.  The bridge
+ * used to ask the mime type for its extension with the function it asks a
+ * file name with, and that always answered "no extension" -- so every
+ * file that arrived without a name of its own was written with no
+ * extension, and the reader could not tell a PDF from a photograph.
+ */
+const MIME_EXTENSIONS = {
+  "application/pdf": ".pdf",
+  "application/msword": ".doc",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
+  "application/vnd.ms-excel": ".xls",
+  "text/csv": ".csv",
+  "text/plain": ".txt",
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+  "image/gif": ".gif",
+  "image/bmp": ".bmp",
+  "video/mp4": ".mp4",
+  "video/3gpp": ".3gp",
+  "audio/ogg": ".ogg",
+  "audio/opus": ".opus",
+  "audio/mpeg": ".mp3",
+  "audio/mp4": ".m4a",
+  "audio/aac": ".aac",
+  "audio/amr": ".amr",
+};
+
+function extensionFor(mimetype) {
+  const mime = String(mimetype || "").split(";")[0].trim().toLowerCase();
+  return MIME_EXTENSIONS[mime] || "";
+}
+
+/**
+ * The id of a message, which is what a file is known by.
+ */
+function messageId(message) {
+  const key = (message && message.key) || {};
+  return String(key.id || "").replace(/[^A-Za-z0-9]/g, "");
 }
 
 /**
  * A file name that is safe to put in a directory.
  *
  * The name comes from a group chat, which means it can hold a path, a
- * drive letter, a colon or a name the operating system will not accept.
- * The odd characters go, the extension stays -- the extension is what
- * says what the file is -- and the message id is added so that two
- * files of the same name do not overwrite each other.
+ * drive letter, a colon or a character this system will not accept.
+ * Those go; the spaces and the dots stay, because the name is what the
+ * student recognises when the file is shown back to them.
+ *
+ * The extension is kept, because the extension is what says what the
+ * file is.  When the sender gave no name at all, the message's own id
+ * stands in for the name -- and the extension still comes from the type
+ * the file arrived as, so a PDF is a PDF on disk.
  */
 function safeFileName(name, mimetype, message) {
-  let raw = String(name || "").trim();
-  if (!raw) raw = "file";
-  const suffix = path.extname(raw).toLowerCase();
-  let stem = path.basename(raw, path.extname(raw));
-  stem = stem.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^[._-]+|[._-]+$/g, "");
-  stem = stem.slice(0, 80) || "file";
-  let extension = suffix;
-  if (!extension) {
-    const guessed = path.extname(String(mimetype || "").split(";")[0]);
-    extension = guessed ? guessed.toLowerCase() : "";
-  }
-  const id =
-    message && message.key && message.key.id
-      ? String(message.key.id).replace(/[^A-Za-z0-9]/g, "").slice(-12)
-      : Date.now().toString(36);
-  return `${stem}_${id}${extension}`;
+  const id = messageId(message);
+  const raw = String(name || "").trim();
+  const suffix = raw ? path.extname(raw).toLowerCase() : "";
+  let stem = raw ? path.basename(raw, path.extname(raw)) : "";
+  stem = stem.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").trim();
+  stem = stem.replace(/[ .]+$/, "");
+  if (!stem) stem = `file_${id.slice(-8)}`;
+  stem = stem.slice(0, 80);
+  const extension = KNOWN_EXTENSIONS.has(suffix) ? suffix : extensionFor(mimetype);
+  const plain = `${stem}${extension}`;
+  if (!MEDIA_DIR) return plain;
+  // Two files of the same name do not overwrite each other: the second
+  // one keeps its own name, with the message's id at the end of it.
+  const target = path.join(MEDIA_DIR, plain);
+  if (!fs.existsSync(target)) return plain;
+  if (id && downloadedFiles.has(id)) return plain;
+  return `${stem}_${id.slice(-8)}${extension}`;
 }
 
 /**
@@ -329,6 +487,12 @@ let mediaDownloaded = 0;
 async function downloadMedia(sock, message, media) {
   if (!MEDIA_DIR || !sock) return null;
   if (mediaDownloaded >= MEDIA_RUN_LIMIT) return null;
+  // A file that has been downloaded before is not downloaded again.
+  const id = messageId(message);
+  const known = id ? downloadedFiles.get(id) : null;
+  if (known && known.path && fs.existsSync(known.path)) {
+    return known;
+  }
   if (media.length && media.length > MEDIA_SIZE_LIMIT) {
     console.log(
       `[${new Date().toISOString()}] ${media.fileName || "a file"} is too big ` +
@@ -338,24 +502,45 @@ async function downloadMedia(sock, message, media) {
   }
   try {
     fs.mkdirSync(MEDIA_DIR, { recursive: true });
-    const buffer = await withTimeout(
-      sock.downloadMediaMessage(message, "buffer", {}),
+    // Baileys 7 has no `sock.downloadMediaMessage`: the download is a
+    // function of the library, and it answers with a stream.  The kind
+    // is the one the reader already knows -- document, image, video,
+    // audio -- and those are the names the library's own key table
+    // uses, so the file is decrypted with the key of its own kind.
+    const raw = rawMediaOf(message);
+    if (!raw) return null;
+    const file = raw.media;
+    const downloadUrl = file.directPath
+      ? getUrlFromDirectPath(file.directPath)
+      : undefined;
+    const stream = await withTimeout(
+      downloadContentFromMessage(
+        {
+          mediaKey: file.mediaKey,
+          directPath: file.directPath,
+          url: downloadUrl,
+        },
+        media.kind
+      ),
       30000
     );
+    const buffer = await toBuffer(stream);
     if (!buffer || !buffer.length) return null;
     const name = safeFileName(media.fileName, media.mimetype, message);
     const target = path.join(MEDIA_DIR, name);
     fs.writeFileSync(target, buffer);
     mediaDownloaded += 1;
-    console.log(
-      `[${new Date().toISOString()}] kept ${name} (${buffer.length} bytes)`
-    );
-    return {
+    const kept = {
       path: target,
       name: name,
       size: buffer.length,
       media_type: media.mimetype || "",
     };
+    if (id) downloadedFiles.set(id, kept);
+    console.log(
+      `[${new Date().toISOString()}] kept ${name} (${buffer.length} bytes)`
+    );
+    return kept;
   } catch (error) {
     console.log(
       `[${new Date().toISOString()}] a file could not be downloaded: ` +
@@ -880,7 +1065,20 @@ async function main() {
         // That is why a PDF notice sent to a group never reached the
         // assistant: it arrived, it had no words in it, and the bridge
         // decided there was nothing there.
-        if (!text && !media) continue;
+        if (!text && !media) {
+          // A message with neither words nor a file the bridge knows is
+          // a shape it does not understand.  It is written down in the
+          // log, because a file that cannot be seen is a file that
+          // cannot be downloaded -- and the marks sheet a teacher posted
+          // was exactly that.
+          const body = (message && message.message) || {};
+          console.log(
+            `[${new Date().toISOString()}] a message with no words and no ` +
+              `file the bridge knows (${Object.keys(body).join(", ") || "nothing"}): ` +
+              JSON.stringify(message).slice(0, 1200)
+          );
+          continue;
+        }
         const chat = groupId(message);
         state.historyMessages += 1;
         // The name of the group is asked of the phone when the list of
@@ -905,12 +1103,25 @@ async function main() {
         };
         if (media) {
           if (media.caption) entry.caption = media.caption;
-          const kept = await downloadMedia(sock, message, media);
-          if (kept) {
-            entry.media = kept.path;
-            entry.media_name = kept.name;
-            entry.media_type = kept.media_type;
-            entry.media_size = kept.size;
+          // A file the student sent themselves is not kept.  The
+          // assistant is here to read what the university told the
+          // student; the student's own pictures are not that, and on a
+          // machine whose disk is nearly full a holiday video is a real
+          // cost for nothing.  The message itself is still written down.
+          if (message.key && message.key.fromMe) {
+            console.log(
+              `[${new Date().toISOString()}] a file the student sent ` +
+                "themselves is not kept: " +
+                (media.fileName || media.mimetype || "a file")
+            );
+          } else {
+            const kept = await downloadMedia(sock, message, media);
+            if (kept) {
+              entry.media = kept.path;
+              entry.media_name = kept.name;
+              entry.media_type = kept.media_type;
+              entry.media_size = kept.size;
+            }
           }
         }
         writeMessage(entry);
@@ -998,6 +1209,64 @@ async function main() {
       response.writeHead(200, { "Content-Type": "application/json" });
       response.end(JSON.stringify(state));
       return;
+    }
+
+    if (url.pathname === "/pull-history") {
+      // The whole history of the phone, asked for from the server.
+      //
+      // WhatsApp pushes a phone's history to a device that has just
+      // paired, which is why the history used to mean pairing again --
+      // and pairing again means the student scanning a code.  The
+      // library can ask the server for the whole of the message
+      // collection as well, which is the same history and costs the
+      // student nothing.
+      try {
+        // The messages the server still holds for this device.
+        //
+        // WhatsApp tells a device that has just come back online how
+        // many messages it has not seen, and the device asks for them
+        // with an `offline_batch` inside an `ib` node.  The library
+        // sends that by itself when the server sends the preview -- and
+        // the preview does not always come.  The same request is sent
+        // here on purpose.
+        await withTimeout(
+          sock.sendNode({
+            tag: "ib",
+            attrs: {},
+            content: [{ tag: "offline_batch", attrs: { count: "100" } }],
+          }),
+          30000
+        );
+        console.log(
+          `[${new Date().toISOString()}] the phone was asked for the ` +
+            "messages the server still holds"
+        );
+        // And the whole of the message collection, which is the other
+        // way the server hands a device its history.
+        const pulled = await withTimeout(
+          sock.resyncAppState(["critical_block"], true),
+          60000
+        );
+        response.writeHead(200, { "Content-Type": "application/json" });
+        response.end(
+          JSON.stringify({
+            status: "pulling",
+            note: "The phone is being asked for its whole history again.",
+            detail: pulled === undefined ? "" : "asked",
+          })
+        );
+        return;
+      } catch (error) {
+        response.writeHead(502, { "Content-Type": "application/json" });
+        response.end(
+          JSON.stringify({
+            error:
+              "the history could not be asked for: " +
+              (error && error.message ? error.message : error),
+          })
+        );
+        return;
+      }
     }
 
     if (url.pathname === "/logout") {

@@ -591,9 +591,37 @@ class Refresher:
             self._download_pending_media(user, directory)
             from . import media_memory
 
-            return media_memory.remember_arrived(self.settings, directory)
+            return media_memory.remember_arrived(
+                self.settings, directory, types=self._media_types()
+            )
         except Exception:  # noqa: BLE001 - a file that cannot be read is not a failure
             return []
+
+    def _media_types(self) -> dict[str, str]:
+        """What each file that arrived was, by the name it arrived under.
+
+        A file that came on a phone often has no name of its own, and a
+        name with no extension says nothing about what the file is.  The
+        bridge was told, so the bridge's own record is asked -- the type
+        it was given is the type the file is read as.
+        """
+
+        link = self.whatsapp_link
+        if link is None:
+            return {}
+        found: dict[str, str] = {}
+        try:
+            messages = link.all_messages()
+        except Exception:  # noqa: BLE001 - the phone is optional
+            return {}
+        for message in messages or []:
+            if not isinstance(message, dict):
+                continue
+            name = str(message.get("media_name") or "")
+            mime = str(message.get("media_type") or "")
+            if name and mime:
+                found[name] = mime
+        return found
 
     def _download_pending_media(self, user: Any, directory: Any) -> int:
         """Fetch the files that Meta's webhook delivered.

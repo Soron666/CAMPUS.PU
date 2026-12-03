@@ -46,6 +46,11 @@ _IMAGE = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff"}
 _SHEET = {".xlsx", ".xlsm", ".xls", ".csv"}
 _DOCUMENT = {".docx", ".doc"}
 _TEXT = {".txt", ".md", ".markdown", ".rtf"}
+#: The kinds of file that have no words in them for the reader to find.
+#: They are kept -- the student sent them and they are theirs -- but
+#: they are never read as if they were text.
+_AUDIO = {".ogg", ".opus", ".mp3", ".m4a", ".aac", ".amr", ".wav"}
+_VIDEO = {".mp4", ".3gp", ".mov", ".webm", ".mkv"}
 
 #: The mime types that say what a file is when its name does not.
 _MIME_KINDS = {
@@ -61,6 +66,41 @@ _MIME_KINDS = {
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "document",
     "application/msword": "document",
     "text/plain": "text",
+    "audio/ogg": "audio",
+    "audio/opus": "audio",
+    "audio/mpeg": "audio",
+    "audio/mp4": "audio",
+    "audio/aac": "audio",
+    "audio/amr": "audio",
+    "video/mp4": "video",
+    "video/3gpp": "video",
+    "video/quicktime": "video",
+}
+
+#: The extension a mime type stands for.
+#:
+#: A mime type is not a file name -- "application/pdf" has no dot in it
+#: and no extension at all -- so the extension has to be looked up.
+_MIME_EXTENSIONS = {
+    "application/pdf": ".pdf",
+    "application/msword": ".doc",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
+    "application/vnd.ms-excel": ".xls",
+    "text/csv": ".csv",
+    "text/plain": ".txt",
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+    "image/gif": ".gif",
+    "image/bmp": ".bmp",
+    "audio/ogg": ".ogg",
+    "audio/opus": ".opus",
+    "audio/mpeg": ".mp3",
+    "audio/mp4": ".m4a",
+    "audio/aac": ".aac",
+    "audio/amr": ".amr",
+    "video/mp4": ".mp4",
 }
 
 
@@ -112,6 +152,10 @@ def media_kind(name: str, media_type: str = "") -> str:
         return "document"
     if suffix in _TEXT:
         return "text"
+    if suffix in _AUDIO:
+        return "audio"
+    if suffix in _VIDEO:
+        return "video"
     mime = str(media_type or "").split(";")[0].strip().lower()
     return _MIME_KINDS.get(mime, "unknown")
 
@@ -186,6 +230,20 @@ def read_media(
         )
         return document
 
+    if kind in ("audio", "video"):
+        # A voice note and a video have no words in them for the reader
+        # to find.  Reading a sound as text does not produce text: it
+        # produces noise, and noise that is saved into the corpus is
+        # noise that answers questions later on.
+        document.note = (
+            "That is a voice note. I keep it as it arrived, but there are "
+            "no words in it for me to read."
+            if kind == "audio"
+            else "That is a video. I keep it as it arrived, but there are "
+            "no words in it for me to read."
+        )
+        return document
+
     if kind == "unknown":
         # Not a kind we know: try it as plain text rather than refusing
         # outright.  A file with an unknown name is often a file with an
@@ -228,6 +286,7 @@ def read_media_dir(
     directory: str | os.PathLike[str],
     *,
     max_chars: int = DEFAULT_MAX_CHARS,
+    types: dict[str, str] | None = None,
 ) -> list[MediaDocument]:
     """Read every file in a directory, the ones that can be read first.
 
@@ -243,8 +302,10 @@ def read_media_dir(
     for entry in sorted(folder.iterdir()):
         if not entry.is_file():
             continue
+        # The type the file arrived as, when the name does not say it.
+        hint = str((types or {}).get(entry.name, "") or "")
         try:
-            found.append(read_media(entry, max_chars=max_chars))
+            found.append(read_media(entry, max_chars=max_chars, media_type=hint))
         except FileNotFoundError:
             continue
         except Exception as error:  # noqa: BLE001 - one bad file must not stop the rest
@@ -252,7 +313,7 @@ def read_media_dir(
                 MediaDocument(
                     path=str(entry),
                     name=entry.name,
-                    kind=media_kind(entry.name),
+                    kind=media_kind(entry.name, hint),
                     size=entry.stat().st_size if entry.exists() else 0,
                     note=f"I could not read the file: {error}",
                 )
@@ -281,6 +342,8 @@ def describe(document: MediaDocument) -> str:
         "spreadsheet": "A spreadsheet",
         "document": "A document",
         "text": "A text file",
+        "audio": "A voice note",
+        "video": "A video",
     }
     what = kinds.get(document.kind, "A file")
     head = f'{what} called "{document.name}"{size}'
@@ -308,11 +371,10 @@ def media_file_name(name: str, *, media_type: str = "") -> str:
     stem = Path(raw).stem if suffix else raw
     stem = re.sub(r"[^A-Za-z0-9._-]+", "_", stem).strip("._-") or "file"
     stem = stem[:80]
-    known = _PDF | _IMAGE | _SHEET | _DOCUMENT | _TEXT
+    known = _PDF | _IMAGE | _SHEET | _DOCUMENT | _TEXT | _AUDIO | _VIDEO
     if suffix not in known:
-        suffix = Path(media_type).suffix.lower() if media_type else ""
-        if suffix not in known:
-            suffix = ""
+        mime = str(media_type or "").split(";")[0].strip().lower()
+        suffix = _MIME_EXTENSIONS.get(mime, "")
     return f"{stem}{suffix}"
 
 

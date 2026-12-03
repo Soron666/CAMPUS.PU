@@ -1657,6 +1657,47 @@ behaviour, update the docstring -- these are quoted in the report.
     its own label so that the citation points at the text the student
     is shown. The chunker is not touched by this: a chunk stays filed
     under the section its own text came from.
+162. **A file can arrive inside a wrapper.** A document with a caption,
+    a message that disappears, an edited message, a picture in an
+    album: the file is one layer down, inside a wrapper that carries
+    nothing else. The bridge used to look at the top layer only, so
+    such a message arrived with no words and no file -- and was dropped
+    before anything was written down. A message that arrives with
+    neither words nor a file is written down in the log as well, so a
+    shape the bridge does not know is visible instead of invisible.
+163. **A mime type is not a file name.** "application/pdf" has no dot in
+    it and no extension at all, so the extension has to be looked up.
+    Asking the mime type for its extension with the function that asks
+    a file name always answers "no extension" -- so every file that
+    arrived without a name of its own was written with no extension,
+    and the reader, which works out what a file is from its extension,
+    read a photograph as a page of text. The extension comes from the
+    type the file arrived as, and the name the sender gave it is kept,
+    because that name is what the student recognises.
+164. **A sound is not text.** A voice note and a video have no words in
+    them for the reader to find. Reading a sound as text does not
+    produce text: it produces noise, and noise that is saved into the
+    corpus is noise that answers questions later on. They are kept, and
+    they are not read.
+165. **A file that was read is not read again.** The history the phone
+    pushes overlaps itself, and every push would download the same
+    notice again. The file that is already on disk is the same file,
+    and the message that is already in the log is the same message --
+    unless it has **grown**, and a file that has just been downloaded
+    is worth saying: the line that is already there does not say it.
+166. **A file the student sent themselves is not kept.** The assistant is
+    here to read what the university told the student. The student's
+    own pictures are not that, and on a machine whose disk is nearly
+    full a holiday video is a real cost for nothing. The message is
+    still written down; only the file is left alone.
+167. **The phone's history is asked for, not waited for.** WhatsApp
+    pushes a phone's history to a device that has just paired, so the
+    history used to mean pairing again -- and pairing again means the
+    student scanning a code. The library can also ask the server for
+    the messages the server still holds (the same `offline_batch` the
+    library sends when the server sends its preview) and for the whole
+    of the message collection. Both are behind a door of its own, on
+    the loopback interface, with the token.
 
 
 ## Things that are known to be awkward
