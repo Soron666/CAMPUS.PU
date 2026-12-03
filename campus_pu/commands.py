@@ -88,7 +88,12 @@ class CommandResult:
 
 
 #: The states Google Classroom uses for a student's own submission.
-_TURNED_IN = ("turned in", "returned")
+#:
+#: "completed" is here because the Classwork list writes "Completed
+#: Assignment" for work the student has handed in, and "late" is here
+#: because Google writes the state ``LATE`` for work that was handed
+#: in late.  Both are work the student has done.
+_TURNED_IN = ("turned in", "returned", "completed")
 _GIVEN = ("graded",)
 
 #: The state Google Classroom writes when a piece of work has not been
@@ -125,7 +130,11 @@ def is_turned_in(work: dict[str, Any]) -> bool:
     state = submission_state(work)
     if any(mark in state for mark in _NOT_TURNED_IN):
         return False
-    return any(mark in state for mark in _TURNED_IN)
+    if any(mark in state for mark in _TURNED_IN):
+        return True
+    # Google's own word for work that was handed in late is LATE, and
+    # it is a whole word: a state is never a sentence.
+    return "late" in state.split()
 
 
 def is_given(work: dict[str, Any]) -> bool:
@@ -133,6 +142,53 @@ def is_given(work: dict[str, Any]) -> bool:
 
     state = submission_state(work)
     return any(mark in state for mark in _GIVEN)
+
+
+def state_is_unknown(work: dict[str, Any]) -> bool:
+    """Does the record say nothing about what the student did?
+
+    A record that says nothing is not a record that says the student
+    did nothing.  The Classwork list leaves the state off a piece of
+    work when it has nothing to say about it, and the old Classroom
+    wrote states this reader has never heard of.  When the state is
+    unknown, the student is told that it is unknown.
+    """
+
+    return not str(
+        work.get("submission_state") or work.get("state") or ""
+    ).strip()
+
+
+def state_in_words(work: dict[str, Any]) -> str:
+    """What the student did with a piece of work, in plain words.
+
+    One place decides how a state is said, so that the commands and
+    the passage the model reads cannot say two different things
+    about the same piece of work.
+    """
+
+    state = submission_state(work)
+    if not state:
+        return "the classroom does not say whether this has been turned in"
+    if "not turned in" in state or state == "created":
+        return "not turned in"
+    if "missing" in state:
+        return "not turned in -- the classroom shows it as missing"
+    if state == "late":
+        return "turned in late"
+    if "turned in late" in state:
+        return "turned in late"
+    if "graded" in state:
+        return "graded"
+    if "returned" in state:
+        return "returned"
+    if "completed" in state:
+        return "turned in -- the classroom shows it as completed"
+    if "turned in" in state:
+        return "turned in"
+    if "draft" in state:
+        return "still a draft"
+    return f"the classroom says: {state}"
 
 
 def _today() -> datetime.date:
@@ -344,9 +400,7 @@ def _assignments(records: Records) -> CommandResult:
     works.sort(key=lambda work: (str(work.get("due") or "9999"), work.get("title", "")))
     lines = []
     for work in works:
-        state = "turned in" if _is_turned_in(work) else (
-            "graded" if _is_given(work) else "not turned in"
-        )
+        state = state_in_words(work)
         line = (
             f"- **{work.get('title', '')}** -- {work.get('course', '')}, "
             f"due {_nice_date(work.get('due', ''))} -- {state}"
@@ -365,11 +419,25 @@ def _assignments(records: Records) -> CommandResult:
 def _missing(records: Records) -> CommandResult:
     today = _today()
     works = _every_assignment(records.courses)
+    # A piece of work whose state the classroom does not say is not
+    # called missed: the record is quiet, and a quiet record is not a
+    # saying that the student did nothing.  It is listed apart, with
+    # the truth about it.
     overdue = [
         work
         for work in works
         if not _is_turned_in(work)
         and not _is_given(work)
+        and not state_is_unknown(work)
+        and (date := _as_date(work.get("due", ""))) is not None
+        and date < today
+    ]
+    quiet = [
+        work
+        for work in works
+        if not _is_turned_in(work)
+        and not _is_given(work)
+        and state_is_unknown(work)
         and (date := _as_date(work.get("due", ""))) is not None
         and date < today
     ]
@@ -402,6 +470,19 @@ def _missing(records: Records) -> CommandResult:
             lines.append(
                 f"- {work.get('title', '')} -- {work.get('course', '')}, "
                 f"was due {_nice_date(work.get('due', ''))}"
+            )
+        lines.append("")
+    if quiet:
+        lines.append(
+            "**Past its due date, and the classroom does not say whether "
+            "it was handed in:**"
+        )
+        lines.append("")
+        for work in quiet:
+            lines.append(
+                f"- {work.get('title', '')} -- {work.get('course', '')}, "
+                f"was due {_nice_date(work.get('due', ''))} -- and the "
+                "classroom does not say whether it was handed in"
             )
         lines.append("")
     if waiting:
@@ -1550,6 +1631,12 @@ COMMANDS: tuple[Command, ...] = (
         phrases=(
             "what have i submitted",
             "what have i turned in",
+            "my completed assignments",
+            "completed assignments",
+            "what have i completed",
+            "assignments i completed",
+            "assignments i have completed",
+            "finished assignments",
             "submitted",
             "turned in",
         ),

@@ -31,7 +31,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from .commands import is_assignment
+from .commands import is_assignment, state_is_unknown
 from .integrations.whatsapp import group_name as _group_name_of
 from .integrations.whatsapp import group_names as _group_names_of
 
@@ -231,12 +231,33 @@ def triage_classroom(
             date = _as_date(due)
             if date is not None and not _turned_in(work):
                 days = (date - now).days
+                # The reason says what is known.  A record that says
+                # nothing about the state is not a record that says
+                # the student did nothing, and the reason is read to
+                # the student as it stands.
+                unknown = state_is_unknown(work)
                 if days < 0:
                     score += 8
-                    reasons.append("it is past its due date and has not been turned in")
+                    if unknown:
+                        reasons.append(
+                            "it is past its due date, and the classroom does not say "
+                            "whether it has been turned in"
+                        )
+                    else:
+                        reasons.append(
+                            "it is past its due date and has not been turned in"
+                        )
                 elif days <= SOON_DAYS:
                     score += 6
-                    reasons.append("it is due soon and has not been turned in")
+                    if unknown:
+                        reasons.append(
+                            "it is due soon, and the classroom does not say whether "
+                            "it has been turned in"
+                        )
+                    else:
+                        reasons.append(
+                            "it is due soon and has not been turned in"
+                        )
             if score < THRESHOLD:
                 continue
             found.append(

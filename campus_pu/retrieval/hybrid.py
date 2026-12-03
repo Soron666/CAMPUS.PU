@@ -61,6 +61,27 @@ from .dense import EmbeddingBackend, build_backend
 HEADING_COVERAGE = 0.66
 
 
+def _the_first_chunk(chunk: Any) -> bool:
+    """Is this the first chunk of its document?
+
+    The ordinal of a chunk is a **number**, and the ordinal of the
+    first chunk is the number zero.  So it is compared as a number:
+    ``0 or ""`` is the empty string, and a check written that way
+    never fires.
+    """
+
+    try:
+        return int(getattr(chunk, "ordinal", 0)) == 0
+    except (TypeError, ValueError):
+        return False
+
+
+#: How long a lead chunk may be and still be a **label** rather than a
+#: body.  A chunk that says "Final Exam Suggestion" names the thing and
+#: holds none of it; the list under it is in the chunks that follow.
+_LABEL_CHARS = 300
+
+
 #: The question a passage opens with, when it opens with one.
 #:
 #: The university publishes its questions and answers under the heading
@@ -556,6 +577,71 @@ class HybridRetriever:
                 out.append(row)
         return out
 
+    def _the_content_beside_a_label(
+        self,
+        hits: list[SearchHit],
+        scored: list[tuple[float, int]],
+        lexical_norm: np.ndarray,
+        dense_scores: np.ndarray,
+    ) -> list[SearchHit]:
+        """Put the content of a document in beside the label that names it.
+
+        A lead chunk is a **label** when it is short: it names the thing
+        and holds none of it.  The content is in the chunks that follow,
+        and the answerer quotes them with the label.
+
+        Only a few followers are added, and only for a small document, so
+        that the cut grows by a little and not by a flood.
+        """
+
+        if not hits:
+            return hits
+        seen = {hit.chunk.chunk_id for hit in hits}
+        followers_by_document: dict[str, list[int]] = {}
+        for index, chunk in enumerate(self.index.chunks):
+            if _the_first_chunk(chunk):
+                continue
+            followers_by_document.setdefault(chunk.doc_id, []).append(index)
+        if not followers_by_document:
+            return hits
+
+        fused_by_index = dict(scored)
+        added: dict[str, list[SearchHit]] = {}
+        for hit in hits:
+            chunk = hit.chunk
+            if not _the_first_chunk(chunk):
+                continue
+            # A lead that carries a body of its own is not a label.
+            if len(chunk.text or "") >= _LABEL_CHARS:
+                continue
+            candidates = [
+                index
+                for index in followers_by_document.get(chunk.doc_id, [])
+                if self.index.chunks[index].chunk_id not in seen
+            ][:4]
+            if not candidates:
+                continue
+            rows: list[SearchHit] = []
+            for index in candidates:
+                seen.add(self.index.chunks[index].chunk_id)
+                rows.append(
+                    SearchHit(
+                        chunk=self.index.chunks[index],
+                        score=float(fused_by_index.get(index, 0.0)),
+                        lexical_score=float(lexical_norm[index]),
+                        dense_score=float(dense_scores[index]),
+                        rank=hit.rank,
+                    )
+                )
+            added[chunk.chunk_id] = rows
+        if not added:
+            return hits
+        out: list[SearchHit] = []
+        for hit in hits:
+            out.append(hit)
+            out.extend(added.get(hit.chunk.chunk_id, []))
+        return out
+
     def _index_embedding_identity(self) -> tuple[str, str]:
         """The backend and model the stored vectors were built with.
 
@@ -904,6 +990,20 @@ class HybridRetriever:
         # So the rows come in beside the heading: the heading still says
         # what the document is, and the rows say what is in it.
         hits = self._rows_beside_the_headings(hits, scored, lexical_norm, dense_scores)
+
+        # A **label** is not a passage either.  The first chunk of a
+        # document is sometimes the label of what follows: "Final Exam
+        # Suggestion" and the group it came from.  The label holds the
+        # words of the question, so it is found, and the list it names
+        # is in the chunks that follow -- and those come in beside it.
+        #
+        # It is done here and not inside the rule above, because that
+        # one gives up early when it finds no heading without a section
+        # -- and the label of a document usually has one: the
+        # document's own title.
+        hits = self._the_content_beside_a_label(
+            hits, scored, lexical_norm, dense_scores
+        )
 
         # The passages of the *other* schedule are not evidence for this
         # question, and they are taken out of the cut rather than left

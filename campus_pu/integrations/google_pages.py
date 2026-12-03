@@ -200,9 +200,21 @@ _WORK_ICONS = (
 )
 
 #: What the student has done with a piece of coursework.
+#:
+#: The order matters, and it is the order of the phrases rather than
+#: the order of the alphabet: "not turned in" holds "turned in"
+#: inside it, and "turned in late" holds it too.  The longer phrase
+#: has to be found first, or a work that was never handed in is read
+#: as a work that was.
+#:
+#: "completed" is in the list because that is what the Classwork list
+#: writes for work the student has handed in: the chip beside a piece
+#: of work reads "Completed Assignment".
 _WORK_STATES = (
-    "turned in",
     "not turned in",
+    "turned in late",
+    "turned in",
+    "completed",
     "missing",
     "graded",
     "late",
@@ -211,6 +223,11 @@ _WORK_STATES = (
     "draft",
     "excused",
 )
+
+#: The kinds of piece of work.  The chip says "<state> <kind>" when
+#: the student has done something with the work, and only the kind
+#: when they have not.
+_WORK_KINDS = ("assignment", "question", "material")
 
 
 def available() -> bool:
@@ -761,9 +778,47 @@ _WORK_JS = r"""() => {
             if (!piece || piece.length > 120) continue;
             pieces.push(piece);
         }
+        // The chip beside the work is where Classroom says what the
+        // student has done with it: "Completed Assignment" for work
+        // that was handed in, "Assignment" for work that was not.
+        // The row's own text holds the chip as well, but it also
+        // holds the title and the date, and those are read for other
+        // things.
+        var chip = '';
+        var chipNode = node.querySelector('.PazDv');
+        if (chipNode) {
+            chip = (chipNode.innerText || '').replace(/\s+/g, ' ').trim();
+        }
+        if (!chip) {
+            // The class name Google gives the chip may change, so the
+            // chip is found by what it says as well: a short text that
+            // is a state on its own, or a state followed by the kind
+            // of the work.
+            var phrases = __STATES__;
+            var kinds = __KINDS__;
+            var shorts = node.querySelectorAll('div, span, a');
+            for (var c = 0; c < shorts.length && !chip; c++) {
+                var piece = (shorts[c].innerText || '')
+                    .replace(/\s+/g, ' ').trim();
+                if (!piece || piece.length > 40) continue;
+                var low = piece.toLowerCase();
+                var ok = false;
+                for (var p = 0; p < phrases.length && !ok; p++) {
+                    if (low === phrases[p]) { ok = true; break; }
+                    for (var k = 0; k < kinds.length; k++) {
+                        if (low === phrases[p] + ' ' + kinds[k]) {
+                            ok = true;
+                            break;
+                        }
+                    }
+                }
+                if (ok) chip = piece;
+            }
+        }
         out.push({
             id: node.getAttribute('data-stream-item-id') || '',
             kind: node.getAttribute('data-stream-item-type') || '',
+            chip: chip,
             text: (node.innerText || '').replace(/\s+/g, ' ').trim(),
             blocks: blocks,
             pieces: pieces
@@ -771,6 +826,12 @@ _WORK_JS = r"""() => {
     }
     return out;
 }"""
+
+#: The states and the kinds are put into the page's own script, so that
+#: the chip can be found by what it says and not only by the class name
+#: Google happens to give it today.
+_WORK_JS = _WORK_JS.replace("__STATES__", json.dumps(list(_WORK_STATES)))
+_WORK_JS = _WORK_JS.replace("__KINDS__", json.dumps(list(_WORK_KINDS)))
 
 
 def _course_entries(browser: _Browser) -> list[dict[str, Any]]:
@@ -1033,7 +1094,7 @@ def _assignment(item: dict[str, Any]) -> dict[str, Any] | None:
     if not title:
         return None
 
-    state = _work_state(text, pieces)
+    state = _work_state(str(item.get("chip", "")), text, pieces)
     return {
         "title": title.strip('"').strip()[:160],
         "type": str(item.get("kind", "")),
@@ -1089,14 +1150,39 @@ def _work_due(text: str, pieces: list[str]) -> str:
     return ""
 
 
-def _work_state(text: str, pieces: list[str]) -> str:
-    """What the student has done with it."""
+def _state_in(text: str) -> str:
+    """The state word in this text, when there is one.
 
-    for source in (text,) + tuple(pieces):
-        lowered = source.lower()
-        for word in _WORK_STATES:
+    A phrase is looked for as it is written, and a single word has to
+    be a whole word: "template" holds "late" inside it, and a piece
+    of work is not late because its title mentions a template.
+    """
+
+    lowered = (text or "").lower()
+    for word in _WORK_STATES:
+        if " " in word:
             if word in lowered:
                 return word
+            continue
+        if re.search(rf"\b{re.escape(word)}\b", lowered):
+            return word
+    return ""
+
+
+def _work_state(chip: str, text: str, pieces: list[str]) -> str:
+    """What the student has done with it.
+
+    The chip beside the work is where Classroom says it, so it is read
+    first: it reads "Completed Assignment" for work the student has
+    handed in, and "Assignment" for work they have not.  The rest of
+    the row is read afterwards, because the older Classroom wrote the
+    state in the row's own words.
+    """
+
+    for source in (chip, text) + tuple(pieces):
+        state = _state_in(source)
+        if state:
+            return state
     return ""
 
 
