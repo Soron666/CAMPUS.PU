@@ -151,6 +151,7 @@ def remember_arrived(
     directory: str | Path,
     *,
     source: str = "the student's linked phone",
+    types: dict[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     """Read every file that arrived and save it as memory.
 
@@ -173,13 +174,15 @@ def remember_arrived(
             size = 0
         if already_remembered(settings, entry.name, size):
             continue
+        # The type the file arrived as, when its name does not say it.
+        hint = str((types or {}).get(entry.name, "") or "")
         try:
-            document = media_api.read_media(entry)
+            document = media_api.read_media(entry, media_type=hint)
         except Exception as error:  # noqa: BLE001 - one bad file must not stop the rest
             results.append(
                 {
                     "name": entry.name,
-                    "kind": media_api.media_kind(entry.name),
+                    "kind": media_api.media_kind(entry.name, hint),
                     "size": size,
                     "read": False,
                     "note": f"I could not read the file: {error}",
