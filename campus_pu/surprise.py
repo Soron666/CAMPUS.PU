@@ -32,7 +32,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
-from .commands import is_turned_in
+from .commands import is_turned_in, state_is_unknown
 
 #: The drawings.  Pure art: a cat, and something for the cat to be doing
 #: about.  They are in a fenced block so that the page keeps their
@@ -125,6 +125,7 @@ def _plan_surprise(courses: list[dict[str, Any]]) -> Surprise | None:
     """
 
     soon: list[str] = []
+    quiet: list[str] = []
     for course in courses or []:
         for work in course.get("assignments") or []:
             title = str(work.get("title") or "").strip()
@@ -134,18 +135,35 @@ def _plan_surprise(courses: list[dict[str, Any]]) -> Surprise | None:
             if is_turned_in(work):
                 continue
             course_name = str(course.get("name") or "").strip()
-            soon.append(f"- {course_name} — {title} (due {due[:10]})")
-    if not soon:
+            line = f"- {course_name} — {title} (due {due[:10]})"
+            # The classroom says nothing about this one, so it is not
+            # said that the student has not handed it in.
+            if state_is_unknown(work):
+                quiet.append(line)
+            else:
+                soon.append(line)
+    if not soon and not quiet:
         return None
-    listed = "\n".join(soon[:4])
-    more = "" if len(soon) <= 4 else f"\n\n...and {len(soon) - 4} more."
+    parts: list[str] = []
+    if soon:
+        parts.append(
+            "You have not turned in these yet, so I wrote them down for you:"
+        )
+        parts.append("\n".join(soon[:4]))
+        if len(soon) > 4:
+            parts.append(f"...and {len(soon) - 4} more.")
+    if quiet:
+        parts.append(
+            "The classroom does not say whether these are handed in, so I "
+            "wrote them down for you:"
+        )
+        parts.append("\n".join(quiet[:4]))
+        if len(quiet) > 4:
+            parts.append(f"...and {len(quiet) - 4} more.")
     return Surprise(
         kind="plan",
         title="I made you a list",
-        text=(
-            "You have not turned in these yet, so I wrote them down for you:\n\n"
-            f"{listed}{more}"
-        ),
+        text="\n\n".join(parts),
         why="from the coursework in your own classrooms",
     )
 

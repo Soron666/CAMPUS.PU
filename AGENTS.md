@@ -30,7 +30,7 @@ python -m campus_pu ingest     # rebuild the index
 python -m campus_pu ask "..."
 python -m campus_pu eval --workers 4 --output reports/eval.json
 python -m campus_pu serve
-python run_tests.py            # 1333 tests
+python run_tests.py            # 1355 tests
 ```
 
 ### The launcher
@@ -1611,6 +1611,52 @@ behaviour, update the docstring -- these are quoted in the report.
     reads the second copy as a fault in the answer. A box with nothing
     left in it is not drawn at all. The rule is the same one in the two
     places that show the note, so that the two cannot disagree.
+155. **The chip beside the work is where Classroom says the state.** The
+    Classwork list writes it there: "Completed Assignment" for work the
+    student has handed in, "Assignment" for work they have not. The
+    chip is read first, and the longer phrase is found first -- "not
+    turned in" holds "turned in" inside it, and "turned in late"
+    holds it too, so a work that was never handed in was being read as a
+    work that was. A single word has to be a whole word: "template"
+    holds "late" inside it, and a piece of work is not late because its
+    title mentions a template.
+156. **A state that is not there is unknown, and stays unknown.** A
+    record that says nothing about what the student did is not a record
+    that says they did nothing. The commands said "not turned in"
+    because there was no state to read, and the student was told they
+    had not handed in work they had. An unknown state is said as one:
+    "the classroom does not say whether this has been turned in".
+157. **"Completed" and "late" are work the student has done.** The
+    Classwork list writes "Completed Assignment", and Google writes the
+    state LATE for work that was handed in late. Both are the student's
+    own work, and both are handed in.
+158. **The passage must leave no gap.** The passage the model reads
+    said only the title and the due date of the work the student had
+    handed in, and the model wrote "was not turned in" into the gap. A
+    passage says the state, and when the classroom says nothing about
+    it, the passage says that too -- so there is nothing left to fill.
+159. **A warning about another section does not land on the student's
+    own section.** The answer quoted a message from the student's own
+    class group -- "CSE401-19" -- and warned that the time and the room
+    in it were not theirs. The section in the row was theirs, and the
+    warning was about nothing: there is no time and no room in a
+    message. A row that names their own run of the course is theirs, and
+    a warning about a time and a room needs a time and a room.
+160. **The words a student uses for handing work in are words that mean
+    coursework.** "CSE403.17 i have turned in" read no topic at all, so
+    the classroom was never read and the answer came from the schedules
+    -- the exam rows, not the assignment the student was asking about.
+    "Turned in", "turned it in", "handed in", "submitted" and
+    "submit" are the words now.
+161. **A label is not a passage.** The first chunk of a document is
+    sometimes the label of what follows -- "Final Exam Suggestion" and
+    the group it came from. The label holds the words of the question,
+    so it is found, and the list it names is in the chunks that follow.
+    The content comes in beside the label, the way the rows of a
+    schedule come in beside its heading, and each chunk is quoted with
+    its own label so that the citation points at the text the student
+    is shown. The chunker is not touched by this: a chunk stays filed
+    under the section its own text came from.
 
 
 ## Things that are known to be awkward

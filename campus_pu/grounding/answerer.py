@@ -64,6 +64,7 @@ from .. import web_memory
 from ..retrieval.hybrid import (
     HybridRetriever,
     SearchResult,
+    _the_first_chunk,
     heading_label,
     heading_text,
     word_covered,
@@ -2375,6 +2376,83 @@ class GroundedAssistant:
 
         return None
 
+    def _the_content_after(
+        self, prepared: PreparedAnswer, hit: SearchHit, position: int
+    ) -> list[tuple[str, str]]:
+        """The chunks of the same document that follow the one that was quoted.
+
+        A lead chunk that is a **label** names the thing and holds none of
+        it.  The retriever puts the chunks that follow it in beside it, so
+        they are the passages after it in the list, and each one is quoted
+        with its own label.
+        """
+
+        if not _the_first_chunk(hit.chunk):
+            return []
+        out: list[tuple[str, str]] = []
+        offset = 1
+        for follower in list(prepared.hits)[position + 1:]:
+            if follower.chunk.doc_id != hit.chunk.doc_id:
+                break
+            label = f"S{position + 1 + offset}"
+            for block in (follower.chunk.text or "").split("\n\n"):
+                if block.strip():
+                    out.append((block.strip(), label))
+            offset += 1
+            if len(out) >= 6:
+                break
+        return out
+
+    def _names_their_own_section(self, blocks: list[str], register: list[Any]) -> bool:
+        """Does this text name the student's own run of the course?
+
+        A row that says "CSE401-19" is the student's own row when the
+        register says they are in CSE401, section 19.  The section is
+        what makes a row theirs, and a row that carries it is not
+        somebody else's.
+        """
+
+        text = " ".join(blocks).upper()
+        if not text:
+            return False
+        for course in register:
+            code = str(getattr(course, "code", "") or "").upper()
+            section = str(getattr(course, "section", "") or "").strip()
+            if not code or not section:
+                continue
+            for separator in ("-", "/"):
+                if re.search(
+                    rf"{re.escape(code)}\s*{re.escape(separator)}\s*"
+                    rf"{re.escape(section)}\b",
+                    text,
+                ):
+                    return True
+            # "CSE401, section 19" and "CSE401 Section: 19" say it in
+            # words rather than with a dash.
+            if re.search(
+                rf"{re.escape(code)}\b[^\w]{{0,12}}SECTION\D{{0,3}}"
+                rf"{re.escape(section)}\b",
+                text,
+            ):
+                return True
+        return False
+
+    def _holds_a_time_and_a_room(self, blocks: list[str]) -> bool:
+        """Does this text hold a time and a room?
+
+        The warning says "the time and the room in it are not yours",
+        so it is only about a row that has a time and a room in it.
+        A message from a class group has neither, and warning about
+        the time and the room in it is warning about nothing.
+        """
+
+        text = " ".join(blocks)
+        if not text:
+            return False
+        has_time = bool(re.search(r"\d{1,2}:\d{2}\s*(AM|PM)", text, re.I))
+        has_room = bool(re.search(r"\bRoom\s*\d+", text, re.I))
+        return has_time and has_room
+
     def _own_blocks(
         self,
         entries: list[tuple[int, SearchHit]],
@@ -3091,7 +3169,18 @@ class GroundedAssistant:
         hit, position, matched, own = found
         label = f"S{position + 1}"
         title = hit.chunk.title or "your document"
-        quoted = "\n\n".join(f"{block} [{label}]" for block in matched[:4])
+        blocks = [(block, label) for block in matched[:4]]
+        # A label is not a passage.  "Final Exam Suggestion" names the
+        # thing and holds none of it, and the list under it is the thing.
+        # The retriever puts that content in beside the label, so it is
+        # the passage that follows -- and each chunk is quoted with its
+        # own label, so the citation points at the text the student is
+        # shown.
+        for block, follower_label in self._the_content_after(prepared, hit, position):
+            if len(blocks) >= 10:
+                break
+            blocks.append((block, follower_label))
+        quoted = "\n\n".join(f"{block} [{block_label}]" for block, block_label in blocks)
         text = f'Your document "{title}" says [{label}]:\n\n{quoted}'
         # A row that is somebody else's has to say so.  The EEE lab
         # routine is not the routine of a CSE student, and a quoted time
@@ -3109,6 +3198,13 @@ class GroundedAssistant:
         # warning is about the document.
         register = list(getattr(prepared, "register", None) or [])
         quoted_codes = [code.upper() for code in course_codes_in(" ".join(matched[:4]))]
+        if register and not own:
+            # The row may name the student's own run of the course:
+            # "CSE401-19" is the student's own row when the register
+            # says they are in CSE401, section 19.  A warning that says
+            # "that row is another section of a course you do take" on
+            # the student's own row is a warning about nothing.
+            own = self._names_their_own_section(matched[:4], register)
         warn = (not own) if register else (title in (prepared.not_theirs or set()))
         if warn and register and not quoted_codes:
             # A block that names no course is a heading, not a row.  There
@@ -3134,12 +3230,18 @@ class GroundedAssistant:
                     if code and code in quoted_codes:
                         own_section = str(getattr(course, "section", "") or "")
                         break
-                if own_section:
+                if own_section and self._holds_a_time_and_a_room(matched[:4]):
                     note = (
                         "\n\nNote: that row is another section of a course you "
                         f"do take -- your register has section {own_section}. "
                         "So the time and the room in it are not yours."
                     )
+                elif own_section:
+                    # The row is a course the student takes, but it
+                    # is not a row with a time and a room in it -- a
+                    # message from a class group, a list of topics.
+                    # There is no exam time in it to be warned about.
+                    note = ""
                 else:
                     note = "\n\nNote: that row is not on your register"
                     if codes:

@@ -140,7 +140,30 @@ class TestTheOtherCommands(unittest.TestCase):
         result = commands.BY_NAME["assignments"].run(records)
         self.assertIn("Essay", result.text)
         self.assertIn("turned in", result.text)
+        # A record that says nothing about the state is not a record that
+        # says the student did nothing, so the work whose state is not
+        # there is not called "not turned in".
+        self.assertNotIn("not turned in", result.text)
+        self.assertIn("the classroom does not say", result.text)
+
+    def test_a_work_the_classroom_calls_not_turned_in_is_called_that(self):
+        """The words are used when the classroom says them."""
+
+        records = Records(
+            courses=[
+                _course(
+                    assignments=[
+                        _work("Essay", due="2026-12-18", submission="not turned in"),
+                        _work("Lab", due="2026-12-20", submission="completed"),
+                    ]
+                )
+            ]
+        )
+        result = commands.BY_NAME["assignments"].run(records)
         self.assertIn("not turned in", result.text)
+        # "Completed Assignment" is what the Classwork list writes for
+        # work the student has handed in.
+        self.assertIn("shows it as completed", result.text)
 
     def test_the_classes_come_from_the_calendar(self):
         records = Records(

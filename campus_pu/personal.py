@@ -38,7 +38,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from . import bilingual
-from .commands import is_assignment
+from .commands import is_assignment, state_in_words
 from . import class_links as class_links_api
 from . import matching
 from .bilingual import GLOSSARY
@@ -105,6 +105,11 @@ TOPICS: dict[str, tuple[str, ...]] = {
     "coursework": (
         "assignment", "assignments", "homework", "classroom", "deadline",
         "submission", "quiz", "coursework", "due this week",
+        # The words a student uses for handing the work in.  "CSE403.17
+        # i have turned in" read no topic at all, so the classroom was
+        # never read and the answer came from the schedules -- the exam
+        # rows, not the assignment the student was asking about.
+        "turned in", "turned it in", "handed in", "submitted", "submit",
         # What the teacher **posts** is a question about the coursework
         # too, and it was not read at all: a course's exam syllabus and
         # the topics the exam will be asked on are a post, and "CSE437
@@ -2476,15 +2481,20 @@ class PersonalResolver:
             for work in sorted(
                 works, key=lambda one: 0 if is_assignment(one) else 1
             ):
-                # The state is only said when there is one.  "state "
-                # with nothing after it reads like a mistake, and the
-                # answer quotes it.
-                state = f", state {work['state']}" if work.get("state") else ""
+                # The state is said in the words a person would use,
+                # and when the classroom says nothing about it, that is
+                # said as well.  A line with a gap in it is where the
+                # model writes what it thinks is true: the state was
+                # missing, and the answer said the work had not been
+                # turned in.
                 label = _WORK_LABELS.get(
                     str(work.get("type") or "").lower(), "Assignment"
                 )
                 if not is_assignment(work):
                     label = "Material (not an assignment, nothing to hand in)"
+                    state = ""
+                else:
+                    state = f", {state_in_words(work)}"
                 lines.append(
                     f"{label}: "
                     f"{work.get('title', '')} -- course "
