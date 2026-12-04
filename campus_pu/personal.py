@@ -1849,13 +1849,23 @@ class PersonalResolver:
                 # record holds no result" reads as "you have no mark", and
                 # a student whose teacher has sent them a marks sheet with
                 # the mark in it is not to be told that they have none.
+                # The wording says where the grade is **not** and why.
+                # "Your SIMS transcript holds no grade for CSE403" reads as
+                # the answer to a question about the student's mark -- and
+                # the model believed it: it was shown the student's own
+                # row with the mark in it and still said the sources did
+                # not answer. So the sentence says **yet**, and says why:
+                # a course of the running semester has its marks given in
+                # a sheet before they are entered in the transcript.
                 lines.append(
-                    f"Your SIMS transcript holds no grade for {course.code}."
+                    f"Your SIMS transcript holds no grade for {course.code} yet."
                 )
                 if course.semester:
                     lines.append(
-                        f"The register shows {course.code} for {course.semester}, "
-                        f"and no grade has been entered for it in the transcript."
+                        f"The register shows {course.code} for {course.semester} "
+                        f"-- a course of the running semester, whose marks are "
+                        f"usually given in a sheet before they are entered in "
+                        f"the transcript."
                     )
             else:
                 # No row for that course: say so rather than handing
