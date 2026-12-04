@@ -1849,6 +1849,12 @@ behaviour, update the docstring -- these are quoted in the report.
     the question that is asked.  And when there is no model, the
     question before it is asked again, which is the old answer and the
     right one.
+188. **The questions the model wrote go in the row under the box.** They
+    were being put on the welcome screen -- the one screen a student
+    sees once -- and the row under the box is where the student is
+    looking.  A chip that repeats a command is left out, because the
+    commands are already in that row and saying "Classrooms" twice says
+    nothing twice.
 ## Things that are known to be awkward
 
 * **The local model is gone.** Gemini is the only real backend, and there is

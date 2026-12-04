@@ -2935,6 +2935,12 @@ button:focus-visible, textarea:focus-visible {
 .pupa-item strong { color: var(--text); font-weight: 600; }
 .pupa-item .pupa-why { color: var(--text-muted); font-size: 11.5px; }
 .pupa-item .pupa-when { color: var(--accent-text); font-weight: 600; font-size: 11.5px; }
+.palette-chip.tailored-chip {
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
 .pupa-item .pupa-link {
   display: inline-block; margin-top: 6px;
   color: var(--accent-text); font-size: 11.5px; font-weight: 600;

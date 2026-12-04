@@ -421,7 +421,11 @@ def the_chips(model: Any, context: str, *, limit: int = 4) -> list[dict[str, str
         f"{context}\n\n"
         "These are the commands the assistant can run:\n"
         f"{the_commands()}\n\n"
-        "Write the questions this student would usefully ask next."
+        "Write the questions this student would usefully ask next.\n\n"
+        "They are usually NOT one of the commands above: the commands are "
+        "already on the screen, and a chip that repeats one is worth "
+        "nothing. They are about this student's own work, their own groups "
+        "and what is waiting for them."
     )
     try:
         model.timeout = TIMEOUT_SECONDS
