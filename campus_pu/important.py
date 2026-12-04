@@ -31,7 +31,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from .commands import is_assignment, state_is_unknown
+from .commands import as_date, classroom_url, is_assignment
+from .commands import is_university_group, state_is_unknown
 from .integrations.whatsapp import group_name as _group_name_of
 from .integrations.whatsapp import group_names as _group_names_of
 
@@ -74,31 +75,6 @@ _WEIGHTS: tuple[tuple[str, int, str], ...] = (
     ("lab", 3, "it is about a lab"),
     ("tomorrow", 3, "it is about tomorrow"),
     ("today", 3, "it is about today"),
-)
-
-#: The words that make a group a group of this university.  A message in
-#: one of these groups is worth more than the same message in a group of
-#: friends, because this is where the university actually speaks.
-_UNIVERSITY_WORDS = (
-    "presidency",
-    "university",
-    "pust",
-    "department",
-    "departmental",
-    "batch",
-    "semester",
-    "sessional",
-    "faculty",
-    "cse",
-    "eng",
-    "mat",
-    "eee",
-    "mba",
-    "bba",
-    "law",
-    "economics",
-    "management",
-    "accounts",
 )
 
 #: An item below this score is not worth the student's attention.
@@ -170,23 +146,6 @@ def _score_of(text: str) -> tuple[int, list[str]]:
     return score, reasons
 
 
-def is_university_group(name: str) -> bool:
-    """Is this a group where this university speaks?"""
-
-    folded = _fold(name)
-    return any(word in folded for word in _UNIVERSITY_WORDS)
-
-
-def _as_date(value: str) -> datetime.date | None:
-    """A date as Google writes it: "2026-12-18" or "2026-12-18T09:00:00Z"."""
-
-    match = re.match(r"(\d{4})-(\d{2})-(\d{2})", str(value or "").strip())
-    if not match:
-        return None
-    try:
-        return datetime.date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
-    except ValueError:
-        return None
 
 
 def _turned_in(work: dict[str, Any]) -> bool:
@@ -228,7 +187,7 @@ def triage_classroom(
                 continue
             score, reasons = _score_of(f"{title} {work.get('description', '')}")
             due = str(work.get("due") or "")
-            date = _as_date(due)
+            date = as_date(due)
             if date is not None and not _turned_in(work):
                 days = (date - now).days
                 # The reason says what is known.  A record that says
@@ -268,7 +227,8 @@ def triage_classroom(
                     why=" and ".join(reasons) if reasons else "it was read from your classroom",
                     score=score,
                     when=due,
-                    link=str(work.get("link") or ""),
+                    link=str(work.get("link") or "")
+                    or classroom_url(str(course.get("id") or "")),
                     key=f"classroom:{course_name}:{title}",
                 )
             )
@@ -278,6 +238,7 @@ def triage_classroom(
 def triage_whatsapp(
     messages: list[dict[str, Any]],
     groups: list[dict[str, Any]] | None = None,
+    links: list[dict[str, Any]] | None = None,
 ) -> list[ImportantItem]:
     """The messages worth telling the student about.
 
@@ -296,6 +257,18 @@ def triage_whatsapp(
     # "120363430277722567@g.us" is not a name: the student cannot look it
     # up, and it says nothing about which class the message was about.
     names = _group_names_of(groups)
+
+    # The address of the sheet or the meeting that came with a message.
+    # That is the thing the student has to open, and a message that
+    # carried one is the one worth opening.
+    addresses: dict[str, str] = {}
+    for link in links or []:
+        if not isinstance(link, dict):
+            continue
+        address = str(link.get("url") or "").strip()
+        message_id = str(link.get("message_id") or "").strip()
+        if address and message_id:
+            addresses.setdefault(message_id, address)
 
     found: list[ImportantItem] = []
     for message in messages or []:
@@ -322,7 +295,7 @@ def triage_whatsapp(
                 why=" and ".join(reasons) if reasons else "it was read from your groups",
                 score=score,
                 when=str(message.get("timestamp") or ""),
-                link="",
+                link=addresses.get(str(message.get("id") or ""), ""),
                 key=f"whatsapp:{message.get('id') or title}:{text[:40]}",
             )
         )
@@ -334,11 +307,12 @@ def triage(
     messages: list[dict[str, Any]] | None = None,
     groups: list[dict[str, Any]] | None = None,
     today: datetime.date | None = None,
+    links: list[dict[str, Any]] | None = None,
 ) -> list[ImportantItem]:
     """Everything that matters, most important first."""
 
     found = triage_classroom(courses or [], today)
-    found += triage_whatsapp(messages or [], groups or [])
+    found += triage_whatsapp(messages or [], groups or [], links or [])
     found.sort(key=lambda item: (-item.score, item.title))
     return found
 

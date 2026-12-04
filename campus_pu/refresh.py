@@ -591,9 +591,14 @@ class Refresher:
             self._download_pending_media(user, directory)
             from . import media_memory
 
-            return media_memory.remember_arrived(
-                self.settings, directory, types=self._media_types()
+            types = self._media_types()
+            arrived = media_memory.remember_arrived(
+                self.settings, directory, types=types
             )
+            # The files that were read on an earlier pass are still files
+            # that arrived, and the record has to hold them.
+            arrived.extend(media_memory.remembered_files(self.settings, directory, types=types))
+            return arrived
         except Exception:  # noqa: BLE001 - a file that cannot be read is not a failure
             return []
 
