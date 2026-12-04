@@ -258,6 +258,12 @@ def main() -> int:
         env = dict(os.environ)
         env["PYTHONPATH"] = str(project)
         env["PYTHONIOENCODING"] = "utf-8"
+        # The check gets an accounts directory of its own, a new one for
+        # every run.  Without this the service out of the extracted copy
+        # takes the *student's* accounts directory from the environment,
+        # creates "bundle-check" in it, and the second run is answered
+        # with "400 Bad Request" when it tries to create it again.
+        env["CAMPUS_PU_ACCOUNTS_DIR"] = tempfile.mkdtemp(prefix="campus-pu-check-")
         server = subprocess.Popen(
             [sys.executable, "-m", "campus_pu", "web", "--host", "127.0.0.1", "--port", str(port)],
             cwd=str(project),
