@@ -1780,6 +1780,35 @@ class GroundedAssistant:
             ):
                 hits = [heading_match]
 
+        # The student's own row in a sheet is the answer to a question
+        # about their own mark -- and the rest of the sheet is noise.  It
+        # holds a row for every student of the class, and the model had to
+        # pick one out of thirty: from **two copies** of the same sheet,
+        # one of them posted before the mark was written in.  So it
+        # quoted the name of the file, or it refused.
+        #
+        # So for a question about the student's own mark in a course the
+        # question names, the passage shown is that row, under the name of
+        # the document it came from.  The row is in the passage, so the
+        # citation still points at the file, and the rest of the sheet was
+        # never about the student.
+        own_row_hit: SearchHit | None = None
+        own_row_block = ""
+        if (
+            personal_question
+            and "results" in topics
+            and named_course
+            and str(getattr(personal, "student_id", "") or "")
+        ):
+            found = self._the_student_s_own_row(
+                [(position, hit) for position, hit in enumerate(hits)],
+                str(getattr(personal, "student_id", "") or ""),
+                code=named_course,
+            )
+            if found is not None:
+                _, own_row_hit, own_row_block = found
+                hits = [own_row_hit]
+
         labelled: list[tuple[str, str]] = []
         source_map: dict[str, str] = {}
         source_payloads: list[dict[str, Any]] = []
@@ -1803,7 +1832,13 @@ class GroundedAssistant:
         # carries the odd one.
         corpus_bodies: list[tuple[str, str, Any]] = []
         for position, hit in enumerate(hits, start=1):
-            corpus_bodies.append((f"S{position}", _source_body(hit), hit))
+            body = _source_body(hit)
+            if own_row_hit is not None and hit.chunk.chunk_id == own_row_hit.chunk.chunk_id:
+                # The title is what makes the passage answerable -- "my
+                # marks" is a question about a file -- and the row is what
+                # the file says.  Both, and nothing else.
+                body = f"{hit.chunk.title}\n{own_row_block}".strip()
+            corpus_bodies.append((f"S{position}", body, hit))
         bodies = [body for _, body, _ in corpus_bodies]
         figure_notes = figures.notes_for(bodies)
         day_notes = _day_notes(question, bodies)
@@ -1812,7 +1847,17 @@ class GroundedAssistant:
             note = figure_notes.get(position) or day_notes.get(position)
             if note:
                 body = f"{body}\n\n{note}"
-            labelled.append((label, body))
+            if own_row_hit is not None and hit.chunk.chunk_id == own_row_hit.chunk.chunk_id:
+                # The student's own row is the most specific evidence there
+                # is, so it is the **first** thing the model reads.  The
+                # record's own passage says the transcript holds no grade
+                # for the course -- true, and the reason the row was
+                # looked for -- and a model that reads that first opens
+                # its answer with the absence of a grade and gives the
+                # mark second.
+                labelled.insert(0, (label, body))
+            else:
+                labelled.append((label, body))
             source_map[label] = body
             source_payloads.append(_source_payload(hit, label))
 

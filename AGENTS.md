@@ -1750,6 +1750,25 @@ behaviour, update the docstring -- these are quoted in the report.
     the bridge has to listen for that event by name.
 
 
+174. **The student's own row is the passage.** A marks sheet holds a
+    row for every student of the class, and the model has to pick one
+    out of thirty -- from **two copies** of the same sheet, one of them
+    posted before the mark was written in. So it quoted the name of the
+    file, or it refused. For a question about the student's own mark in
+    a course the question names, the passage shown is that row, under
+    the name of the document it came from: the name is what makes the
+    passage answerable ("my marks" is a question about a file), and the
+    row is what the file says. The row is in the passage, so the
+    citation still points at the file, and the rest of the sheet was
+    never about the student.
+175. **The most specific evidence is read first.** The record's passage
+    says the transcript holds no grade for the course -- true, and the
+    reason the row was looked for -- and a model that reads that first
+    opens its answer with the absence of a grade and gives the mark
+    second. So the row is the first thing the model reads, and the
+    record's passage says "not yet" and says why: a course of the
+    running semester has its marks given in a sheet before they are
+    entered in the transcript.
 ## Things that are known to be awkward
 
 * **The local model is gone.** Gemini is the only real backend, and there is

@@ -261,6 +261,115 @@ class TestTheRowOfTheSecondCopy(unittest.TestCase):
         self.assertNotIn("Md. Imran Hossain", answer.text, "another student's row was quoted")
 
 
+class TestTheRecordSaysWhereTheGradeIs(unittest.TestCase):
+    """The record says where the grade is missing, and that it is not there yet."""
+
+    def _resolver(self):
+        from campus_pu.personal import PersonalResolver
+
+        return PersonalResolver(account_store=None, user=None)
+
+    def _register(self):
+        """The register, as the SIMS rows that hold it."""
+
+        return [
+            SimpleNamespace(
+                label="No.: 1; Code: CSE403; Course Title: Web Technologies; "
+                "Section: 17; Credit: 3.00; Semester: Fall-26"
+            )
+        ]
+
+    def test_the_grade_is_not_there_yet(self):
+        """A course of the running semester has no grade -- and says so."""
+
+        passage = self._resolver()._results_passage([], "my marks 403", self._register())
+        self.assertIn("holds no grade for CSE403 yet", passage)
+        self.assertIn("Fall-26", passage)
+
+    def test_the_reason_is_given(self):
+        """The record says why the grade is not in it: a sheet comes first."""
+
+        passage = self._resolver()._results_passage([], "my marks 403", self._register())
+        self.assertIn("sheet", passage)
+
+
+class TestTheRowIsThePassage(unittest.TestCase):
+    """The student's own row is the passage the model reads, and it is read first."""
+
+    def _assistant(self) -> GroundedAssistant:
+        settings = Settings.from_env()
+        settings.refuse_threshold = 0.0
+        settings.refuse_min_lexical = 0.0
+        retriever = HybridRetriever(self._index(), settings)
+        return GroundedAssistant(retriever, DecliningProvider(), settings)
+
+    def _index(self) -> CorpusIndex:
+        documents = []
+        chunks = []
+        for name, body in (
+            ("CSE403.17 Marks Until Mid.pdf", ROW_BEFORE),
+            ("CSE403.17 marks till mid.pdf", ROW_AFTER),
+        ):
+            doc_id = name.lower().replace(" ", "-")
+            documents.append(
+                Document(
+                    doc_id=doc_id,
+                    title=name,
+                    path=f"corpus/manual/documents/{doc_id}.pdf",
+                    page_count=1,
+                    authority="supplied",
+                )
+            )
+            chunks.append(
+                Chunk(
+                    chunk_id=f"{doc_id}#0001",
+                    doc_id=doc_id,
+                    title=name,
+                    text=body,
+                    ordinal=1,
+                    page=1,
+                    tokens=content_tokens(body),
+                    authority="supplied",
+                )
+            )
+        return CorpusIndex(
+            documents=documents, chunks=chunks, embeddings=None, manifest={}
+        )
+
+    def _personal(self):
+        return SimpleNamespace(
+            sources=[],
+            notes=[],
+            topics=["results"],
+            register=[RegisteredCourse(code="CSE403", semester="Fall-26")],
+            register_rows=[],
+            student_id=STUDENT_ID,
+            personal_question=True,
+        )
+
+    def test_the_course_is_named(self):
+        """The bare number is read as the course of the running semester."""
+
+        prepared = self._assistant()._prepare("my marks 403", personal=self._personal())
+        self.assertEqual(prepared.named_course, "CSE403")
+
+    def test_only_the_passage_with_the_row_is_shown(self):
+        """The sheet holds a row for everybody; the question is about one."""
+
+        prepared = self._assistant()._prepare("my marks 403", personal=self._personal())
+        self.assertEqual(len(prepared.hits), 1)
+        self.assertIn("Mid Exam: 24", prepared.hits[0].chunk.text)
+        self.assertIn("241000001", prepared.hits[0].chunk.text)
+
+    def test_the_answer_is_the_row_with_the_mark(self):
+        """The end of it: the mark is in the answer, and nobody else's row."""
+
+        answer = self._assistant().ask("my marks 403", personal=self._personal())
+        self.assertFalse(answer.refused, answer.refusal_reason)
+        self.assertIn("Mid Exam: 24", answer.text)
+        self.assertNotIn("Md. Imran Hossain", answer.text, "another student's row was quoted")
+
+
 class TestTheBridgeTakesTheHistory(unittest.TestCase):
     """The phone's history holds files that the live feed never carried."""
 
