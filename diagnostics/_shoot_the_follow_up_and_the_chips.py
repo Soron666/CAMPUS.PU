@@ -70,7 +70,20 @@ def main() -> int:
         for question in ("when is next semester starting", "when?"):
             page.fill("#input", question)
             page.press("#input", "Enter")
-            page.wait_for_timeout(14000)
+            # The answer has to be finished before the next question is
+            # typed: the page ignores a question while it is busy.
+            for _ in range(40):
+                page.wait_for_timeout(2000)
+                done = page.evaluate(
+                    """() => {
+                        const thread = document.querySelector('#thread');
+                        if (!thread) return false;
+                        return thread.innerText.indexOf('Ask again') >= 0;
+                    }"""
+                )
+                if done:
+                    break
+            page.wait_for_timeout(2000)
 
         path = folder / "the-follow-up.png"
         page.screenshot(path=str(path), full_page=False)

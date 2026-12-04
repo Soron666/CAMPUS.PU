@@ -2228,6 +2228,7 @@
   }
 
   function closeDrawer() {
+    stopThePanelRefresh();
     el.drawer.classList.remove("open");
     el.scrim.classList.remove("on");
   }
@@ -3441,11 +3442,26 @@
     timers: []
   };
 
+  // When the student comes back to the tab, the cards are asked for
+  // again: the ones they left behind are not the ones that are there
+  // now.
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) return;
+    if (!el.drawer || !el.drawer.classList.contains("open")) return;
+    if (el.drawerTitle.textContent !== "What she knows about you") return;
+    openPupaPanel();
+  });
+
   function watchForNotices() {
     if (learn.timers.length) return;
     // A message that arrives in a group is a question that is being
     // asked now, and not in a minute and a half.
     learn.timers.push(setInterval(pollNotices, 30000));
+    // The questions under the box are written by the model from the
+    // student's own record, so they are asked for again now and then:
+    // what the student needs this week is not what they needed last
+    // week.
+    learn.timers.push(setInterval(loadSuggestions, 120000));
     learn.timers.push(setInterval(pollCorpus, 60000));
     learn.timers.push(setInterval(pollActivity, 120000));
     learn.timers.push(setInterval(pollSurprise, 1800000));
@@ -3522,13 +3538,46 @@
     el.drawerBody.appendChild(body);
     fetch("/api/pupa/panel", { headers: { Accept: "application/json" } })
       .then(function (r) { return r.json(); })
-      .then(function (data) { renderPupaPanel(data); })
+      .then(function (data) {
+        renderPupaPanel(data);
+        startThePanelRefresh();
+      })
       .catch(function () {
         el.drawerBody.innerHTML = "";
         el.drawerBody.appendChild(
           elFrom("div", "pupa-empty", "The service is not answering.")
         );
       });
+  }
+
+  // The panel keeps itself up to date while it is open.
+  //
+  // What matters now is not the same thing at nine in the morning as it
+  // is at nine at night: work that was due this week becomes work that
+  // is due today, and a message that arrives while the drawer is open
+  // is a thing the student needs to see.  So the panel is asked again
+  // every two minutes, and the cards are redrawn in place.
+  var panelTimer = null;
+
+  function stopThePanelRefresh() {
+    if (panelTimer) {
+      window.clearInterval(panelTimer);
+      panelTimer = null;
+    }
+  }
+
+  function startThePanelRefresh() {
+    stopThePanelRefresh();
+    panelTimer = window.setInterval(function () {
+      if (!el.drawer.classList.contains("open")) {
+        stopThePanelRefresh();
+        return;
+      }
+      fetch("/api/pupa/panel", { headers: { Accept: "application/json" } })
+        .then(function (r) { return r.json(); })
+        .then(function (data) { renderPupaPanel(data); })
+        .catch(function () { /* the service is not answering; the panel stays as it is */ });
+    }, 120000);
   }
 
   function renderPupaPanel(data) {
@@ -4033,6 +4082,8 @@
   // ── the account panel ────────────────────────────────────
 
   function openDrawer(kicker, title) {
+    // Any other drawer takes over, and the panel stops asking.
+    stopThePanelRefresh();
     el.drawerKicker.textContent = kicker;
     el.drawerTitle.textContent = title;
     el.drawerBody.innerHTML = "";

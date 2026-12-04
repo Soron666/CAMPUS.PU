@@ -86,6 +86,99 @@ SOON_DAYS = 2
 #: How much of a message is kept in the list.
 _DETAIL_CHARS = 220
 
+#: How much a thing is needed now, when the clock says so.
+#:
+#: The score says whether a thing matters **at all** -- the words in it.
+#: The need says whether it matters **now**: what is due today outranks
+#: what is due next month, and what arrived an hour ago outranks what
+#: arrived last month.  The two ladders are interleaved on purpose, so
+#: that an action needed today outranks information, and information
+#: from today outranks work that is due next week.
+NEED_OVERDUE = 100
+NEED_TODAY = 90
+NEED_TOMORROW = 80
+NEED_THREE_DAYS = 65
+NEED_WEEK = 45
+NEED_MONTH = 25
+NEED_LATER = 15
+NEED_ANYTIME = 10
+
+NEED_JUST_NOW = 70
+NEED_TODAY_MESSAGE = 55
+NEED_THREE_DAYS_MESSAGE = 40
+NEED_WEEK_MESSAGE = 25
+NEED_OLD_MESSAGE = 10
+
+
+def _need_of_a_work(date: datetime.date | None, now: datetime.date) -> int:
+    """How much this piece of work is needed now.
+
+    The clock is the answer, and the clock is the student's own.  Work
+    that is past its due date is the most needed thing there is, and
+    work that is due in a month is barely needed at all.
+    """
+
+    if date is None:
+        return NEED_ANYTIME
+    days = (date - now).days
+    if days < 0:
+        return NEED_OVERDUE
+    if days == 0:
+        return NEED_TODAY
+    if days == 1:
+        return NEED_TOMORROW
+    if days <= 3:
+        return NEED_THREE_DAYS
+    if days <= 7:
+        return NEED_WEEK
+    if days <= 30:
+        return NEED_MONTH
+    return NEED_LATER
+
+
+def _moment_of(timestamp: str) -> datetime.datetime | None:
+    """When a message was sent, when it says.
+
+    The phone writes the time in UTC and the student's own clock is
+    theirs, so the two are compared as moments and not as clock faces.
+    """
+
+    text = str(timestamp or "").strip()
+    if not text:
+        return None
+    try:
+        moment = datetime.datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=datetime.timezone.utc)
+    return moment
+
+
+def _need_of_a_message(timestamp: str, now: datetime.datetime) -> int:
+    """How much this message is needed now.
+
+    A message that arrived an hour ago is about what is happening now;
+    one that arrived last month is about what happened then.
+    """
+
+    moment = _moment_of(timestamp)
+    if moment is None:
+        return NEED_OLD_MESSAGE
+    hours = (now - moment).total_seconds() / 3600.0
+    if hours < 2:
+        return NEED_JUST_NOW
+    if hours < 24:
+        return NEED_TODAY_MESSAGE
+    if hours < 72:
+        return NEED_THREE_DAYS_MESSAGE
+    if hours < 168:
+        return NEED_WEEK_MESSAGE
+    return NEED_OLD_MESSAGE
+
+
+
+
 
 @dataclass
 class ImportantItem:
@@ -96,6 +189,10 @@ class ImportantItem:
     detail: str
     why: str
     score: int = 0
+    #: How much this is needed **now**, as the clock says it.  The score
+    #: says whether it matters at all; the need says whether it matters
+    #: today.
+    need: int = 0
     when: str = ""
     link: str = ""
     key: str = ""
@@ -107,6 +204,7 @@ class ImportantItem:
             "detail": self.detail,
             "why": self.why,
             "score": self.score,
+            "need": self.need,
             "when": self.when,
             "link": self.link,
             "key": self.key,
@@ -226,6 +324,7 @@ def triage_classroom(
                     detail=str(work.get("description") or "")[:_DETAIL_CHARS],
                     why=" and ".join(reasons) if reasons else "it was read from your classroom",
                     score=score,
+                    need=0 if _turned_in(work) else _need_of_a_work(date, now),
                     when=due,
                     link=str(work.get("link") or "")
                     or classroom_url(str(course.get("id") or "")),
@@ -270,6 +369,8 @@ def triage_whatsapp(
         if address and message_id:
             addresses.setdefault(message_id, address)
 
+    now = datetime.datetime.now(datetime.timezone.utc)
+
     found: list[ImportantItem] = []
     for message in messages or []:
         text = str(message.get("text") or "").strip()
@@ -294,6 +395,7 @@ def triage_whatsapp(
                 detail=text[:_DETAIL_CHARS],
                 why=" and ".join(reasons) if reasons else "it was read from your groups",
                 score=score,
+                need=_need_of_a_message(str(message.get("timestamp") or ""), now),
                 when=str(message.get("timestamp") or ""),
                 link=addresses.get(str(message.get("id") or ""), ""),
                 key=f"whatsapp:{message.get('id') or title}:{text[:40]}",
@@ -313,7 +415,10 @@ def triage(
 
     found = triage_classroom(courses or [], today)
     found += triage_whatsapp(messages or [], groups or [], links or [])
-    found.sort(key=lambda item: (-item.score, item.title))
+    # What the student needs now comes first, and the score says what is
+    # worth saying at all: a message from last month about marks is not
+    # ahead of the assignment that is due tomorrow.
+    found.sort(key=lambda item: (-item.need, -item.score, item.title))
     return found
 
 
