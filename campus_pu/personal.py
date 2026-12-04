@@ -3468,6 +3468,14 @@ class PersonalResolver:
             for link in (record.get("class_links") or [])
             if isinstance(link, dict) and link.get("url")
         ]
+        # The files that arrived on the phone.  A file is a notice as
+        # often as it is a picture, and a student who asks what they
+        # have missed has to be told that one has come.
+        records.media = [
+            item
+            for item in (record.get("media") or [])
+            if isinstance(item, dict) and item.get("name")
+        ]
         if not records.groups and not records.messages:
             records.unread_sources.append("WhatsApp")
 
@@ -3540,7 +3548,12 @@ class PersonalResolver:
         from .important import triage
 
         try:
-            found = triage(records.courses, records.messages, records.groups)
+            found = triage(
+                records.courses,
+                records.messages,
+                records.groups,
+                links=records.class_links,
+            )
         except Exception:  # noqa: BLE001 - nothing to say is not a failure
             return []
         return [item.to_dict() for item in found]

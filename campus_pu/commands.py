@@ -27,6 +27,42 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
+from .integrations.whatsapp import group_name as _group_name_of
+from .integrations.whatsapp import group_names as _group_names_of
+
+
+#: The words that make a group a group of this university.  A message in
+#: one of these groups is worth more than the same message in a group of
+#: friends, because this is where the university actually speaks.
+_UNIVERSITY_WORDS = (
+    "presidency",
+    "university",
+    "pust",
+    "department",
+    "departmental",
+    "batch",
+    "semester",
+    "sessional",
+    "faculty",
+    "cse",
+    "eng",
+    "mat",
+    "eee",
+    "mba",
+    "bba",
+    "law",
+    "economics",
+    "management",
+    "accounts",
+)
+
+
+def is_university_group(name: str) -> bool:
+    """Is this a group where this university speaks?"""
+
+    folded = re.sub(r"\s+", " ", str(name or "").lower())
+    return any(word in folded for word in _UNIVERSITY_WORDS)
+
 
 @dataclass
 class Records:
@@ -46,6 +82,10 @@ class Records:
     events: list[dict[str, Any]] = field(default_factory=list)
     groups: list[dict[str, Any]] = field(default_factory=list)
     messages: list[dict[str, Any]] = field(default_factory=list)
+    #: The files that arrived on the linked phone.  A file is a notice
+    #: as often as it is a picture, and a student who asks what they
+    #: have missed has to be told about it.
+    media: list[dict[str, Any]] = field(default_factory=list)
     unread_sources: list[str] = field(default_factory=list)
     #: The credit hours of each course, keyed by the name of the course,
     #: as the university's own credit distribution gives them.  A course
@@ -239,25 +279,114 @@ def _overdue(date: datetime.date, today: datetime.date) -> str:
     return f"{days} days late"
 
 
-def _as_date(value: str) -> datetime.date | None:
-    """A date as Google writes it: "2026-12-18" or "2026-12-18T09:00:00Z"."""
+#: The date the classroom's **API** writes: "2026-12-18" (and
+#: "2026-12-18T09:00:00Z" after it).
+_ISO_DATE = re.compile(r"(\d{4})-(\d{1,2})-(\d{1,2})")
+
+#: The date the classroom's **page** writes: "Dec 12, 6:00 AM".  The day
+#: and the month, and no year -- the page shows the day of the month it
+#: is in, and the year is the year the course is running in.
+_MONTH_FIRST = re.compile(r"([A-Za-z]{3,9})\s+(\d{1,2})(?:\s*,?\s*(\d{4}))?")
+_DAY_FIRST = re.compile(r"(\d{1,2})\s+([A-Za-z]{3,9})(?:\s*,?\s*(\d{4}))?")
+
+#: The months, as the classroom writes them.
+_MONTHS = {
+    "jan": 1, "january": 1, "feb": 2, "february": 2, "mar": 3, "march": 3,
+    "apr": 4, "april": 4, "may": 5, "jun": 6, "june": 6, "jul": 7, "july": 7,
+    "aug": 8, "august": 8, "sep": 9, "sept": 9, "september": 9, "oct": 10,
+    "october": 10, "nov": 11, "november": 11, "dec": 12, "december": 12,
+}
+
+
+def as_date(value: str) -> datetime.date | None:
+    """A date as the classroom writes it.
+
+    The API writes "2026-12-18" (and "2026-12-18T09:00:00Z" after it),
+    and the page the browser reads writes "Dec 12, 6:00 AM" -- the day
+    and the month, and **no year**.
+
+    A date without a year is the one nearest to today: a due date in
+    the semester that is running is a few days away, and a due date that
+    has passed is a few weeks ago.
+
+    Both spellings have to be read, because a piece of work whose date
+    is not read is a piece of work the student is never told about:
+    three assignments were due "Dec 12, 6:00 AM", the date was not
+    read, and the answer was "nothing is missing".
+    """
 
     text = str(value or "").strip()
     if not text:
         return None
-    match = re.match(r"(\d{4})-(\d{2})-(\d{2})", text)
-    if not match:
+
+    match = _ISO_DATE.search(text)
+    if match:
+        try:
+            return datetime.date(
+                int(match.group(1)), int(match.group(2)), int(match.group(3))
+            )
+        except ValueError:
+            return None
+
+    # The day before the month ("12 Dec 2026") is tried first, because
+    # the month-first spelling reads it as the twentieth of December:
+    # "Dec 2026" is a month and two digits.  A name that is not a month
+    # is not a date -- "Dec 12, 6:00 AM" has "AM" next to the minutes
+    # -- so the other spelling is tried when the first one does not
+    # hold a month.
+    day = ""
+    name = ""
+    year = ""
+    match = _DAY_FIRST.search(text)
+    if match and _MONTHS.get(str(match.group(2)).strip().lower()):
+        day, name, year = match.group(1), match.group(2), match.group(3)
+    else:
+        match = _MONTH_FIRST.search(text)
+        if not match:
+            return None
+        name, day, year = match.group(1), match.group(2), match.group(3)
+
+    month = _MONTHS.get(str(name).strip().lower())
+    if not month:
         return None
     try:
-        return datetime.date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        day_number = int(day)
     except ValueError:
         return None
+    if year:
+        try:
+            return datetime.date(int(year), month, day_number)
+        except ValueError:
+            return None
+    return _the_nearest(month, day_number)
+
+
+def _the_nearest(month: int, day: int) -> datetime.date | None:
+    """The occurrence of that day nearest to today.
+
+    A due date without a year is in the semester that is running, or it
+    has passed -- and the two cannot be told apart from the text
+    alone.  The nearest occurrence is the right one in both cases: a due
+    date eight days away is eight days away, and a due date six weeks
+    ago is six weeks ago.
+    """
+
+    today = datetime.date.today()
+    best: datetime.date | None = None
+    for year in (today.year - 1, today.year, today.year + 1):
+        try:
+            candidate = datetime.date(year, month, day)
+        except ValueError:
+            continue
+        if best is None or abs((candidate - today).days) < abs((best - today).days):
+            best = candidate
+    return best
 
 
 def _nice_date(value: str) -> str:
     """A date as a student reads it: "18 Dec 2026"."""
 
-    date = _as_date(value)
+    date = as_date(value)
     if date is None:
         return str(value or "no date")
     return date.strftime("%d %b %Y").lstrip("0")
@@ -416,7 +545,190 @@ def _assignments(records: Records) -> CommandResult:
     )
 
 
+def _when(stamp: str) -> str:
+    """A time as a student reads it: "04 Dec, 18:54".
+
+    The record keeps the time in UTC, and the service runs on the
+    student's own machine, so the time is the student's own time.
+    """
+
+    text = str(stamp or "").strip()
+    if not text:
+        return ""
+    try:
+        moment = datetime.datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return text
+    if moment.tzinfo is None:
+        return moment.strftime("%d %b, %H:%M").lstrip("0")
+    return moment.astimezone().strftime("%d %b, %H:%M").lstrip("0")
+
+
+def _newest_messages(records: Records, limit: int = 5) -> list[str]:
+    """The newest messages of the groups, one line each.
+
+    A message in a group is what the student has missed; a message in a
+    chat is not (there is no group to have missed it in), so the ones
+    without a group are left out.
+    """
+
+    messages = [
+        message
+        for message in records.messages
+        if str(message.get("group") or "").strip()
+        and str(message.get("text") or "").strip()
+    ]
+    ordered = sorted(
+        messages, key=lambda message: str(message.get("timestamp") or ""), reverse=True
+    )
+    # The groups of this university come first.  A message in one of them
+    # is what the student is missing, and a message in a group of friends
+    # is not, even when it is newer.  The sort is stable, so the newest
+    # messages are still the newest within each of the two.
+    ordered.sort(
+        key=lambda message: 0
+        if is_university_group(str(message.get("group") or ""))
+        else 1
+    )
+    lines: list[str] = []
+    for message in ordered[:limit]:
+        group = str(message.get("group") or "").strip()
+        who = str(message.get("from") or "a contact").strip()
+        stamp = _when(message.get("timestamp"))
+        text = " ".join(str(message.get("text") or "").split())
+        line = f"- **{group}** -- {who}"
+        if stamp:
+            line += f" ({stamp})"
+        lines.append(f"{line}: {text[:180]}")
+    return lines
+
+
+def _newest_links(records: Records, limit: int = 5) -> list[str]:
+    """The sheets and the meetings that arrived, with their addresses.
+
+    The address is in the line itself, so the student can open it from
+    the answer: a notification the student cannot act on is a
+    notification the student has to go and look for.
+    """
+
+    links = [
+        link for link in records.class_links if str(link.get("url") or "").strip()
+    ]
+    ordered = sorted(
+        links, key=lambda link: str(link.get("timestamp") or ""), reverse=True
+    )
+    # The group a link came in is sometimes only its identifier, and
+    # "120363410108310459@g.us" is not a name the student can look up.
+    names = _group_names_of(records.groups)
+    lines: list[str] = []
+    for link in ordered[:limit]:
+        kind = str(link.get("kind") or "link").strip()
+        address = str(link.get("url") or "").strip()
+        group = _group_name_of({"group": str(link.get("group") or "")}, names)
+        stamp = _when(link.get("timestamp"))
+        line = f"- **{kind.capitalize()}** -- [open it]({address})"
+        if group:
+            line += f" -- {group}"
+        if stamp:
+            line += f" ({stamp})"
+        lines.append(line)
+    return lines
+
+
+def _newest_files(records: Records, limit: int = 5) -> list[str]:
+    """The files that arrived on the phone, the newest of them last.
+
+    A file that was read is a notice, and the first of its words are
+    what it says.  A file that could not be read says so -- it is kept
+    as it arrived, and there are no words in it to read.
+    """
+
+    files = [item for item in records.media if str(item.get("name") or "").strip()]
+    # A file that could be read is a notice: the first of its words are
+    # what it says.  A file that could not be read -- a video, a voice
+    # note -- is kept as it arrived, and there are no words in it, so it
+    # is counted and not listed.
+    readable = [item for item in files if str(item.get("text") or "").strip()]
+    unreadable = [item for item in files if not str(item.get("text") or "").strip()]
+    lines: list[str] = []
+    for item in readable[-limit:]:
+        name = str(item.get("name") or "").strip()
+        text = " ".join(str(item.get("text") or "").split())
+        lines.append(f"- **{name}** -- {text[:160]}")
+    if unreadable:
+        lines.append(
+            f"- and {len(unreadable)} more file(s) came in that I could not read "
+            "(a video or a voice note)."
+        )
+    return lines
+
+
+def classroom_url(course_id: str) -> str:
+    """The classroom page of one course.
+
+    The course's own id is in the record, so the page the student is
+    sent to is the page they already use.  A notice with no address is
+    a notice the student has to go and look for.
+    """
+
+    identifier = str(course_id or "").strip()
+    if not identifier:
+        return ""
+    return f"https://classroom.google.com/c/{identifier}"
+
+
+def _classroom_url(work: dict[str, Any]) -> str:
+    """The classroom page a piece of work is in."""
+
+    return classroom_url(str(work.get("course_id") or ""))
+
+
+def _the_newest_message(records: Records) -> str:
+    """The newest message of a group, in one sentence.
+
+    "3 unread messages in your WhatsApp groups" says that something
+    happened and not what.  The one line of the newest message is what
+    makes the notice worth reading.
+    """
+
+    messages = [
+        message
+        for message in records.messages
+        if str(message.get("group") or "").strip()
+        and str(message.get("text") or "").strip()
+    ]
+    if not messages:
+        return ""
+    newest = max(messages, key=lambda message: str(message.get("timestamp") or ""))
+    group = str(newest.get("group") or "").strip()
+    who = str(newest.get("from") or "a contact").strip()
+    text = " ".join(str(newest.get("text") or "").split())[:140]
+    where = f" in {group}" if group else ""
+    return f'The newest: {who}{where} wrote "{text}".'
+
+
+def _newest_link_url(records: Records) -> str:
+    """The address of the newest sheet or meeting the groups sent."""
+
+    links = [
+        link for link in records.class_links if str(link.get("url") or "").strip()
+    ]
+    if not links:
+        return ""
+    newest = max(links, key=lambda link: str(link.get("timestamp") or ""))
+    return str(newest.get("url") or "").strip()
+
+
 def _missing(records: Records) -> CommandResult:
+    """Everything the student has missed.
+
+    Not only the work: the messages that have arrived in the groups, the
+    sheets and the meetings that came with them, and the files that came
+    to the phone.  A student who asks what they have missed wants the
+    whole of it -- the work that is late, and the things that were said
+    while they were not looking.
+    """
+
     today = _today()
     works = _every_assignment(records.courses)
     # A piece of work whose state the classroom does not say is not
@@ -429,7 +741,7 @@ def _missing(records: Records) -> CommandResult:
         if not _is_turned_in(work)
         and not _is_given(work)
         and not state_is_unknown(work)
-        and (date := _as_date(work.get("due", ""))) is not None
+        and (date := as_date(work.get("due", ""))) is not None
         and date < today
     ]
     quiet = [
@@ -438,7 +750,7 @@ def _missing(records: Records) -> CommandResult:
         if not _is_turned_in(work)
         and not _is_given(work)
         and state_is_unknown(work)
-        and (date := _as_date(work.get("due", ""))) is not None
+        and (date := as_date(work.get("due", ""))) is not None
         and date < today
     ]
     waiting = [
@@ -446,21 +758,34 @@ def _missing(records: Records) -> CommandResult:
         for work in works
         if not _is_turned_in(work)
         and not _is_given(work)
-        and (date := _as_date(work.get("due", ""))) is not None
+        and (date := as_date(work.get("due", ""))) is not None
         and date >= today
     ]
-    if not overdue and not waiting:
-        text = "Nothing is missing: every assignment in your classrooms has been turned in or graded."
-        unread = _unread_total(records)
-        if unread:
-            text += (
-                f"\n\nThere are still {unread} unread message(s) in your "
-                f"WhatsApp groups -- ask me for them and I will list them."
-            )
+    messages = _newest_messages(records)
+    links = _newest_links(records)
+    files = _newest_files(records)
+
+    if not (overdue or quiet or waiting or messages or links or files):
+        text = _not_connected(records, "Google Classroom")
+        if not text:
+            unread = _unread_total(records)
+            if unread:
+                text = (
+                    "Nothing is missing of the work: every assignment in your "
+                    "classrooms has been turned in or graded.\n\n"
+                    f"{unread} message(s) in your WhatsApp groups are still "
+                    "unread."
+                )
+            else:
+                text = (
+                    "Nothing is missing: every assignment in your classrooms has "
+                    "been turned in or graded, and nothing has arrived in your "
+                    "groups that you have not seen."
+                )
         return CommandResult(
             "What you have missed",
             text,
-            source="Google Classroom",
+            source="Google Classroom and WhatsApp",
         )
     lines = []
     if overdue:
@@ -493,17 +818,31 @@ def _missing(records: Records) -> CommandResult:
                 f"- {work.get('title', '')} -- {work.get('course', '')}, "
                 f"due {_nice_date(work.get('due', ''))}"
             )
+    if links:
+        lines.append("")
+        lines.append("**Sheets and meetings that arrived in your groups:**")
+        lines.append("")
+        lines.extend(links)
+    if files:
+        lines.append("")
+        lines.append("**Files that arrived on your phone:**")
+        lines.append("")
+        lines.extend(files)
+    if messages:
+        lines.append("")
+        lines.append("**The newest messages in your groups:**")
+        lines.append("")
+        lines.extend(messages)
     unread = _unread_total(records)
     if unread:
         lines.append("")
         lines.append(
-            f"And {unread} message(s) in your WhatsApp groups are unread -- "
-            f"ask me for the messages and I will list them."
+            f"{unread} message(s) in your WhatsApp groups are still unread."
         )
     return CommandResult(
         "What you have missed",
         "\n".join(lines).strip(),
-        source="Google Classroom",
+        source="Google Classroom and WhatsApp",
     )
 
 
@@ -511,7 +850,7 @@ def _due(records: Records) -> CommandResult:
     today = _today()
     soon = []
     for work in _every_assignment(records.courses):
-        date = _as_date(work.get("due", ""))
+        date = as_date(work.get("due", ""))
         if date is None or _is_turned_in(work) or _is_given(work):
             continue
         if today <= date <= today + datetime.timedelta(days=7):
@@ -1005,10 +1344,50 @@ def _important(records: Records) -> CommandResult:
         if source:
             head += f" _(from {source})_"
         lines.append(head)
-    more = "" if len(items) <= 8 else f"\n\n...and {len(items) - 8} more."
+    more = ""
+    if len(items) > 8:
+        more = (
+            f"\n\n...and {len(items) - 8} more. Say **show all** to see every "
+            "one of them."
+        )
     return CommandResult(
         "What matters right now",
         "These are the things worth your attention:\n\n" + "\n".join(lines) + more,
+    )
+
+
+def _important_full(records: Records) -> CommandResult:
+    """Every thing worth the student's attention, with the way to open it.
+
+    The list of eight is a preview.  A student who says "show all" wants
+    the whole of it, and every line carries the address of the thing it
+    is about -- the classroom page the work is in, or the sheet the
+    teacher posted -- because a line the student cannot open is a line
+    the student has to go and look for.
+    """
+
+    items = records.important
+    if not items:
+        return _important(records)
+    lines = []
+    for item in items:
+        title = str(item.get("title", "") or "")
+        why = str(item.get("why", "") or "")
+        source = str(item.get("source", "") or "")
+        link = str(item.get("link", "") or "")
+        head = f"- **{title}**"
+        if why:
+            head += f" — {why}"
+        if source:
+            head += f" _(from {source})_"
+        if link:
+            head += f" — [open it]({link})"
+        lines.append(head)
+    return CommandResult(
+        "Everything that matters right now",
+        f"These are all {len(items)} things worth your attention:\n\n"
+        + "\n".join(lines),
+        source="Google Classroom and WhatsApp",
     )
 
 
@@ -1093,7 +1472,7 @@ def find_deadline(records: Records, phrase: str) -> tuple[str, datetime.date] | 
     found: list[tuple[datetime.date, str]] = []
     for work in _every_assignment(records.courses):
         title = str(work.get("title", "") or "")
-        date = _as_date(str(work.get("due", "") or ""))
+        date = as_date(str(work.get("due", "") or ""))
         if not title or date is None:
             continue
         if _is_turned_in(work) or _is_given(work):
@@ -1127,7 +1506,7 @@ def _your_day(records: Records) -> CommandResult:
     todays = [
         event
         for event in records.events
-        if _as_date(str(event.get("start", "") or "")) == today
+        if as_date(str(event.get("start", "") or "")) == today
     ]
     if todays:
         lines = []
@@ -1161,7 +1540,7 @@ def _your_day(records: Records) -> CommandResult:
     # -- the work that is waiting
     waiting: list[tuple[datetime.date, dict[str, Any]]] = []
     for work in _every_assignment(records.courses):
-        date = _as_date(str(work.get("due", "") or ""))
+        date = as_date(str(work.get("due", "") or ""))
         if date is None or _is_turned_in(work) or _is_given(work):
             continue
         if date <= today:
@@ -1258,7 +1637,7 @@ def _plan(records: Records) -> CommandResult:
 
     buckets: dict[datetime.date, list[dict[str, Any]]] = {}
     for work in _every_assignment(records.courses):
-        date = _as_date(str(work.get("due", "") or ""))
+        date = as_date(str(work.get("due", "") or ""))
         if date is None or _is_turned_in(work) or _is_given(work):
             continue
         if date < today or date > horizon:
@@ -1504,6 +1883,10 @@ class Command:
     #: What it does, in one line, for the panel.
     description: str
     run: Callable[[Records], CommandResult]
+    #: What the answer is when the student asks for the whole of it --
+    #: "show all", or a pushback on an answer that was cut short.  A
+    #: command that shows everything already has no need of one.
+    full: Callable[[Records], CommandResult] | None = None
     #: True when the command needs no account of the student's own.
     #: The help text is one of these: it describes what the assistant
     #: can do, and that is true whether anybody is signed in or not.
@@ -1603,6 +1986,12 @@ COMMANDS: tuple[Command, ...] = (
         phrases=(
             "what have i missed",
             "what have i missed so far",
+            # The title of the command is what the student reads on the
+            # chip and what the panel sends as the question, so it is a
+            # phrase of the command: "What you have missed" is the same
+            # request as "what have I missed".
+            "what you have missed",
+            "what have you missed",
             "missed",
             "what is missing",
             "what did i not submit",
@@ -1729,6 +2118,7 @@ COMMANDS: tuple[Command, ...] = (
         ),
         description="The things worth your attention, and why they are there.",
         run=_important,
+        full=_important_full,
     ),
     Command(
         name="chats",
@@ -1759,6 +2149,25 @@ COMMANDS: tuple[Command, ...] = (
         ),
         description="The pages you went to the web for, and where they were.",
         run=_looked_up,
+    ),
+    Command(
+        name="show_all",
+        title="Everything that matters",
+        button="Show all",
+        phrases=(
+            "show all",
+            "show everything",
+            "show me all",
+            "show me everything",
+            "see all",
+            "see everything",
+            "show the rest",
+            "show me the rest",
+            "list everything",
+            "everything that matters",
+        ),
+        description="The whole list, and not only the first eight of it.",
+        run=_important_full,
     ),
 )
 
@@ -1828,9 +2237,11 @@ def notices(
     first_look = not previous
     known = dict(previous.get("assignments") or {})
     known_unread = int(previous.get("unread") or 0)
+    known_media = {str(name) for name in (previous.get("media") or [])}
 
     found: list[dict[str, str]] = []
     current: dict[str, str] = {}
+    current_media: list[str] = []
 
     today = _today()
     soon = today + datetime.timedelta(days=2)
@@ -1844,7 +2255,7 @@ def notices(
         current[key] = str(work.get("due") or "")
         if _is_turned_in(work) or _is_given(work):
             continue
-        date = _as_date(work.get("due", ""))
+        date = as_date(work.get("due", ""))
         if date is None or key in known:
             continue
         if date <= soon:
@@ -1859,6 +2270,7 @@ def notices(
                     "kind": "deadline",
                     "title": f"{course} — {title}",
                     "text": f"is due {when} and has not been turned in.",
+                    "url": _classroom_url(work),
                 }
             )
         elif not first_look:
@@ -1867,17 +2279,53 @@ def notices(
                     "kind": "new",
                     "title": f"{course} — {title}",
                     "text": f"is new, and is due {_nice_date(work.get('due', ''))}.",
+                    "url": _classroom_url(work),
                 }
             )
 
+    # A file that arrived is a notice too.  The student is told what
+    # it is, and not only that a number went up.
+    for item in records.media:
+        name = str(item.get("name") or "").strip()
+        if not name:
+            continue
+        current_media.append(name)
+        if name in known_media:
+            continue
+        if first_look:
+            # Everything in the account is new at the first look, and a
+            # student told about every file they already knew about
+            # would be told nothing at all.
+            continue
+        note = str(item.get("note") or "").strip()
+        text = " ".join(str(item.get("text") or "").split())
+        detail = text[:160] if text else note
+        found.append(
+            {
+                "kind": "file",
+                "title": "A new file came to your phone",
+                "text": f"{name} -- {detail}" if detail else name,
+                "url": "",
+            }
+        )
+
     unread = _unread_total(records)
     if unread > known_unread:
+        newest = _the_newest_message(records)
+        text = "in your WhatsApp groups."
+        if newest:
+            text = text + " " + newest
         found.append(
             {
                 "kind": "messages",
                 "title": f"{unread} unread message" + ("" if unread == 1 else "s"),
-                "text": "in your WhatsApp groups.",
+                "text": text,
+                "url": _newest_link_url(records),
             }
         )
 
-    return found, {"assignments": current, "unread": unread}
+    return found, {
+        "assignments": current,
+        "unread": unread,
+        "media": current_media,
+    }

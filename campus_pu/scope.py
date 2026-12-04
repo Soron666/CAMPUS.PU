@@ -105,6 +105,106 @@ _BANGLA = re.compile(r"[\u0980-\u09ff]")
 FIRST_PERSON_WORDS = ("i", "me", "im", "i'm", "my", "mine", "myself")
 
 
+#: The words a student uses to say that the last answer was wrong.
+_COMPLAINT = re.compile(
+    r"\b(wrong|incorrect|mistaken|mistake|misread)\b"
+    r"|\bnot\s+(right|correct)\b",
+    re.IGNORECASE,
+)
+
+#: The words that ask for the whole of something rather than the first of
+#: it.  "Show all" is the request a student makes when the answer held
+#: "...and 25 more".
+_EVERYTHING = (
+    "show all",
+    "show everything",
+    "show me all",
+    "show me everything",
+    "see all",
+    "see everything",
+    "show the rest",
+    "show me the rest",
+    "list everything",
+    "the whole list",
+    "all of them",
+)
+
+
+#: The words that open a question which is about the answer that came
+#: before it: "when?", "why?", "how much?".
+_FOLLOW_UP_WORDS = (
+    "when",
+    "why",
+    "how",
+    "what",
+    "who",
+    "where",
+    "which",
+    "and",
+    "then",
+    "more",
+    "ok",
+    "okay",
+)
+
+#: A follow-up is short.  A long question names its own subject.
+_FOLLOW_UP_MAXIMUM = 24
+
+
+def is_a_follow_up(question: str) -> bool:
+    """Is this a question about the answer that came before it?
+
+    "When?" and "why?" cannot be answered by anybody on their own: they
+    point at the answer before them.  A question that names its own
+    subject -- a course, a semester, "my" -- is not a follow-up, and it
+    is answered as it is written.
+    """
+
+    text = re.sub(r"\s+", " ", (question or "").strip().lower())
+    text = text.strip(" .?!")
+    if not text or len(text) > _FOLLOW_UP_MAXIMUM:
+        return False
+    if text.split(" ")[0] not in _FOLLOW_UP_WORDS:
+        return False
+    if mentions_university(question) or mentions_record(question):
+        return False
+    if COURSE_CODE_RE.search(question or ""):
+        return False
+    return True
+
+
+def is_a_pushback(question: str) -> bool:
+    """Is the student saying that the last answer was wrong?
+
+    "That's wrong" is about the answer that came before it, and the
+    answer to that is to look again -- not to tell the student that the
+    question is outside what this assistant is for.
+
+    A question is never a pushback: "is my cgpa wrong?" asks for
+    something, and the student who asks it is answered normally.
+    """
+
+    text = (question or "").strip()
+    if not text or "?" in text:
+        return False
+    return bool(_COMPLAINT.search(text))
+
+
+def asks_for_everything(question: str) -> bool:
+    """Is the student asking for the whole of something?
+
+    "Show all" names nothing of the university and nothing of the
+    record, and it asks for no fact, so without this rule it would be
+    answered with the refusal that says the question is outside what
+    this assistant is for -- which is the one answer that helps nobody.
+    """
+
+    folded = re.sub(r"\s+", " ", (question or "").lower()).strip()
+    return any(phrase in folded for phrase in _EVERYTHING)
+
+
+
+
 def _words(question: str) -> set[str]:
     return set(re.findall(r"[a-z']+", (question or "").lower()))
 
@@ -155,6 +255,11 @@ def is_off_topic(question: str) -> bool:
     if mentions_university(question) or mentions_record(question):
         return False
     if words & {"my", "mine", "myself"}:
+        return False
+    # The student is talking about the answer they have just read, or
+    # asking for the whole of a list.  Neither is a question about the
+    # weather, and neither may be answered with the refusal.
+    if is_a_pushback(question) or asks_for_everything(question):
         return False
     # A course code is the student's register, and the word that names a
     # kind of schedule is their own examination.  Neither is off topic.

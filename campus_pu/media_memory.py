@@ -56,6 +56,33 @@ def _meta_path(path: Path) -> Path:
     return path.with_suffix(path.suffix + ".meta.json")
 
 
+def remembered_text(settings: Any, name: str) -> str:
+    """The text of a file that was read on an earlier pass.
+
+    The file was saved as a document of the student's own material, and
+    that document holds the text the file was read as.  It is read back
+    out of it, so the file is in the record with what it says -- and the
+    file itself is not read a second time.
+    """
+
+    try:
+        from .knowledge import manual_dir
+
+        path = manual_dir(settings) / "documents" / document_name(name)
+        if not path.exists():
+            return ""
+        body = path.read_text(encoding="utf-8")
+    except Exception:  # noqa: BLE001 - a file that cannot be read is not remembered
+        return ""
+    # The document is the file's own text with a heading and a
+    # provenance note around it.  The text is what is between them.
+    body = body.split("**Provenance:**")[0]
+    paragraphs = body.split("\n\n")
+    if len(paragraphs) < 3:
+        return ""
+    return "\n\n".join(paragraphs[2:]).strip()[:RECORD_EXCERPT]
+
+
 def already_remembered(settings: Any, name: str, size: int) -> bool:
     """Whether this file has already been read and saved.
 
@@ -173,6 +200,9 @@ def remember_arrived(
         except OSError:
             size = 0
         if already_remembered(settings, entry.name, size):
+            # The file was read on an earlier pass, so it is not read
+            # again.  It is still a file that arrived, and it is put
+            # back into the record by :func:`remembered_files`.
             continue
         # The type the file arrived as, when its name does not say it.
         hint = str((types or {}).get(entry.name, "") or "")
@@ -214,6 +244,55 @@ def remember_arrived(
     return results
 
 
+def remembered_files(
+    settings: Any,
+    directory: str | Path,
+    *,
+    types: dict[str, str] | None = None,
+) -> list[dict[str, Any]]:
+    """The files that were read on an earlier pass, read back.
+
+    A file that was read is skipped by :func:`remember_arrived`, so it
+    was never written into the record of the files on the phone -- and a
+    student who asked what they had missed was not told about the marks
+    sheet that was sitting in the folder.
+
+    So it is read back out of the document it was saved as.  The file
+    itself is not read a second time: the text comes out of the
+    document, and the file is only looked at to see how big it is.
+    """
+
+    folder = Path(directory)
+    if settings is None or not folder.is_dir():
+        return []
+    results: list[dict[str, Any]] = []
+    for entry in sorted(folder.iterdir()):
+        if not entry.is_file():
+            continue
+        text = remembered_text(settings, entry.name)
+        if not text:
+            continue
+        try:
+            size = entry.stat().st_size
+        except OSError:
+            size = 0
+        results.append(
+            {
+                "name": entry.name,
+                "kind": media_api.media_kind(
+                    entry.name, (types or {}).get(entry.name, "")
+                ),
+                "size": size,
+                "read": True,
+                "saved": True,
+                "note": "",
+                "pages": 0,
+                "text": text,
+            }
+        )
+    return results
+
+
 def summarise(results: list[dict[str, Any]]) -> str:
     """A sentence about the files that arrived, for the chat and the record."""
 
@@ -240,6 +319,8 @@ __all__ = [
     "already_remembered",
     "document_name",
     "remember_arrived",
+    "remembered_files",
+    "remembered_text",
     "save_as_memory",
     "summarise",
 ]

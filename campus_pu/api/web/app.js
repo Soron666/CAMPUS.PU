@@ -1746,16 +1746,28 @@
       .then(function (data) {
         var alternatives = data.alternatives || [];
         if (!alternatives.length) return;
-        var body = addPupaMessage(
-          "I did not get that as one of my commands, but I think you meant " +
-          "**" + alternatives[0].title + "**."
-        );
+        // The server writes the sentence when the model wrote the
+        // offer, and it says the student's own line back to them.
+        var said = data.suggestion
+          ? data.suggestion
+          : "I did not get that as one of my commands, but I think you meant " +
+            "**" + alternatives[0].title + "**.";
+        var body = addPupaMessage(said);
         var row = elFrom("div", "correction-row");
         alternatives.slice(0, 3).forEach(function (item) {
           var button = elFrom("button", "mini-btn", item.title);
           button.type = "button";
           button.addEventListener("click", function () {
-            runCommand(item.name, "");
+            if (item.name) {
+              runCommand(item.name, "");
+              return;
+            }
+            // A question the model wrote is not a command, so it goes
+            // into the composer: the student sends it, changes it, or
+            // ignores it.
+            el.input.value = item.phrase || item.title;
+            autoSize();
+            el.input.focus();
           });
           row.appendChild(button);
         });
@@ -1826,7 +1838,7 @@
     fetch("/api/suggest", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: text })
+      body: JSON.stringify({ text: text, live: true })
     })
       .then(function (r) { return r.json(); })
       .then(function (data) {
@@ -3391,7 +3403,9 @@
 
   function watchForNotices() {
     if (learn.timers.length) return;
-    learn.timers.push(setInterval(pollNotices, 90000));
+    // A message that arrives in a group is a question that is being
+    // asked now, and not in a minute and a half.
+    learn.timers.push(setInterval(pollNotices, 30000));
     learn.timers.push(setInterval(pollCorpus, 60000));
     learn.timers.push(setInterval(pollActivity, 120000));
     learn.timers.push(setInterval(pollSurprise, 1800000));
@@ -3554,8 +3568,22 @@
         if (item.why) {
           row.appendChild(elFrom("div", "pupa-why", escapeHtml(item.why)));
         }
+        // Every item says where it is.  A line the student cannot open
+        // is a line the student has to go and look for.
+        if (item.link) {
+          var open = elFrom("a", "pupa-link", "open it");
+          open.href = item.link;
+          open.target = "_blank";
+          open.rel = "noopener";
+          row.appendChild(open);
+        }
         important.appendChild(row);
       });
+      if (items.length > 8) {
+        important.appendChild(elFrom("div", "pupa-empty",
+          "...and " + (items.length - 8) + " more. Say show all to see " +
+          "every one of them."));
+      }
     }
     body.appendChild(important);
 
@@ -3823,6 +3851,12 @@
       // is read again on every change of who is signed in.
       loadConversations();
       renderHistory();
+      // A notification that was clicked carries "#pupa" in its address,
+      // and the panel is where the thing the notice was about is on the
+      // list.
+      if (window.location.hash === "#pupa" && state.user) {
+        openPupaPanel();
+      }
       return data;
     }).catch(function () {
       state.user = null;

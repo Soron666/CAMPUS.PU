@@ -54,6 +54,7 @@ except ImportError:  # pragma: no cover - depends on the environment
 
 from ..config import Settings
 from ..conversation import Conversation, ConversationStore, is_correction
+from .. import scope
 from ..corpus.store import IndexStore
 from .. import bilingual
 from ..grounding.answerer import build_assistant
@@ -235,6 +236,12 @@ class SuggestRequest(BaseModel):
     """A line the student typed, which may have been meant as a command."""
 
     text: str = Field(default="", description="What the student wrote.")
+    live: bool = Field(
+        default=False,
+        description="True when the strip above the composer is asking, and "
+        "not the recommendation under an answer.  The strip has to appear "
+        "while the student is still reading, so it is given less time.",
+    )
 
 
 class ProfileRequest(BaseModel):
@@ -1075,6 +1082,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         language = ""
         again = False
         correction = False
+        pushback = False
+        # The question before this one, and the answer it was given.  A
+        # question that points at that answer -- "when?" -- is answered
+        # in the light of it.
+        previous = ""
+        last = None
         if conversation.turns:
             last = conversation.turns[-1]
             previous = last.question
@@ -1088,6 +1101,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 # that question was a command, the command is done
                 # again, so the answer is the command's answer and not
                 # a model's reading of it.
+                # A student who says "that is wrong" is objecting to
+                # the answer they were given.  The answer to that is
+                # the whole of it, and not the preview of it.
+                pushback = scope.is_a_pushback(spoken)
                 spoken = previous
                 again = True
                 correction = True
@@ -1148,7 +1165,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         records = None
                         failure = str(error)
                     if records is not None:
-                        result = command.run(records)
+                        # A pushback on a list is answered with the
+                        # whole of it: the lines that were on the
+                        # screen are a preview, and what the student is
+                        # objecting to is most often what the preview
+                        # left out.
+                        if pushback and command.full is not None:
+                            result = command.full(records)
+                        else:
+                            result = command.run(records)
                         sources = [
                             {
                                 "label": result.source or "your own record",
@@ -1175,14 +1200,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     )
                     return
 
+            # A question that points at the answer before it -- "when?",
+            # "why?" -- cannot be answered by anybody on its own.  The
+            # model is asked to write the full question, and that is the
+            # question that is asked.  The student still sees the words
+            # they wrote: the tailoring is behind the answer.
+            #
+            # And when there is no model, the question before it is asked
+            # again, which is the old answer and the right one.
+            working = spoken
+            if previous and scope.is_a_follow_up(question):
+                from .. import tailor
+
+                written = tailor.the_full_question(
+                    tailor.the_model(settings),
+                    question,
+                    previous,
+                    str(last.answer or "") if last is not None else "",
+                )
+                working = written or previous
+
             # The personal evidence is collected here, inside the
             # generator, so the response starts immediately and the
             # student sees the sources before the answer is written.
             personal = _personal_context(
-                request, spoken, [turn.question for turn in conversation.turns]
+                request, working, [turn.question for turn in conversation.turns]
             )
             for event in assistant.ask_stream(
-                spoken,
+                working,
                 top_k=payload.top_k,
                 history=conversation,
                 personal=personal,
@@ -1811,6 +1856,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             found = accounts.resolver(user).notices()
         except Exception:  # noqa: BLE001 - a fault is not a notice
             found = []
+        # A notice with no address of its own still opens something: the
+        # panel, where the thing it is about is on the list.  A notice
+        # the student cannot open is a notice the student has to go and
+        # look for.
+        panel = str(request.base_url).rstrip("/") + "/#pupa"
+        for notice in found:
+            if not str(notice.get("url") or "").strip():
+                notice["url"] = panel
         return {"notices": found, "signed_out": False}
 
     # -- the student's own way of speaking --------------------------------
@@ -2444,13 +2497,45 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """
 
         from .. import suggest as suggest_api
+        from .. import tailor
 
         text = (payload.text or "").strip()
+        user = accounts.current_user(request)
+
+        # The model is given the student's own record, so the question
+        # it writes is a question for this student and not a question
+        # for anybody.
+        context = ""
+        if user is not None:
+            try:
+                records = accounts.resolver(user).command_records()
+            except Exception:  # noqa: BLE001 - the offer is a nicety, not a service
+                records = None
+            if records is not None:
+                context = tailor.the_context(records)
+
+        model = tailor.the_model(settings)
+        # The strip above the composer is asked while the student types,
+        # and it is given less time and a shorter line: a fragment of a
+        # word is not a question to be tailored.
+        if payload.live and len(text) < tailor.LIVE_MINIMUM:
+            model = None
+        elif payload.live:
+            model.timeout = tailor.LIVE_TIMEOUT_SECONDS
+
+        written = tailor.offers(model, text, context)
+        if written:
+            return {
+                "suggestion": tailor.the_message(text, written),
+                "alternatives": [offer.to_dict() for offer in written],
+                "signed_out": user is None,
+            }
+
         found = suggest_api.suggest(text)
         return {
             "suggestion": suggest_api.message(text) if found else "",
             "alternatives": [item.to_dict() for item in found],
-            "signed_out": accounts.current_user(request) is None,
+            "signed_out": user is None,
         }
 
     @app.get("/api/suggestions")
@@ -2464,6 +2549,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         pool of university questions that moves round.
         """
 
+        from .. import tailor
+
         user = accounts.current_user(request)
         chips: list[dict[str, str]] = []
 
@@ -2473,6 +2560,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             except Exception:  # noqa: BLE001 - the chips are a nicety, not a service
                 records = None
             if records is not None:
+                # The model writes the chips as well: they are questions
+                # for this student and this week, and a fixed row of
+                # chips is a row that stops being read.
+                written = tailor.the_chips(
+                    tailor.the_model(settings), tailor.the_context(records)
+                )
+                if written:
+                    chips.extend(written)
                 # The classroom with the most open work in it is the one
                 # the student is most likely to be thinking about.
                 worst = None
