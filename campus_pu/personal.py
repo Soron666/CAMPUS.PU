@@ -35,7 +35,7 @@ import re
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 from . import bilingual
 from .commands import is_assignment, state_in_words
@@ -239,6 +239,11 @@ class PersonalContext:
     #: is what a schedule document is checked against: a row in an exam
     #: routine is the student's own only if the register says so.
     register: list[RegisteredCourse] = field(default_factory=list)
+    #: The student's own id, when the account's address carries it.  The
+    #: university gives a student an address that is their id, and the
+    #: teacher's marks sheet prints that id beside every student's row
+    #: -- so it is what says which row of a sheet is the student's own.
+    student_id: str = ""
     #: The student's own class schedule, read from SIMS, as schedule
     #: rows.  This is the half of the cross-check that comes from the
     #: record rather than from a document.
@@ -588,6 +593,13 @@ _CODE_RE = re.compile(r"\b([A-Za-z]{2,4}\d{3})\b")
 #: so that "the 105 deadline" is not read as a course called THE105.
 _CODE_SPACED_RE = re.compile(r"\b([A-Z]{2,4})[ ](\d{3})\b")
 
+#: A course number with no letters: "my marks 403".  A student typing on
+#: a phone leaves the letters off as often as not, and the number is
+#: matched against the codes the **record** holds -- so a number that
+#: is not a course (a room, a page) matches nothing.  It is read only
+#: where the question is about a result, because "room 403" is a room.
+_BARE_CODE_RE = re.compile(r"\b(\d{3})\b")
+
 
 def _course_codes_as_written(question: str) -> list[tuple[str, str]]:
     """The course codes of a question, as the student wrote them.
@@ -624,14 +636,127 @@ def _one_character_out(wanted: str, available: str) -> bool:
     is not helped by being told their record holds no result for a
     course they are sitting in.
 
-    The closeness is deliberately tight: **one** character, and only
-    among the codes the record actually holds.  CSE403 and CSE404 are
-    two courses and stay two courses.
+    The closeness is deliberately tight: **one letter**, and only among
+    the codes the record actually holds.  CSE403 and CSE404 are two
+    courses and stay two courses -- and so are CSE403 and CSE401, which
+    differ by a **digit** and are just as much two courses.  The letters
+    of a course code are what a keyboard gets wrong; a number is not.
     """
 
     if len(wanted) != len(available) or wanted == available:
         return False
-    return sum(1 for a, b in zip(wanted, available) if a != b) == 1
+    differing = [a for a, b in zip(wanted, available) if a != b]
+    if len(differing) != 1:
+        return False
+    return differing[0].isalpha()
+
+
+def _bare_course_numbers(question: str) -> set[str]:
+    """The course numbers a question writes without their letters."""
+
+    return {match.group(1) for match in _BARE_CODE_RE.finditer(question or "")}
+
+
+def _student_id_of(email: str) -> str:
+    """The student's own id, when the account's address carries it.
+
+    The university gives a student an address that is their id:
+    "241337037@student.presidency.edu.bd".  So the number in front of
+    the @ is the id the record prints -- and the teacher's marks sheet
+    prints it too, beside every student's row.  That is what says which
+    row of a sheet is this student's own.
+
+    An address that carries no number carries no id, and then the row
+    cannot be found this way: a member of the staff has an address as
+    well, and it must not be read as somebody's id.
+    """
+
+    local = str(email or "").split("@", 1)[0].strip()
+    return local if local.isdigit() and 6 <= len(local) <= 12 else ""
+
+
+def the_course_of_a_bare_number(
+    question: str, courses: Iterable[tuple[str, str]]
+) -> str:
+    """The course a question names by its number alone.
+
+    "my marks 403" is "my CSE403 marks" with the letters left off, the
+    way a student types on a phone.  The number is matched against the
+    codes the **record** holds, so a number that is not a course
+    matches nothing here.
+
+    When several of the record's courses end with the number, the one
+    of the **running semester** wins: a student asking "my marks 403"
+    means the course they are sitting in now, not the one they took
+    last year.  When even that does not tell them apart, nothing is
+    narrowed: the whole transcript is better than the wrong course.
+
+    The courses are given as (code, semester) pairs, because the two
+    callers hold them differently: the record has the transcript and the
+    register, and the answerer has only the register.
+    """
+
+    numbers = _bare_course_numbers(question)
+    if not numbers:
+        return ""
+    codes: dict[str, str] = {}
+    for code, semester in courses:
+        code = str(code or "").strip().upper()
+        if code:
+            codes.setdefault(code, str(semester or ""))
+    matched = {code for code in codes if code[-3:] in numbers}
+    if len(matched) <= 1:
+        return next(iter(matched), "")
+    latest = max((_semester_order(codes[code]) for code in matched), default=0)
+    newest = {code for code in matched if _semester_order(codes[code]) == latest}
+    return next(iter(newest)) if len(newest) == 1 else ""
+
+
+def with_the_course_named(question: str, code: str) -> str:
+    """The question with the number written as the course it names.
+
+    "my marks 403" is "my marks CSE403": the register says which course
+    the number is, and the corpus writes the course that way.  So the
+    gate is asked about the question as the corpus writes it, and not
+    about a word the corpus never uses -- "403" is not a word in a
+    sheet that says "CSE403-17" on every row.
+
+    Only the number the course was matched by is written out.  A
+    question that holds another number -- "my marks 403 in room 701" --
+    keeps that number as it is.
+    """
+
+    if not code:
+        return question
+    number = code[-3:]
+    return re.sub(rf"\b{number}\b", code, question or "")
+
+
+def _semester_order(name: str) -> int:
+    """How late a semester is, so that the running one can be told.
+
+    "Fall-26" is later than "Summer-26", and "Summer-26" is later
+    than "Spring-26" -- but the words do not sort that way.  The
+    number is the year and the season is the part after it: spring
+    first, then summer, then fall.
+    """
+
+    text = str(name or "").strip()
+    year = ""
+    season = ""
+    for index, char in enumerate(text):
+        if char.isdigit():
+            year = text[index:]
+            season = text[:index].strip().upper()
+            break
+    if not year:
+        return 0
+    seasons = {"SPRING": 1, "SUMMER": 2, "FALL": 3, "AUTUMN": 3}
+    try:
+        number = int(year)
+    except ValueError:
+        return 0
+    return number * 10 + seasons.get(season, 0)
 
 
 def _course_codes_in(question: str) -> set[str]:
@@ -1505,6 +1630,10 @@ class PersonalResolver:
         # out to be empty -- an empty record and a university question
         # need different answers.
         context.personal_question = _is_personal(question)
+        # The student's own id, when the account's address carries it.
+        # A marks sheet holds a row for every student of the class, and
+        # this is what says which of those rows is the student's.
+        context.student_id = _student_id_of(getattr(self.user, "email", ""))
         topics = detect_topics(question)
         if not topics and history and _is_personal(question):
             for earlier in reversed(history[-3:]):
@@ -1657,6 +1786,10 @@ class PersonalResolver:
 
         wanted = _course_codes_in(question)
         if not wanted:
+            # "my marks 403" is "my CSE403 marks" with the letters left
+            # off.
+            wanted = self._the_course_of_a_bare_number(question, facts, register)
+        if not wanted:
             return sims_api.facts_to_passage(
                 facts, heading="Your SIMS record -- results"
             )
@@ -1705,16 +1838,24 @@ class PersonalResolver:
                 for course in courses
                 if course.code
                 and any(
-                    _one_character_out(written, course.code) for written in wanted
+                    written == course.code
+                    or _one_character_out(written, course.code)
+                    for written in wanted
                 )
             ]
             if near:
                 course = near[0]
-                lines.append(f"Your record holds no result for {course.code}.")
+                # The wording says **where** the grade is missing.  "Your
+                # record holds no result" reads as "you have no mark", and
+                # a student whose teacher has sent them a marks sheet with
+                # the mark in it is not to be told that they have none.
+                lines.append(
+                    f"Your SIMS transcript holds no grade for {course.code}."
+                )
                 if course.semester:
                     lines.append(
-                        f"The record shows {course.code} in your register for "
-                        f"{course.semester}, and no grade has been recorded for it."
+                        f"The register shows {course.code} for {course.semester}, "
+                        f"and no grade has been entered for it in the transcript."
                     )
             else:
                 # No row for that course: say so rather than handing
@@ -1725,6 +1866,38 @@ class PersonalResolver:
                     + "."
                 )
         return "\n".join(lines)
+
+    def _the_course_of_a_bare_number(
+        self,
+        question: str,
+        facts: list[Any],
+        register: list[Any] | None,
+    ) -> set[str]:
+        """The course a question names by its number alone.
+
+        "my marks 403" is "my CSE403 marks" with the letters left off,
+        the way a student types on a phone.  The number is matched
+        against the codes the **record** holds, so a number that is not
+        a course matches nothing here.
+
+        When several of the record's courses end with the number, the
+        one of the **running semester** wins: a student asking "my
+        marks 403" means the course they are sitting in now, not the one
+        they took last year.  When even that does not tell them apart,
+        nothing is narrowed: the whole transcript is better than the
+        wrong course.
+        """
+
+        codes: dict[str, str] = {}
+        for fact in facts:
+            label = str(getattr(fact, "label", "") or "")
+            for code in _codes_in_text(label):
+                codes.setdefault(code, "")
+        for course in _parse_register(list(register or [])):
+            if course.code:
+                codes.setdefault(course.code, course.semester or "")
+        code = the_course_of_a_bare_number(question, codes.items())
+        return {code} if code else set()
 
     def _schedule_passage(
         self, rows: list[Any], facts: list[Any], question: str = ""

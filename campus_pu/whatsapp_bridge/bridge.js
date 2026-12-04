@@ -924,6 +924,12 @@ async function main() {
       // looked empty: the phone had said nothing, but it had said a lot
       // in the past.
       syncFullHistory: true,
+      // The library's own guard is kept: it asks for the **recent**
+      // history and not the whole archive.  The recent history is the
+      // one that carries this semester's files -- the marks sheets, the
+      // notices, the schedules -- and the whole archive is another
+      // 1.6 GB of a phone's past that has nothing to do with the
+      // student's course work.
     });
 
     sock.ev.on("creds.update", async (creds) => {
@@ -1056,8 +1062,21 @@ async function main() {
       }
     });
 
-    sock.ev.on("messages.upsert", async ({ messages, type }) => {
-      for (const message of messages) {
+    /**
+     * One message, taken from the phone.
+     *
+     * A message from the **live** feed and a message from the phone's
+     * **history** are read the same way.  The difference is that a
+     * message from the history often does not say **who** sent it --
+     * the history blob carries no push name -- and a message that does
+     * not say who sent it is not written down as a message: it would
+     * take the place of a message that does say, and the record keeps a
+     * limited number of them.  Its **file** is still taken.  That is
+     * the thing the history is for.
+     */
+    async function takeMessage(sock, message, kind, options) {
+      const settings = options || {};
+      {
         const text = messageText(message);
         const media = mediaOf(message);
         // A message that carries only a file has no text at all, and it
@@ -1077,7 +1096,7 @@ async function main() {
               `file the bridge knows (${Object.keys(body).join(", ") || "nothing"}): ` +
               JSON.stringify(message).slice(0, 1200)
           );
-          continue;
+          return;
         }
         const chat = groupId(message);
         state.historyMessages += 1;
@@ -1099,7 +1118,7 @@ async function main() {
           // Where the message came from: the phone's history, or the
           // live feed.  A student asking "what did they say last week?"
           // needs the two told apart.
-          kind: type === "notify" || type === "append" ? "history" : "live",
+          kind: kind,
         };
         if (media) {
           if (media.caption) entry.caption = media.caption;
@@ -1124,8 +1143,42 @@ async function main() {
             }
           }
         }
+        if (settings.write === false) return;
         writeMessage(entry);
       }
+    }
+
+    sock.ev.on("messages.upsert", async ({ messages, type }) => {
+      const kind = type === "notify" || type === "append" ? "history" : "live";
+      for (const message of messages) {
+        await takeMessage(sock, message, kind);
+      }
+      writeStatus();
+    });
+
+    /**
+     * The phone's history.
+     *
+     * The library hands it over as its own event, with the messages of
+     * every conversation the phone holds.  The bridge did not listen
+     * for it, so the files that came with those messages were never
+     * fetched -- and a file that was never fetched is a file the
+     * assistant does not have.
+     */
+    sock.ev.on("messaging-history.set", async (data) => {
+      const messages = (data && data.messages) || [];
+      if (!messages.length) return;
+      let files = 0;
+      for (const message of messages) {
+        const who = senderName(message);
+        const before = mediaDownloaded;
+        await takeMessage(sock, message, "history", { write: Boolean(who) });
+        if (mediaDownloaded > before) files += 1;
+      }
+      console.log(
+        `[${new Date().toISOString()}] the history brought ${messages.length} ` +
+          `message(s) and ${files} file(s)`
+      );
       writeStatus();
     });
 
