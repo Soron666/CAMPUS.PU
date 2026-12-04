@@ -1627,8 +1627,48 @@
           button.querySelector(".s-sub").textContent = chip.sub || "";
           el.suggestions.appendChild(button);
         });
+        showTheTailoredChips(chips);
       })
       .catch(function () { /* the fixed chips stay */ });
+  }
+
+  // The questions the model wrote, in the row under the box.
+  //
+  // That row is where the student is looking, and until now it held
+  // only the commands -- the same for everybody, and always the same.
+  // The model's questions are about this student's week, so they go
+  // first, and the commands follow.
+  function showTheTailoredChips(chips) {
+    if (!el.paletteChips) return;
+    var old = el.paletteChips.querySelectorAll(".tailored-chip");
+    for (var i = 0; i < old.length; i++) {
+      if (old[i].parentNode) old[i].parentNode.removeChild(old[i]);
+    }
+    // The commands are already in this row, so a chip that repeats one
+    // is worth nothing: it says the same thing twice.
+    var known = {};
+    (state.commands || []).forEach(function (command) {
+      known[String(command.button || "").toLowerCase()] = true;
+    });
+    var made = [];
+    (chips || []).slice(0, 5).forEach(function (chip) {
+      var question = chip.question || "";
+      if (!question) return;
+      var label = chip.title || question;
+      if (known[String(label).toLowerCase()]) return;
+      var button = elFrom("button", "palette-chip tailored-chip", escapeHtml(label));
+      button.type = "button";
+      button.title = chip.sub || question;
+      button.setAttribute("data-question", question);
+      button.addEventListener("click", function () {
+        askForNotifications();
+        send(question, false);
+      });
+      made.push(button);
+    });
+    made.reverse().forEach(function (button) {
+      el.paletteChips.insertBefore(button, el.paletteChips.firstChild);
+    });
   }
 
   // -- what she can answer ---------------------------------------------
