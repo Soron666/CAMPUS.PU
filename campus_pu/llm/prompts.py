@@ -80,6 +80,40 @@ SYSTEM_PROMPT_EXTERNAL = _SYSTEM_PROMPT_TEMPLATE.format(
     ),
 )
 
+#: The prompt for a question answered from the student's **coursework**.
+#:
+#: The record holds the student's facts: their CGPA, their dues, the
+#: courses on their register.  The coursework holds something else: what
+#: the teacher **wrote**, and what the work itself asks for.  A model
+#: told to answer from the record read the coursework as more of the
+#: same, and said so: "I could not find that in the Presidency
+#: University documents I have" -- while the teacher's own post, in
+#: front of it, listed the very topics the assignment was about.
+#:
+#: The assignment carries no description of its own, and that is the
+#: honest half of the answer; the other half is what the teacher wrote.
+#: A prompt that says so gets the whole answer.  It is measured in the
+#: **system** prompt: the same sentence beside the sources, in the user
+#: prompt, was ignored and the model declined as before.
+SYSTEM_PROMPT_COURSEWORK = _SYSTEM_PROMPT_TEMPLATE.format(
+    refusal="I could not find that in the Presidency University documents I have.",
+    advice=" Then suggest which office the student should contact. Do not guess. Do not estimate.",
+    extra=(
+        "9. Some of the sources are the student's coursework: their "
+        "assignments, their materials, and what their teachers posted in "
+        "the course. A question about what an assignment asks for, or "
+        "what to include in it, is answered from those. The teacher's "
+        "posts say what the work is about: a post that lists the topics "
+        "of a course's exam, or of an assignment, lists what the work on "
+        "that topic is, and those topics ARE the answer to 'what do I "
+        "need to include'. Give them. The assignment itself often carries "
+        "no description in the classroom, and that is not a reason to "
+        "refuse the question: say in one line that the classroom does not "
+        "describe it, and then give what the teacher's post says about "
+        "it. Answer this kind of question; do not decline it.\n"
+    ),
+)
+
 
 #: The rule that says which language the answer is in.
 _LANGUAGE_RULE = "6. Answer in the same language as the question (English or Bangla)."

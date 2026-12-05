@@ -172,6 +172,32 @@ PERSONAL_SUBJECTS = {
 }
 
 
+def _course_weight(course: dict[str, Any] | None) -> int:
+    """How much one course of a reading holds."""
+
+    total = 10 * len((course or {}).get("assignments") or [])
+    for post in (course or {}).get("posts") or []:
+        total += 10 + len(str(post.get("text") or "")) // 100
+    return total
+
+
+def _reading_weight(record: dict[str, Any] | None) -> int:
+    """How much a classroom reading holds.
+
+    The classroom is read live, and the reading is not always whole: the
+    cards sometimes come back empty, and the stream sometimes comes back
+    with the newest post and none of its words.  So a reading is weighed
+    -- the courses, the assignments, the posts, and the words in them --
+    and a thin one can be recognised and refused.
+    """
+
+    total = 0
+    for course in (record or {}).get("courses") or []:
+        total += 100
+        total += _course_weight(course)
+    return total
+
+
 @dataclass
 class PersonalSource:
     """One piece of the student's own record, ready to be cited."""
@@ -515,7 +541,19 @@ def detect_topics(question: str) -> list[str]:
     # record held nothing.  The code is the subject: the question is
     # about whether that course is on the register, and the register is
     # what answers it.
-    if "courses" not in topics and _course_codes_in(question):
+    #
+    # Unless the question is about the **work** in that course.  "What
+    # do I need to include in the assignment for CSE403?" is not about
+    # the register -- the classroom holds the answer -- and reading the
+    # register, the timetable and the profile beside it is noise.  The
+    # model was handed six passages for that question and answered none
+    # of them; what the student read was the six passages quoted one
+    # after another.
+    if (
+        "courses" not in topics
+        and "coursework" not in topics
+        and _course_codes_in(question)
+    ):
         topics.append("courses")
 
     # The word that names a kind of schedule -- "theory", "lab" -- is a
@@ -1049,11 +1087,25 @@ def question_has_parts(question: str) -> bool:
     """
 
     lowered = (question or "").lower()
-    if not any(word in lowered for word in _CONJUNCTIONS):
-        return False
-    # Two topics, and not one topic mentioned twice: "my grades and my
-    # grade" is one question.
-    return len(set(detect_topics(question))) >= 2
+    for conjunction in _CONJUNCTIONS:
+        if conjunction not in lowered:
+            continue
+        # **The two halves have to be about different things.**  The word
+        # "and" is also part of a course title -- "263 CSE403.17 Internet
+        # and Web Technologies" -- and a question read as two parts is
+        # answered with every passage of the record quoted one after
+        # another: the courses, the timetable, the profile, the register
+        # and the classroom, for a question about one assignment.
+        #
+        # So the halves are read apart, and the question has parts only
+        # when each half carries a subject the other half does not.  "my
+        # grades and my grade" is one question: the same subject twice.
+        left, _, right = lowered.partition(conjunction)
+        left_topics = set(detect_topics(left))
+        right_topics = set(detect_topics(right))
+        if left_topics - right_topics and right_topics - left_topics:
+            return True
+    return False
 
 
 #: The programmes the university awards.  A question about **the
@@ -2642,8 +2694,9 @@ class PersonalResolver:
             return
         if older:
             context.notes.append(
-                "Your Google Classroom could not be read just now, so what "
-                "follows is an older reading of it."
+                "Your Google Classroom could not be read just now, or came "
+                "back thinner than the reading kept, so what follows is an "
+                "older reading of it."
             )
         lines: list[str] = []
         for course in courses:
@@ -2829,6 +2882,14 @@ class PersonalResolver:
                 )
             courses.append(entry)
         payload = {"courses": courses, "_fetched_at": time.time()}
+        kept = self._cached_record("classroom", max_age=None) or {}
+        if self._reading_is_thinner(payload, kept):
+            self._notes.append(
+                "Google Classroom was read, but the reading came back "
+                "thinner than the one already kept, so the kept reading is "
+                "used instead."
+            )
+            return None
         try:
             self.store.set_record(self.user, "classroom", payload)
         except Exception:  # noqa: BLE001 - a record that cannot be cached is still usable
@@ -2851,6 +2912,50 @@ class PersonalResolver:
         if not codes:
             return ""
         return codes[0]
+
+    def _reading_is_thinner(
+        self, fresh: dict[str, Any] | None, kept: dict[str, Any] | None
+    ) -> bool:
+        """Is this reading thinner than the one already kept?
+
+        A reading that holds less is not a newer truth, it is a worse
+        reading.  Keeping it took away the courses and the teacher's
+        posts the student still had, and the answer was then built on
+        nothing: the model read the classroom, found no words that
+        answered the question, and said the sources did not answer it.
+
+        **The courses are compared one by one.**  A question that names a
+        course is answered out of that course, so a live reading holds
+        that one course and leaves the others alone -- and that is not a
+        thinner reading, it is a narrower one, and it is the newer
+        truth.  What is thinner is a course that comes back with fewer
+        assignments, or with fewer words in its posts, than it had last
+        time -- and a reading that comes back with nothing at all.
+        """
+
+        kept_courses = {
+            str(course.get("id") or ""): course
+            for course in (kept or {}).get("courses") or []
+            if str(course.get("id") or "")
+        }
+        if not kept_courses:
+            # There is nothing to protect, so any reading is welcome.
+            return False
+        fresh_courses = [
+            course
+            for course in (fresh or {}).get("courses") or []
+            if not course.get("skipped")
+        ]
+        if not fresh_courses:
+            # Nothing came back, and there was something to lose.
+            return True
+        for course in fresh_courses:
+            was = kept_courses.get(str(course.get("id") or ""))
+            if was is None:
+                continue
+            if _course_weight(course) < _course_weight(was):
+                return True
+        return False
 
     def _classroom_in_a_browser(self, session: Any) -> dict[str, Any] | None:
         """The classroom, read in a browser with the student's session.
@@ -2880,6 +2985,18 @@ class PersonalResolver:
                     f"The coursework of {course.get('name', 'a course')} could "
                     f"not be read: {course['error']}"
                 )
+        # A reading that holds less than the copy already kept is not a
+        # newer truth, it is a worse reading.  Keeping it took away the
+        # courses and the teacher's posts the student still had, and the
+        # answer was then built on nothing.
+        kept = self._cached_record("classroom", max_age=None) or {}
+        if self._reading_is_thinner(payload, kept):
+            self._notes.append(
+                "Google Classroom was read, but the reading came back "
+                "thinner than the one already kept, so the kept reading is "
+                "used instead."
+            )
+            return None
         try:
             self.store.set_record(self.user, "classroom", payload)
         except Exception:  # noqa: BLE001 - a record that cannot be cached is still usable
