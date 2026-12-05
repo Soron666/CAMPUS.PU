@@ -50,6 +50,7 @@ from ..llm.prompts import (
     REFUSAL_TEXT,
     SIGNED_OUT_REFUSAL_TEXT,
     SYSTEM_PROMPT,
+    SYSTEM_PROMPT_COURSEWORK,
     SYSTEM_PROMPT_EXTERNAL,
     WEB_FAILED_TEXT,
     WEB_REFUSAL_TEXT,
@@ -541,6 +542,20 @@ def cut_repetition(text: str, *, limit: int = 2) -> tuple[str, bool]:
             return text[: segments[-period][1]].strip(), True
 
     return text, False
+
+
+def _has_coursework(prepared: PreparedAnswer) -> bool:
+    """Is the student's coursework among the sources?
+
+    The classroom passage is added only for a question about the
+    student's own work, so its being there is the answer.
+    """
+
+    for source in getattr(prepared, "personal_sources", None) or []:
+        origin = str(getattr(source, "origin", "") or "").strip().lower()
+        if origin == "google classroom":
+            return True
+    return False
 
 
 def _personal_source(
@@ -2175,6 +2190,12 @@ class GroundedAssistant:
         language = str(getattr(prepared, "language", "") or "")
         if prepared.web_sources:
             return system_prompt_in(language, SYSTEM_PROMPT_EXTERNAL)
+        if _has_coursework(prepared):
+            # The coursework is not the record.  The model was told, in
+            # rule 9, what those sources are for -- otherwise it read
+            # them as more of the student's facts and declined a question
+            # they answered.
+            return system_prompt_in(language, SYSTEM_PROMPT_COURSEWORK)
         return system_prompt_in(language, SYSTEM_PROMPT)
 
     @staticmethod
