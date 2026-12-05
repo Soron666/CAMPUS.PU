@@ -4302,6 +4302,26 @@
     return "";
   }
 
+  // What the SIMS card says about the record.
+  //
+  // "connected" says the credentials are saved.  It does not say the
+  // record can be read -- and SIMS can accept a sign-in and hold no
+  // attendance page at all.  So the card says when the record was last
+  // read, how many records came back, and what went wrong when it did
+  // not.  A green badge is not an answer; this is.
+  function simsHint(sims) {
+    var parts = [];
+    if (sims.account) parts.push(sims.account);
+    if (!sims.last_fetched_at) {
+      parts.push("the record has not been read yet");
+    } else {
+      parts.push("last read " + momentOf(sims.last_fetched_at));
+      parts.push(sims.facts_read + " records");
+      if (sims.last_error) parts.push("last error: " + sims.last_error);
+    }
+    return parts.join(" · ");
+  }
+
   function connectorCard(name, title, description, formFields, onSubmit, connected, note, extraButton, connectedFields) {
     var card = elFrom("div", "connector" + (connected ? " on" : ""));
     var head = elFrom("div", "connector-head");
@@ -4765,7 +4785,25 @@
         });
       },
       status.sims && status.sims.connected
-        ? { hint: status.sims.account + (status.sims.hint ? " · " + status.sims.hint : "") }
+        ? { hint: simsHint(status.sims) }
+        : null,
+      null,
+      // A button that reads the record now, so the student can see
+      // whether it can be read without asking a question about it.
+      status.sims && status.sims.connected
+        ? {
+            label: "Test now",
+            onClick: function (hint) {
+              hint.textContent = "Reading the record\u2026";
+              api("/me/connectors/sims/test", { method: "POST" })
+                .then(function (data) {
+                  hint.textContent = simsHint((data && data.sims) || {});
+                })
+                .catch(function (error) {
+                  hint.textContent = error.message;
+                });
+            }
+          }
         : null
     ));
 

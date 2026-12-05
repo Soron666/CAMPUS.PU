@@ -650,6 +650,29 @@ class AccountStore:
         self._connection.commit()
 
     @_serialised
+    def set_connector_extra(self, user: User, name: str, extra: dict[str, Any]) -> None:
+        """Change what is kept beside a connector, and nothing else.
+
+        The secret and the day it was connected are not touched: this is
+        for what was **read** -- when it was last read, how much came
+        back, and what went wrong when it did not -- and not for the
+        connection itself.
+        """
+
+        import json
+
+        current = self.connector_for(user, name)
+        if current is None:
+            return
+        merged = dict(current.get("extra") or {})
+        merged.update(extra)
+        self._connection.execute(
+            "UPDATE connectors SET extra = ? WHERE user_id = ? AND name = ?",
+            (json.dumps(merged), user.id, name),
+        )
+        self._connection.commit()
+
+    @_serialised
     def disconnect(self, user: User, name: str) -> None:
         self._connection.execute(
             "DELETE FROM connectors WHERE user_id = ? AND name = ?", (user.id, name)

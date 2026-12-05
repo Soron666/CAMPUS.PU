@@ -2052,19 +2052,32 @@ class PersonalResolver:
         except Exception as error:  # noqa: BLE001 - reported to the student
             context.notes.append(f"Your SIMS record could not be read: {error}")
             return
+        # **What went wrong is said, in the reader's own words.**  The
+        # reason travels with the reading, and the reading is what the
+        # answer is written from -- so the answer says "the sign-in
+        # failed" when the sign-in failed, and "no attendance page was
+        # found" when there was no attendance page.
+        reason = ""
+        if isinstance(payload, dict) and payload.get("_error"):
+            reason = str(payload.get("_error") or "")
+            payload = None
         if not payload:
             payload = self._cached_record("sims", max_age=None) or {}
             if payload:
                 context.notes.append(
-                    "Your SIMS record could not be read just now, so what "
-                    "follows is an older reading of it."
+                    "Your SIMS record could not be read just now"
+                    + (f" ({reason})" if reason else "")
+                    + ", so what follows is an older reading of it."
                 )
+            elif reason:
+                context.notes.append(reason)
+                return
         facts = [sims_api.Fact(**item) for item in payload.get("facts", [])]
         if not facts:
             detail = "; ".join(payload.get("errors") or [])
             menu = "; ".join((payload.get("links") or [])[:12])
             context.notes.append(
-                "SIMS signed in, but no record could be read from it."
+                (reason or "SIMS signed in, but no record could be read from it.")
                 + (f" Details: {detail}" if detail else "")
                 + (f" Links found on your SIMS page: {menu}" if menu else "")
             )
@@ -2482,8 +2495,14 @@ class PersonalResolver:
         try:
             payload = self.fetch_sims(credentials)
         except Exception as error:  # noqa: BLE001 - reported to the student
-            self._notes.append(f"Your SIMS record could not be read: {error}")
-            return None
+            reason = f"Your SIMS record could not be read: {error}"
+            self._notes.append(reason)
+            # **The reason travels with the reading.**  It used to sit
+            # in the notes, and the notes are shared: the next reading
+            # that took them took the reason with them, and the student
+            # was told "SIMS signed in, but no record could be read from
+            # it" -- about a sign-in that never happened.
+            return {"_error": reason}
         if not isinstance(payload, dict):
             return None
         payload["_fetched_at"] = time.time()

@@ -714,6 +714,11 @@ def build_router(
                 # characters of somebody's SIMS password is four
                 # characters of their password.
                 entry["hint"] = "password saved"
+                # What was read, and when.  The badge says the
+                # credentials are saved; this says whether the record
+                # can be read, which is the thing the student actually
+                # wants to know.
+                entry.update(_sims_state(extra))
             if name == "zoom":
                 entry["hint"] = "token saved" if data.get("secret") else "app credentials"
             if name == "whatsapp":
@@ -806,6 +811,36 @@ def build_router(
             }
         return status
 
+    @router.post("/me/connectors/{name}/test")
+    def test_connector(name: str, request: Request) -> dict[str, Any]:
+        """Read the connector's record now, and say what came back.
+
+        The student presses one button and sees whether the record can
+        be read -- without having to ask a question about it and wait
+        for an answer that may not come.
+        """
+
+        if name != "sims":
+            raise HTTPException(
+                status_code=404, detail="Only the SIMS record can be tested."
+            )
+        user = _require_user(request)
+        store = _store()
+        credentials = store.connector_for(user, "sims")
+        if not credentials or not credentials.get("secret"):
+            raise HTTPException(status_code=400, detail="SIMS is not connected.")
+        state = _read_sims(
+            credentials.get("account", ""), credentials.get("secret", "")
+        )
+        store.set_connector_extra(user, "sims", _the_state_of_a_read(state))
+        kept = store.connector_for(user, "sims") or {}
+        state = _sims_state(kept.get("extra") or {})
+        # The account goes with it: the card says whose record this is
+        # beside everything else it says, and a test that took the
+        # account away left the card saying less than it did before.
+        state["account"] = kept.get("account", "")
+        return {"sims": state}
+
     @router.get("/me/connectors")
     def connectors(request: Request) -> dict[str, Any]:
         """The state of every connector for the signed-in student."""
@@ -844,6 +879,14 @@ def build_router(
                         detail="SIMS did not accept that username and password.",
                     )
             store.connect(user, "sims", secret=secret, account=account.strip())
+            # **The connection is not the record.**  The record is read
+            # now, and what came back is kept beside the connection, so
+            # the card can say "42 records, last read at 21:14" instead
+            # of a green badge and nothing else.  A sign-in that works
+            # and a record that cannot be read are two different
+            # things, and the student has to be able to tell them apart.
+            state = _read_sims(account.strip(), secret)
+            store.set_connector_extra(user, "sims", _the_state_of_a_read(state))
         elif name == "zoom":
             if not secret and not (
                 extra.get("account_id") and extra.get("client_id") and extra.get("client_secret")
@@ -1485,6 +1528,79 @@ def _mask(secret: str) -> str:
     if len(secret) <= 4:
         return "*" * len(secret)
     return "*" * (len(secret) - 4) + secret[-4:]
+
+
+def _read_sims(username: str, password: str) -> dict[str, Any]:
+    """Read the student's SIMS record and say what came back.
+
+    A sign-in that works is not a record that can be read: SIMS can
+    accept the credentials and hold no attendance page at all.  So the
+    record is read, and what came back -- how many facts, and which
+    pages failed -- is kept beside the connection.  The reason is kept
+    too, in the reader's own words, so the panel can say "SIMS login
+    failed" or "no attendance page found" instead of a badge.
+    """
+
+    session = sims_api.SimsSession(username=username)
+    try:
+        session.login(password)
+        facts = session.read()
+    except sims_api.SimsAuthError as error:
+        return {
+            "ok": False,
+            "error": str(error) or "SIMS did not accept those credentials.",
+            "facts": 0,
+            "pages": 0,
+        }
+    except sims_api.SimsError as error:
+        return {"ok": False, "error": str(error), "facts": 0, "pages": 0}
+    errors = session.page_errors()
+    return {
+        "ok": bool(facts),
+        "error": "; ".join(errors) if errors else "",
+        "facts": len(facts),
+        "pages": len(session.pages),
+    }
+
+
+def _the_state_of_a_read(state: dict[str, Any]) -> dict[str, Any]:
+    """What a read of the record found, in the shape it is kept in."""
+
+    import time
+
+    return {
+        "last_fetched_at": time.time(),
+        "last_error": str(state.get("error") or ""),
+        "facts_read": int(state.get("facts") or 0),
+        "pages_read": int(state.get("pages") or 0),
+        "read_ok": bool(state.get("ok")),
+    }
+
+
+def _sims_state(extra: dict[str, Any]) -> dict[str, Any]:
+    """What is known about the last read of the student's SIMS record."""
+
+    fetched = float(extra.get("last_fetched_at") or 0)
+    facts = int(extra.get("facts_read") or 0)
+    error = str(extra.get("last_error") or "")
+    return {
+        "last_fetched_at": fetched,
+        "facts_read": facts,
+        "last_error": error,
+        "read_ok": bool(extra.get("read_ok")),
+        # The state is about the **read**: a read that brought back
+        # records is not a failed read, even when one page of it failed
+        # and the error says which one.  Ninety-three records and one
+        # page that timed out is a read with a problem in it, not a
+        # failure.
+        "state": (
+            "not read yet"
+            if not fetched
+            else ("read, " + str(facts) + " records")
+            if facts
+            else "the last read failed"
+        ),
+    }
 
 
 def _check_sims(username: str, password: str) -> dict[str, Any]:

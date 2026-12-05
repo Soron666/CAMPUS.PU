@@ -36,6 +36,29 @@ from ..corpus.tables import table_rows
 
 DEFAULT_BASE_URL = "http://sims.presidency.edu.bd"
 
+#: The inputs of a form, and the hidden ones among them.  CakePHP puts a
+#: token in the hidden fields of its forms and checks it when the form is
+#: posted, so the sign-in form has to be read before it is posted.
+_INPUT_TAG = re.compile(r"<input\b[^>]*>", re.IGNORECASE)
+_INPUT_TYPE = re.compile(r"\btype\s*=\s*[\"\']?hidden\b", re.IGNORECASE)
+_INPUT_NAME = re.compile(r"\bname\s*=\s*[\"\']([^\"\']+)[\"\']", re.IGNORECASE)
+_INPUT_VALUE = re.compile(r"\bvalue\s*=\s*[\"\']([^\"\']*)[\"\']", re.IGNORECASE)
+
+
+def _hidden_fields(body: str) -> dict[str, str]:
+    """The hidden fields of a form, as the form carries them."""
+
+    fields: dict[str, str] = {}
+    for tag in _INPUT_TAG.findall(body or ""):
+        if not _INPUT_TYPE.search(tag):
+            continue
+        name = _INPUT_NAME.search(tag)
+        if not name:
+            continue
+        value = _INPUT_VALUE.search(tag)
+        fields[name.group(1)] = value.group(1) if value else ""
+    return fields
+
 #: The pages of the student area, and what each one is called.
 #:
 #: These addresses were read from the student area's own menu on this
@@ -314,27 +337,43 @@ class SimsSession:
         """Sign in with the student's own credentials.
 
         The form posts ``data[User][username]`` and
-        ``data[User][password]``; the cookie that comes back is the
-        session.  A failed sign-in raises :class:`SimsAuthError`.
+        ``data[User][password]``, **and the hidden fields the form itself
+        carries**; the cookie that comes back is the session.  A failed
+        sign-in raises :class:`SimsAuthError`.
         """
 
         if not self.username or not password:
             raise SimsAuthError("a SIMS username and password are both needed")
-        body = self._post_form(
-            "/users/login",
-            {
-                # The hidden field the real form carries.  CakePHP reads
-                # it as the form's own declaration of the method, and a
-                # post without it is not the post the form makes.
-                "_method": "POST",
-                "data[User][username]": self.username,
-                "data[User][password]": password,
-            },
-        )
+        fields = self._the_form_s_own_fields()
+        fields["data[User][username]"] = self.username
+        fields["data[User][password]"] = password
+        body = self._post_form("/users/login", fields)
         if not self._looks_logged_in(body):
             raise SimsAuthError("SIMS did not accept that username and password")
         self._landing = body
         return self
+
+    def _the_form_s_own_fields(self) -> dict[str, str]:
+        """The hidden fields the sign-in form carries.
+
+        CakePHP reads them when the form is posted, and a post without
+        them is not the post the form makes.  The sign-in then fails
+        quietly: the page comes back, it is neither the login form nor
+        the student area, and there was nothing to say why.  So the form
+        is read first, and its own fields are sent back with the
+        username and the password.
+        """
+
+        fields: dict[str, str] = {"_method": "POST"}
+        try:
+            body = self._get("/users/login")
+        except SimsError:
+            # The form could not be read.  The sign-in is still tried:
+            # a deployment that carries no token in its form works.
+            return fields
+        fields.update(_hidden_fields(body))
+        fields.setdefault("_method", "POST")
+        return fields
 
     @staticmethod
     def _is_login_page(body: str) -> bool:
