@@ -1934,6 +1934,28 @@ behaviour, update the docstring -- these are quoted in the report.
     sits in them belongs to whoever collects them next.  "SIMS signed
     in, but no record could be read from it", said about a sign-in that
     never happened, is a false thing to tell a student.
+196. **The state of the re-index is said.** "Saved" is not the end of
+    it: the index is rebuilt in the background, it takes about half a
+    minute, and a rebuild that fails looks exactly like one that
+    worked -- the error goes into the state and nothing else happens, so
+    a student whose file did not reach the index was told it had.  So
+    the state is asked for and it is said: "indexing", then "ready" --
+    or the error, which is the one thing that must not be swallowed.
+    And an answer that was made while the index was being rebuilt says
+    so, because a question asked in those seconds is answered from a
+    corpus that does not have the new document in it yet, and the
+    student would be told the document was not there -- which is true
+    of the index and false of their file.
+197. **A document the student taught was never outranked.** It was said
+    that the official pages can outrank an uploaded PDF, and the
+    measurement said otherwise: the document was the **first** result,
+    every time, for every wording.  What refused the question was the
+    gate's coverage rule, which measures the question in **words** -- and
+    a paraphrase shares no words with the document: "how fast" is not
+    "41 cubic metres per hour", and "what should I write about it" is an
+    instruction no document can hold.  Loosening that rule for the
+    student's own material loosens it for the whole corpus, so it is a
+    decision about the gate, and it is not made quietly.
 ## Things that are known to be awkward
 
 * **The local model is gone.** Gemini is the only real backend, and there is

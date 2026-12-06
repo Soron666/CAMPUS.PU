@@ -1244,6 +1244,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     # meta event.
                     answer.pop("retrieval", None)
                     answer.pop("retrieved_documents", None)
+                    rebuilding = _the_index_is_being_rebuilt()
+                    if rebuilding:
+                        answer["warnings"] = list(answer.get("warnings") or []) + [
+                            rebuilding
+                        ]
                     conversation.add(
                         spoken if again else question,
                         str(answer.get("answer", "")),
@@ -2790,6 +2795,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         result = retriever.search(request.query, top_k=request.top_k)
         return result.to_dict()
 
+    def _the_index_is_being_rebuilt() -> str:
+        """What the student is told when the index is mid-rebuild.
+
+        The index is rebuilt in the background after a document is
+        taught, and it takes half a minute.  A question asked in those
+        seconds is answered from a corpus that does not have the new
+        document in it yet, and the student would be told the document
+        was not there -- which is true of the index and false of their
+        file.
+        """
+
+        try:
+            from ..knowledge import reindex_status
+
+            state = reindex_status()
+        except Exception:  # noqa: BLE001 - the state is a courtesy, not a gate
+            return ""
+        if not state.get("running"):
+            return ""
+        return (
+            "The index was being rebuilt while this was answered, so a "
+            "document you taught a moment ago may not be in the answer yet."
+        )
+
     @app.post("/ask", response_model=AskResponse)
     def ask(payload: AskRequest, request: Request) -> AskResponse:
         assistant = _assistant()
@@ -2798,6 +2827,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         body = answer.to_dict()
         citations = body.pop("citations", None)
         body.pop("retrieval", None)
+        rebuilding = _the_index_is_being_rebuilt()
+        if rebuilding:
+            body["warnings"] = list(body.get("warnings") or []) + [rebuilding]
         # The plain surface keeps the pages too, so that the question is
         # answered the same way whether it was asked in the browser or by
         # a script.

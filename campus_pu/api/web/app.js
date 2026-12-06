@@ -2361,6 +2361,7 @@
           note.parentNode.appendChild(row);
         }
         loadKnowledge(false);
+        watchReindex(note);
       }).catch(function (error) {
         note.textContent = "It could not be saved: " +
           (error && error.message ? error.message : error);
@@ -2369,6 +2370,56 @@
         save.textContent = "Save correction";
       });
     });
+  }
+
+  // What the re-index is doing, in the words the student reads.
+  //
+  // "Saved" is not the end of it: the index is rebuilt in the
+  // background, it takes about half a minute, and a rebuild that fails
+  // looks exactly like one that worked -- the error goes into the
+  // state and nothing else happens.  So the state is asked for, and it
+  // is said: "indexing", then "ready" -- or the error, which is the one
+  // thing that must not be swallowed.
+  function reindexWord(reindex) {
+    if (!reindex) return "Saved.";
+    if (reindex.running) {
+      return "Indexing... the index is being rebuilt. This takes about " +
+        "half a minute.";
+    }
+    if (reindex.error) {
+      return "The index could not be rebuilt: " + reindex.error;
+    }
+    return "Ready -- the next question can reach it.";
+  }
+
+  function watchReindex(intro) {
+    var tries = 0;
+    function poll() {
+      fetch("/knowledge").then(function (r) { return r.json(); })
+        .then(function (data) {
+          var reindex = data.reindex || {};
+          intro.textContent = reindexWord(reindex);
+          if (reindex.running) {
+            intro.className = "correction-note";
+            if (tries < 180) {
+              tries += 1;
+              setTimeout(poll, 1000);
+            }
+            return;
+          }
+          intro.className = reindex.error
+            ? "correction-note error"
+            : "correction-note saved";
+          loadKnowledge(false);
+        })
+        .catch(function () {
+          if (tries < 180) {
+            tries += 1;
+            setTimeout(poll, 2000);
+          }
+        });
+    }
+    poll();
   }
 
   // ── what it has been taught ──────────────────────────────────
@@ -2436,6 +2487,9 @@
       "can read and cite, labelled as yours -- never as an official " +
       "university document. The index is rebuilt afterwards, which takes " +
       "a few seconds, so the next question can reach it.");
+    // The note is named, so that what it says can be pointed at: a test
+    // reads it, and a photograph of the panel shows it.
+    intro.id = "teachPanelNote";
     body.appendChild(intro);
 
     // ── a file ──────────────────────────────────────────────
@@ -2602,6 +2656,9 @@
           title.value = "";
           source.value = "";
           loadKnowledge(false);
+          // The re-index is watched, and said: the student is told when
+          // it is ready, and told when it failed.
+          watchReindex(intro);
         })
         .catch(function (error) {
           intro.textContent = "It could not be uploaded: " +
