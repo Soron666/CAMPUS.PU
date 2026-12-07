@@ -1259,6 +1259,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     # account as it happens, so the thread is there when
                     # they come back and the sidebar survives a restart
                     # of the service.
+                    # A chat that was deleted while its answer was being
+                    # written is not written back: the student asked for
+                    # it to go, and the answer put it in the list again.
+                    if not sessions.holds(key, conversation):
+                        continue
                     _remember_conversation(user, payload.session_id, conversation)
                     # The pages the web gave for this answer are kept, so
                     # that the next time this question comes the page is

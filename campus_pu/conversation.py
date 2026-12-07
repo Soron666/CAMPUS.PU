@@ -317,6 +317,19 @@ class ConversationStore:
                 self._sessions.pop(oldest, None)
         return conversation
 
+    def holds(self, session_id: str, conversation: Conversation) -> bool:
+        """Is this conversation still the one under this key?
+
+        A chat that was deleted while its answer was being written is
+        not written back.  The student asked for it to go, and the
+        answer that was on its way put it in the list again -- so the
+        answer is looked up, and the conversation that is under the key
+        is compared with the one the turn belongs to.
+        """
+
+        key = (session_id or "").strip() or "default"
+        return self._sessions.get(key) is conversation
+
     def reset(self, session_id: str) -> None:
         key = (session_id or "").strip() or "default"
         self._sessions.pop(key, None)

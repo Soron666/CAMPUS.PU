@@ -21,6 +21,9 @@
   var state = {
     sessionId: "",
     busy: false,
+    abort: null,            // stops the answer that is on its way
+    abortSession: "",       // the chat that answer belongs to
+    deleted: {},            // the chats that were deleted, by id
     conversations: [],      // {id, title, at}
     sources: [],            // sources of the turn being rendered
     weak: {},               // label -> true, when the citation is weak
@@ -2837,6 +2840,10 @@
     autoSize();
 
     state.personalNotes = [];
+    // The chat this turn belongs to.  The answer can arrive after the
+    // student has deleted that chat, and then it must not put the chat
+    // back into the list.
+    var turnSession = state.sessionId;
     state.busy = true;
     el.send.disabled = true;
     showStatus("thinking…");
@@ -2894,6 +2901,12 @@
       }, wait);
     }
 
+    var controller = new AbortController();
+    state.abort = controller;
+    // Which chat the answer on its way belongs to.  The student can
+    // open another chat while this one is still being written, and the
+    // answer must only be stopped for the chat it belongs to.
+    state.abortSession = state.sessionId;
     fetch("/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -2901,7 +2914,8 @@
         question: question,
         session_id: state.sessionId,
         replace: !!replace
-      })
+      }),
+      signal: controller.signal
     }).then(function (response) {
       if (!response.ok || !response.body) {
         throw new Error("the server answered " + response.status);
@@ -2980,6 +2994,17 @@
 
       return pump();
     }).catch(function (error) {
+      // **The answer was stopped on purpose.**  The student deleted the
+      // chat while it was being written, so there is nothing to say
+      // about a service that is not running: the service is running
+      // fine, the answer was called off.  The half-written answer goes,
+      // and the chat stays gone.
+      if (error && error.name === "AbortError") {
+        if (body.parentNode) { body.parentNode.removeChild(body.parentNode); }
+        bot.tag.textContent = "stopped";
+        pupa.setState("idle");
+        return;
+      }
       // The service is not answering.  Say what to do about it, because
       // "Failed to fetch" tells the student nothing they can act on.
       body.innerHTML =
@@ -2999,6 +3024,8 @@
       pupa.say("The service is not running, so I had nothing to read.", 5000);
     }).then(function () {
       state.busy = false;
+      state.abort = null;
+      state.abortSession = "";
       el.send.disabled = !el.input.value.trim();
       restoreMode();
     });
@@ -3148,7 +3175,17 @@
         openCorrectionForm(bot, asked, text);
       });
 
-      touchConversation(question);
+      // **A chat that was deleted while its answer was on its way is
+      // not put back.**  The service was asked to forget the chat and
+      // will not write it back -- but the browser would have added it
+      // again here, under a new id, so a chat the student had just
+      // deleted would reappear in the sidebar with the question still
+      // on it, and the service had never heard of it.  The turn knows
+      // which chat it belongs to, and a chat that has been deleted is
+      // not added.
+      if (!state.deleted[turnSession]) {
+        touchConversation(question);
+      }
       // The chips are the student's, and what they have in front of them
       // has just changed: a new row is asked for after every answer.
       loadSuggestions();
@@ -3338,32 +3375,81 @@
   }
 
   function forgetOnServer(id) {
-    return fetch("/chat/history?session_id=" + encodeURIComponent(id), { method: "DELETE" })
-      .catch(function () { /* the server may have restarted; the sidebar entry still goes */ });
+    // **One endpoint is enough.**  "/chat/history" forgets the
+    // conversation in the service's memory *and* in the student's
+    // account, so it is the one that has to be asked -- and it works
+    // for a signed-out student too, whose chat lives in the browser.
+    return api("/chat/history?session_id=" + encodeURIComponent(id), {
+      method: "DELETE"
+    });
   }
 
   function deleteConversation(id) {
-    forgetOnServer(id);
-    if (state.user) {
-      // The account is where the chat lives, so the account is what has
-      // to forget it.
-      api("/chat/conversations/" + encodeURIComponent(id), { method: "DELETE" })
-        .catch(function () { /* the entry still goes from the sidebar */ });
-    }
+    // **The server is asked first, and the entry goes when it says
+    // so.**  The entry used to go from the sidebar straight away and
+    // the delete was fired and forgotten: when the server refused it,
+    // the chat came back on the next refresh and nothing was said.
+    forgetOnServer(id)
+      .then(function () {
+        forgetInTheBrowser(id);
+        // An answer that is still on its way belongs to a chat that is
+        // gone: it is not let through, and the service is told not to
+        // write it back.
+        if (state.abort && state.abortSession === id) {
+          try { state.abort.abort(); } catch (e) { /* the stream is already over */ }
+          state.abort = null;
+          state.abortSession = "";
+        }
+        if (id === state.sessionId) { newChat(); } else { renderHistory(); }
+      })
+      .catch(function (error) {
+        showStatus("The chat could not be deleted: " +
+          (error && error.message ? error.message : error));
+      });
+  }
+
+  function forgetInTheBrowser(id) {
+    // The browser's own list is cleaned as well.  A chat made while
+    // signed out lives there, and deleting it while signed in left the
+    // copy alone -- so signing out brought the chat back, and the
+    // server had never heard of it.
+    // The chat is remembered as deleted, so that an answer that was
+    // already on its way does not put it back into the list when it
+    // arrives.
+    state.deleted[id] = true;
     state.conversations = state.conversations.filter(function (c) { return c.id !== id; });
+    try {
+      var mine = JSON.parse(localStorage.getItem("campuspu.conversations") || "[]");
+      localStorage.setItem("campuspu.conversations", JSON.stringify(mine.filter(function (c) {
+        return c.id !== id;
+      })));
+    } catch (e) { /* private mode; the list in the page is still right */ }
     saveConversations();
-    if (id === state.sessionId) { newChat(); } else { renderHistory(); }
   }
 
   function deleteAllConversations() {
-    state.conversations.forEach(function (c) { forgetOnServer(c.id); });
-    if (state.user) {
-      api("/chat/conversations", { method: "DELETE" })
-        .catch(function () { /* the entries still go from the sidebar */ });
+    // Every chat is asked for, one at a time, and the list goes when
+    // they have all answered.
+    var ids = state.conversations.map(function (c) { return c.id; });
+    // An answer that is still on its way belongs to a chat that is
+    // going: it is stopped, so it is not written back over the list
+    // that is about to be emptied.
+    if (state.abort) {
+      try { state.abort.abort(); } catch (e) { /* the stream is already over */ }
+      state.abort = null;
+      state.abortSession = "";
     }
-    state.conversations = [];
-    saveConversations();
-    newChat();
+    Promise.all(ids.map(function (id) { return forgetOnServer(id); }))
+      .then(function () {
+        ids.forEach(function (id) { state.deleted[id] = true; });
+        state.conversations = [];
+        saveConversations();
+        newChat();
+      })
+      .catch(function (error) {
+        showStatus("The chats could not be deleted: " +
+          (error && error.message ? error.message : error));
+      });
   }
 
   function openConversation(id) {
