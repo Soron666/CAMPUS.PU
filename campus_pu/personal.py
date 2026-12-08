@@ -1493,10 +1493,23 @@ class PersonalResolver:
 
     # -- the connectors -------------------------------------------------
 
+    def _sims_base_url(self) -> str:
+        """Where SIMS is.
+
+        The address is a setting, so a deployment that keeps its student
+        record somewhere else can say so.
+        """
+
+        given = str(getattr(self.settings, "sims_base_url", "") or "")
+        return given or sims_api.DEFAULT_BASE_URL
+
     def _fetch_sims(self, credentials: dict[str, Any]) -> dict[str, Any]:
         """Read the student's SIMS record."""
 
-        session = sims_api.SimsSession(username=credentials.get("account", ""))
+        session = sims_api.SimsSession(
+            username=credentials.get("account", ""),
+            base_url=self._sims_base_url(),
+        )
         session.login(credentials.get("secret", ""))
         session.read()
         payload = session.to_dict()

@@ -2024,6 +2024,23 @@ behaviour, update the docstring -- these are quoted in the report.
     told otherwise, and that is pinned too: `/knowledge/upload`,
     `/corrections` and `PUT /settings/llm` ask for no sign-in, which
     is fine on this machine and is not fine on a LAN.
+201. **The address of SIMS is a setting, not a word in the code.**  It
+    was written down in the connector and in the two places that open
+    a session, so a deployment that keeps its student record somewhere
+    else could not say so -- and the end-to-end test of the sign-in and
+    the attendance had no way to exist.  So the address is a setting
+    (`CAMPUS_PU_SIMS_BASE_URL`), the default is the university's own,
+    and the test points the service at a SIMS of its own making: a real
+    HTTP server on a real port that only accepts the sign-in the form
+    makes, with a token that has no quote in it, because the reader of
+    a hidden field stops at one.  That test walks the whole road -- the
+    sign-in, the read, the facts, the question, the answer -- and
+    checks that the answer carries the attendance, that the source is
+    the student's own record and not the university's documents, and
+    that a question which is not about the student is not answered out
+    of the record.  The number of records is asserted as the reader
+    really makes them, because a test written to fit the answer is not
+    a test.
 ## Things that are known to be awkward
 
 * **The local model is gone.** Gemini is the only real backend, and there is

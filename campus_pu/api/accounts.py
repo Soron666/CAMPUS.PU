@@ -403,7 +403,11 @@ def build_router(
 
         notes: list[str] = []
         if payload.sims_username.strip() and payload.sims_password:
-            check = _check_sims(payload.sims_username.strip(), payload.sims_password)
+            check = _check_sims(
+                payload.sims_username.strip(),
+                payload.sims_password,
+                settings.sims_base_url,
+            )
             if check["ok"]:
                 store.connect(
                     user,
@@ -559,7 +563,11 @@ def build_router(
 
         notes: list[str] = []
         if payload.sims_username.strip() and payload.sims_password:
-            check = _check_sims(payload.sims_username.strip(), payload.sims_password)
+            check = _check_sims(
+                payload.sims_username.strip(),
+                payload.sims_password,
+                settings.sims_base_url,
+            )
             if check["ok"]:
                 store.connect(
                     student,
@@ -872,7 +880,7 @@ def build_router(
                     detail="A SIMS username and password are both needed.",
                 )
             if payload.verify:
-                check = _check_sims(account.strip(), secret)
+                check = _check_sims(account.strip(), secret, settings.sims_base_url)
                 if check["checked"] and not check["ok"]:
                     raise HTTPException(
                         status_code=400,
@@ -885,7 +893,7 @@ def build_router(
             # of a green badge and nothing else.  A sign-in that works
             # and a record that cannot be read are two different
             # things, and the student has to be able to tell them apart.
-            state = _read_sims(account.strip(), secret)
+            state = _read_sims(account.strip(), secret, settings.sims_base_url)
             store.set_connector_extra(user, "sims", _the_state_of_a_read(state))
         elif name == "zoom":
             if not secret and not (
@@ -1530,7 +1538,7 @@ def _mask(secret: str) -> str:
     return "*" * (len(secret) - 4) + secret[-4:]
 
 
-def _read_sims(username: str, password: str) -> dict[str, Any]:
+def _read_sims(username: str, password: str, base_url: str = "") -> dict[str, Any]:
     """Read the student's SIMS record and say what came back.
 
     A sign-in that works is not a record that can be read: SIMS can
@@ -1541,7 +1549,9 @@ def _read_sims(username: str, password: str) -> dict[str, Any]:
     failed" or "no attendance page found" instead of a badge.
     """
 
-    session = sims_api.SimsSession(username=username)
+    session = sims_api.SimsSession(
+        username=username, base_url=base_url or sims_api.DEFAULT_BASE_URL
+    )
     try:
         session.login(password)
         facts = session.read()
@@ -1603,7 +1613,7 @@ def _sims_state(extra: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _check_sims(username: str, password: str) -> dict[str, Any]:
+def _check_sims(username: str, password: str, base_url: str = "") -> dict[str, Any]:
     """Check a SIMS sign-in.
 
     ``checked`` says whether SIMS actually answered.  A network failure
@@ -1612,7 +1622,9 @@ def _check_sims(username: str, password: str) -> dict[str, Any]:
     dropped connection.
     """
 
-    session = sims_api.SimsSession(username=username)
+    session = sims_api.SimsSession(
+        username=username, base_url=base_url or sims_api.DEFAULT_BASE_URL
+    )
     try:
         session.login(password)
     except sims_api.SimsAuthError:

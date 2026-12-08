@@ -142,6 +142,14 @@ class Settings:
     #: the same rule the accounts themselves follow.
     phone_dir: Path = shared_accounts_dir() / "phone"
 
+    # --- where the student's record is -----------------------------------
+    #: Where SIMS is.  It is a setting and not a word in the code, so a
+    #: deployment that keeps its student record somewhere else can say
+    #: so -- and so the connector can be pointed at a SIMS of a test's
+    #: own making, which is how the end-to-end test of the sign-in and
+    #: the attendance is written.
+    sims_base_url: str = "http://sims.presidency.edu.bd"
+
     # --- who is using it ---------------------------------------------------
     # Recorded as the provenance of anything the student supplies, so a
     # citation can say who taught the assistant a fact.
@@ -415,6 +423,7 @@ class Settings:
             legacy_accounts_db=pick("legacy_accounts_db", Path),
             legacy_accounts_key=pick("legacy_accounts_key", Path),
             phone_dir=pick("phone_dir", Path),
+            sims_base_url=pick("sims_base_url", str),
             top_k_lexical=pick("top_k_lexical", int),
             top_k_dense=pick("top_k_dense", int),
             top_k_final=pick("top_k_final", int),
