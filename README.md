@@ -97,6 +97,16 @@ python -m campus_pu ingest       # build the index from corpus/
 python -m campus_pu web          # the chat, in your browser
 ```
 
+`requirements.txt` says what is needed; `requirements.lock` pins the
+versions that are known to work, so a fresh install gets the same thing
+that works here — fastembed and playwright in particular move fast
+enough that a new release can break an install that was fine yesterday.
+
+`requirements.txt` says what is needed; `requirements.lock` pins the
+versions that are known to work, so a fresh install gets the same thing
+that works here — fastembed and playwright in particular move fast
+enough that a new release can break an install that was fine yesterday.
+
 ### What the machine needs
 
 | | |
@@ -497,9 +507,10 @@ backend.
 ### The chat interface
 
 The browser surface is a single page with no build step and no CDN,
-because the assistant has to work with the network off.
+because the page must not depend on anything that is out there: the
+chat, the styles and the scripts are all in this folder.
 
-* **The answer is typed out**, token by token, from the local model.
+* **The answer is typed out**, token by token, as the model writes it.
 * **The sources arrive before the answer.** The passages the assistant is
   reading are on screen while it writes, so you can see what it is
   working from.

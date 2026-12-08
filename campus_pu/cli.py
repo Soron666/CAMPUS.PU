@@ -941,7 +941,11 @@ def cmd_doctor(args: argparse.Namespace, settings: Settings) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="campus-pu",
-        description="CAMPUS.PU -- a local, offline assistant for Presidency University CSE.",
+        description=(
+            "CAMPUS.PU -- an assistant for Presidency University CSE. The "
+            "corpus and the index are on this machine; the answers are "
+            "written by Google Gemini."
+        ),
     )
     parser.add_argument("--root", help="project root (defaults to the package's parent)")
     parser.add_argument("--llm", help="llm provider: auto|gemini|extractive")

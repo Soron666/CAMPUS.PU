@@ -1,0 +1,74 @@
+# The versions that are known to work.
+#
+# `requirements.txt` says what CAMPUS.PU needs; this says which
+# versions of those it was last installed with, and of everything they
+# brought with them.  Every one of them is pinned exactly, so a fresh
+# install on another machine gets the same thing that works here --
+# fastembed and playwright in particular move fast enough that a new
+# release can break the install on a machine that was fine yesterday.
+#
+# It was written from the install that runs, so it is the versions that
+# are known to answer questions, not the versions that were hoped for.
+#
+# To install from it:
+#
+#   .venv\Scripts\pip install -r requirements.lock
+#
+# To refresh it after changing `requirements.txt`:
+#
+#   .venv\Scripts\pip install -r requirements.txt
+#   .venv\Scripts\pip freeze > requirements.lock
+#
+# and then read the diff before committing it: a new fastembed or a new
+# playwright is the kind of change that has to be looked at, not taken.
+
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+click==8.5.1
+colorama==0.4.6
+cryptography==50.0.2
+et_xmlfile==2.0.0
+fastapi==0.165.0
+fastembed==0.9.1
+filelock==4.3.1
+flatbuffers==25.12.19
+fsspec==2026.9.0
+greenlet==3.5.6
+h11==0.16.0
+hf-xet==1.8.0
+httpcore==1.0.9
+httpx==0.28.1
+huggingface_hub==1.33.0
+idna==3.20
+loguru==0.7.3
+mmh3==5.3.1
+numpy==2.5.5
+onnxruntime==1.32.0
+openpyxl==3.1.5
+opentelemetry-api==1.45.2
+packaging==26.4
+pdfminer.six==20260107
+pdfplumber==0.11.11
+pillow==13.0.0
+playwright==1.65.2
+protobuf==7.36.2
+py_rust_stemmers==0.1.8
+pycparser==3.12
+pydantic==2.14.4
+pydantic_core==2.50.5
+pypdfium2==5.15.2
+python-multipart==0.0.34
+PyYAML==6.0.4
+requests==2.34.2
+starlette==1.10.0
+tokenizers==0.23.3
+tqdm==4.70.1
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+urllib3==2.8.0
+uvicorn==0.54.0
+win32_setctime==1.2.1

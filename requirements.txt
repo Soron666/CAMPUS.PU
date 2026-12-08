@@ -1,14 +1,21 @@
 # Runtime dependencies for CAMPUS.PU
 #
-# Everything runs locally.  There is no API key and no cloud service in
-# the default path.
+# Everything except the model runs locally: the corpus, the index, the
+# embeddings and the accounts stay on this machine, and nothing about
+# them is sent anywhere.  The **answers** are written by Google Gemini,
+# so a free API key is what turns the grounded fallback into a written
+# answer -- and it is optional.  The README says how to paste one into
+# the page.
 #
 #   python -m venv .venv
 #   .venv\Scripts\pip install -r requirements.txt
 #
 # fastembed pulls in onnxruntime, which is why the download is large the
 # first time; after that the embedding model (~67 MB) is cached locally
-# and the whole system runs offline.
+# and the index is built without a network.
+#
+# `requirements.lock` pins the versions that are known to work, so a
+# fresh install gets the same thing that works here.
 
 fastapi>=0.110
 uvicorn>=0.27
