@@ -1789,6 +1789,19 @@ drives the real chat interface in a real browser and fails on any console
 error. Each one answers a question that a report would otherwise only
 assert.
 
+The folder used to hold over six hundred files, and most of them were
+scripts that did one job each. Those were moved out of the tree -- not
+deleted -- and the git log keeps every one of them, so
+`git log --diff-filter=A --name-only -- diagnostics/` finds the whole
+history. What stays is what can be run again and means something on its
+own. `diagnostics/README.md` says what the folder holds and how to find
+the moved files.
+
+The web files are changed by splicing them, not by rewriting them, and
+`diagnostics/splice.py` is the one tool for it: it keeps the CRLF line
+endings and the byte order mark, it is idempotent, and it stops loudly
+when its anchor has moved.
+
 ## Limitations
 
 * The corpus is small. A real deployment needs the academic calendar, the

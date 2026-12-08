@@ -131,9 +131,9 @@ of it, and the reminder form in it goes to `/api/reminders` rather than
 being kept in the browser -- a reminder that only exists in one tab is a
 reminder that is lost when the tab closes.
 
-The page is spliced, not rewritten: `diagnostics/_splice_*.py` insert
-into `index.html`, `styles.css` and `app.js` and put the CRLF line
-endings back. Each splice is idempotent and fails loudly if its anchor
+The page is spliced, not rewritten: `diagnostics/splice.py` puts
+new text into `index.html`, `styles.css` and `app.js` and puts the
+CRLF line endings back. Each splice is idempotent and fails loudly if its anchor
 is missing, so a file that has moved is an error rather than a silent
 double-insert. **Every backslash in a splice is built with `chr(92)`**:
 the tool that writes the file turns a pair of backslashes into one, and
@@ -2041,6 +2041,28 @@ behaviour, update the docstring -- these are quoted in the report.
     of the record.  The number of records is asserted as the reader
     really makes them, because a test written to fit the answer is not
     a test.
+202. **The diagnostics folder holds tools, not the history of the
+     work.**  There were over six hundred files in it once, and most
+     of them were scripts that did **one** job: patch this file,
+     update that report, print this measurement once.  They were the
+     history of the work, and the history is in the git log -- every
+     one of them is in it, and `git log --diff-filter=A --name-only --
+     diagnostics/` finds them all.  So the one-offs were **moved** out
+     of the tree, not deleted, and what stays is what can be run again
+     and means something on its own: a script whose name says what it
+     looks at, a script that points at a **running** service and looks
+     at it, and anything another file refers to.  The rule is one
+     script -- `diagnostics/archive_the_one_off_scripts.py` -- so that
+     there is one source of truth, and the test runs it and says so,
+     because a folder fills up again one round at a time and nobody
+     notices while it happens.  `diagnostics/README.md` says what the
+     folder holds and where the moved files are.
+     The fifty-one scripts that spliced the page are in that history
+     too.  They were each one splice, and they are replaced by one
+     standing tool -- `diagnostics/splice.py` -- which keeps the CRLF
+     endings and the byte order mark, is idempotent, and stops loudly
+     when its anchor has moved.  A new one-off splice script is not
+     written; the standing tool is used.
 ## Things that are known to be awkward
 
 * **The local model is gone.** Gemini is the only real backend, and there is
