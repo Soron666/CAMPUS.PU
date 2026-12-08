@@ -701,6 +701,11 @@ button { font-family: inherit; }
 
 .notice-label { font-weight: 700; letter-spacing: .03em; text-transform: uppercase; font-size: 10.5px; opacity: .85; display: block; margin-bottom: 3px; }
 
+/* The reason a backend gave, under the one thing that can be done about
+   it.  It is for whoever wants the detail, so it is smaller and quieter
+   than the advice above it. */
+.notice-detail { display: block; margin-top: 6px; font-size: 11px; opacity: .8; word-break: break-word; }
+
 .bot-actions {
   display: flex; gap: 6px;
   margin-top: 10px;

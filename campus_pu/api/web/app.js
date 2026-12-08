@@ -2755,6 +2755,72 @@
     return box;
   }
 
+  // The reason inside a note about the backend, without the words the
+  // note puts in front of it.
+  function theReasonInTheNote(note) {
+    var text = String(note == null ? "" : note).trim();
+    var at = text.indexOf(": ");
+    return at === -1 ? "" : text.slice(at + 2).trim();
+  }
+
+  // Is this note the reason that has already been said?
+  //
+  // The notice at the top of the answer carries the reason, and a note
+  // that carries the same reason under the same heading is the same
+  // sentence twice -- and a reply that repeats itself reads as a fault
+  // in the reply.  So the note is dropped when the reason in it is the
+  // reason that was already said.
+  function theReasonIsAlreadySaid(note, error) {
+    var reason = theReasonInTheNote(note).toLowerCase();
+    var given = String(error == null ? "" : error)
+      .replace(/^model backend failure:\s*/i, "")
+      .trim()
+      .toLowerCase();
+    if (!reason || !given) return false;
+    return reason.indexOf(given) >= 0 || given.indexOf(reason) >= 0;
+  }
+
+  // **What the student can do about a backend that failed.**
+  //
+  // The reason the backend gives is written for whoever is debugging
+  // it.  The student needs to know whether to wait, to change the
+  // model, or to come back tomorrow -- so the reason is turned into
+  // the one thing that can be done, and the raw reason is kept under
+  // it for whoever wants the detail.
+  function whatToDoAboutTheFailure(reason) {
+    var text = (reason || "").trim();
+    if (!text) {
+      return "The model could not be reached, so there was no answer to give.";
+    }
+    text = text.replace(/^model backend failure:\s*/i, "");
+    var lower = text.toLowerCase();
+    var advice = "";
+    if (lower.indexOf("no longer available") !== -1 || lower.indexOf("retired") !== -1) {
+      advice = "Google will not let this key use the model any more. " +
+        "A different model has to be chosen in Settings, and then the " +
+        "question can be asked again.";
+    } else if (lower.indexOf("429") !== -1 || lower.indexOf("quota") !== -1 ||
+               lower.indexOf("rate limit") !== -1) {
+      advice = "The allowance for this key is used up. It will work again " +
+        "when the allowance is renewed, so the question can be asked again " +
+        "later.";
+    } else if (lower.indexOf("404") !== -1) {
+      advice = "The model that was asked for does not exist. A different " +
+        "model has to be chosen in Settings, and then the question can be " +
+        "asked again.";
+    } else if (lower.indexOf("api key") !== -1 || lower.indexOf("permission") !== -1 ||
+               lower.indexOf("401") !== -1 || lower.indexOf("403") !== -1) {
+      advice = "Google did not accept the key, so there was no answer to " +
+        "give. A key that works has to be pasted into the AI model panel " +
+        "in the top bar.";
+    } else {
+      advice = "The model could not be reached. The question can be asked " +
+        "again in a moment.";
+    }
+    return escapeHtml(advice) +
+      '<br><span class="notice-detail">' + escapeHtml(text) + "</span>";
+  }
+
   function showStatus(text, kind) {
     if (!text) { el.statusPill.hidden = true; return; }
     el.statusPill.hidden = false;
@@ -3052,14 +3118,34 @@
       });
 
       var text = answer.answer || "";
-      body.innerHTML = renderAnswer(text);
+
+      // **A failure is not an answer.**
+      //
+      // The backend can fail -- the allowance is spent, the model has
+      // been retired, the network is not there -- and then the answer
+      // comes back empty with the reason in `error`.  The reason was
+      // not read at all, so the student was shown an empty bubble
+      // labelled "answered", and an allowance that had run out looked
+      // exactly like a question nobody could answer.  So the failure
+      // is read here, and it is said.
+      var failed = !!(answer.failed || answer.error);
+
+      if (failed) {
+        body.innerHTML =
+          '<div class="notice notice-warn">' +
+          '<span class="notice-label">The model backend failed</span>' +
+          whatToDoAboutTheFailure(answer.error) +
+          "</div>";
+      } else {
+        body.innerHTML = renderAnswer(text);
+      }
 
       // The answer, as it should be spoken.  The server sends it with
       // the markdown, the citations and the tables taken out, so the
       // rule for it is written down in one place and the text on the
       // screen is untouched.
-      state.lastSpeech = answer.speech || text;
-      if (voice.speak) speakAnswer(state.lastSpeech);
+      state.lastSpeech = failed ? "" : (answer.speech || text);
+      if (voice.speak && state.lastSpeech) speakAnswer(state.lastSpeech);
 
       if (answer.refused) {
         body.appendChild(elFrom("div", "notice notice-refusal",
@@ -3099,6 +3185,24 @@
           notes.map(escapeHtml).join("<br>")));
       }
 
+      // **A failure of the backend is not a warning about the
+      // sources.**  The notes that are about the backend -- the
+      // allowance ran out, the model was retired -- are said under
+      // their own heading, and the warnings about the answer keep the
+      // heading they had.  Under "Check the sources" a spent
+      // allowance read like a fault in the corpus, and the student was
+      // sent to look at documents that were never the problem.
+      var backendNotes = (answer.backend_notes || []).filter(function (note) {
+        // The reason the notice above carries is not carried again
+        // under the same heading.
+        return !failed || !theReasonIsAlreadySaid(note, answer.error);
+      });
+      if (backendNotes.length) {
+        body.appendChild(elFrom("div", "notice notice-warn",
+          '<span class="notice-label">The model backend failed</span>' +
+          backendNotes.map(escapeHtml).join("<br>")));
+      }
+
       var warnings = answer.warnings || [];
       if (warnings.length) {
         var w = elFrom("div", "notice notice-warn",
@@ -3112,19 +3216,23 @@
       // saying "not in the corpus" sends the student to the wrong
       // office -- they need their own SIMS page, not the Controller's.
       // Signed out, the answer is to sign in.
-      bot.tag.textContent = answer.refused
-        ? (answer.signed_out
-            ? "sign in to ask"
-            : (answer.personal_question ? "not in your record" : "not in the corpus"))
-        : answer.personal ? "answered from your record" : "answered";
+      bot.tag.textContent = failed
+        ? "not answered"
+        : (answer.refused
+            ? (answer.signed_out
+                ? "sign in to ask"
+                : (answer.personal_question ? "not in your record" : "not in the corpus"))
+            : answer.personal ? "answered from your record" : "answered");
 
       // PUPA has said what she had to say, and then she cleans her paw,
       // which is how a cat says thank you.
       pupa.setCostume(pupa.work && pupa.work !== "everyday" ? pupa.work : outfitForTheDay());
       pupa.setState("happy");
-      pupa.say(answer.refused
-        ? "I could not find that in the documents."
-        : (answer.personal ? "That came from your own record." : "Here it is."), 3600);
+      pupa.say(failed
+        ? "The model could not be reached, so I had nothing to say."
+        : (answer.refused
+            ? "I could not find that in the documents."
+            : (answer.personal ? "That came from your own record." : "Here it is.")), 3600);
       pupa.lickLater = true;
       setTimeout(function () {
         if (pupa.pointing) {

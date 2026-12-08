@@ -447,7 +447,11 @@ class TestTheRecordWhenTheModelFails(unittest.TestCase):
         answer = assistant.ask("my class schedule", personal=context)
         self.assertFalse(answer.refused, answer.refusal_reason)
         self.assertIn("CSE403", answer.text)
-        self.assertIn("backend failed", " ".join(answer.warnings))
+        # The reason the backend failed is not a warning about the
+        # sources: it is kept apart, so that the interface can say it
+        # under its own heading.
+        self.assertIn("backend failed", " ".join(answer.backend_notes))
+        self.assertNotIn("backend failed", " ".join(answer.warnings))
 
 
 class TestTheStudentsOwnRowsComeFirst(unittest.TestCase):

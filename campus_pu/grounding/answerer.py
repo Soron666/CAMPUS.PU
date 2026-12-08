@@ -227,6 +227,15 @@ class Answer:
     elapsed_ms: float = 0.0
     retrieval: dict[str, Any] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
+    #: Notes that are about the **backend** rather than about the
+    #: sources or about the answer: the allowance ran out, the model
+    #: was retired, the network was not there.  They are kept apart
+    #: from the warnings because they are not a warning about the
+    #: answer -- they are the reason the answer is a quotation, or the
+    #: reason there is no answer at all.  The interface says them
+    #: under their own heading, so that a spent allowance is not read
+    #: as "check the sources".
+    backend_notes: list[str] = field(default_factory=list)
     #: True when the question was understood as a follow-up to the
     #: previous turn.  It says how the answer was *reached*, not how good
     #: it is.
@@ -284,6 +293,7 @@ class Answer:
             "retrieved_documents": self.retrieved_documents,
             "retrieval": self.retrieval,
             "warnings": self.warnings,
+            "backend_notes": self.backend_notes,
             "follow_up": self.follow_up,
             "context_used": self.context_used,
             "personal": self.personal,
@@ -3171,7 +3181,7 @@ class GroundedAssistant:
                     retrieval=prepared.search.to_dict(),
                     provider=self.provider.name,
                     model=getattr(self.provider, "model", ""),
-                    warnings=[
+                    backend_notes=[
                         "The model did not answer, so the passages that hold "
                         "the answer are quoted instead."
                     ],
@@ -3282,7 +3292,7 @@ class GroundedAssistant:
             retrieval=prepared.search.to_dict(),
             provider=self.provider.name,
             model=getattr(self.provider, "model", ""),
-            warnings=[warning],
+            backend_notes=[warning],
             follow_up=prepared.follow_up,
             context_used=prepared.context_used,
             personal=True,
@@ -3377,7 +3387,7 @@ class GroundedAssistant:
             retrieval=prepared.search.to_dict(),
             provider=self.provider.name,
             model=getattr(self.provider, "model", ""),
-            warnings=[
+            backend_notes=[
                 note
                 or (
                     "The model backend failed, so your own record is quoted "
@@ -3529,7 +3539,8 @@ class GroundedAssistant:
             text += note
 
         report = verify_citations(text, prepared.source_map)
-        warnings = list(warnings or []) + [
+        warnings = list(warnings or [])
+        backend_notes = [
             "The model did not answer this question, so the passage "
             "from your own document is quoted instead."
         ]
@@ -3554,6 +3565,7 @@ class GroundedAssistant:
             model="",
             retrieval=prepared.search.to_dict(),
             warnings=warnings,
+            backend_notes=backend_notes,
             follow_up=prepared.follow_up,
             context_used=prepared.context_used,
             personal=prepared.personal_sufficient,
@@ -3573,6 +3585,11 @@ class GroundedAssistant:
         """Turn generated text into a verified answer, or into a refusal."""
 
         warnings: list[str] = []
+        # The notes that are about the backend rather than about the
+        # sources.  They are kept apart all the way through, so that
+        # the interface can say "the model backend failed" instead of
+        # "check the sources".
+        backend_notes: list[str] = []
         personal = prepared.personal_sufficient
         notes = prepared.personal_notes
         # The confidence of an answer that rests on the student's own
@@ -3595,10 +3612,10 @@ class GroundedAssistant:
             # than the student being told that a quota ran out.
             fallback = self._supplied_fallback(prepared)
             if fallback is not None:
-                fallback.warnings.append(f"The model backend failed: {error}")
+                fallback.backend_notes.append(f"The model backend failed: {error}")
                 return fallback
 
-            warnings.append(f"The model backend failed: {error}")
+            backend_notes.append(f"The model backend failed: {error}")
 
             # The backend failed, but the student's own record is right
             # there.  An empty answer tells the student nothing; their
@@ -3622,6 +3639,7 @@ class GroundedAssistant:
                 provider=provider,
                 model=model,
                 warnings=warnings,
+                backend_notes=backend_notes,
                 follow_up=prepared.follow_up,
                 context_used=prepared.context_used,
                 personal=personal,
@@ -3802,6 +3820,7 @@ class GroundedAssistant:
                 provider=provider,
                 model=model,
                 warnings=warnings,
+                backend_notes=backend_notes,
                 follow_up=prepared.follow_up,
                 context_used=prepared.context_used,
                 personal=personal,
@@ -3872,6 +3891,7 @@ class GroundedAssistant:
             model=model,
             retrieval=prepared.search.to_dict(),
             warnings=warnings,
+            backend_notes=backend_notes,
             follow_up=prepared.follow_up,
             context_used=prepared.context_used,
             personal=personal,
@@ -4001,7 +4021,7 @@ class GroundedAssistant:
             max_tokens=self.settings.llm_max_tokens,
         )
         if not result.ok:
-            answer.warnings.append(
+            answer.backend_notes.append(
                 "The model was asked a second time and the backend failed: "
                 f"{result.error}"
             )
