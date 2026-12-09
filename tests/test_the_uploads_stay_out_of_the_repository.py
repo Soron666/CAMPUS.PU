@@ -91,9 +91,11 @@ LENGTHS = {length for length, _digest in FORBIDDEN}
 INVENTED_IDS = ("241000001", "241000002", "241000003")
 INVENTED_NAMES = ("Rumana Haque", "Md. Imran Hossain", "Md. Sohan Islam")
 
-#: A row of a marks sheet, and the id or the name it carries.
+#: A row of a marks sheet, and the id or the name it carries.  The
+#: patterns are written with a space written as ``\s+`` so that the guard
+#: does not match its own source.
 ID_ROW = re.compile(r"\bId:\s*(\d{9,10})\b")
-NAME_ROW = re.compile(r"Student Name:\s*([^;\n]+)")
+NAME_ROW = re.compile(r"Student\s+Name:\s*([^;\n]+)")
 
 #: The files that are not text.
 NOT_TEXT = (".png", ".jpg", ".jpeg", ".gif", ".npy", ".pyc", ".db", ".key")
@@ -207,6 +209,7 @@ def digests() -> set[str]:
     return {digest for _length, digest in FORBIDDEN}
 
 
+@unittest.skipUnless((ROOT / ".git").exists(), "not a git checkout")
 class TestTheUploadsStayOutOfTheRepository(unittest.TestCase):
     """Nothing of the student's uploads is in the tree."""
 
