@@ -30,7 +30,10 @@ INSTALL = pathlib.Path(r"C:\Users\Rasel-HR\Desktop\CAMPUS.PU (7)\CAMPUS.PU")
 sys.path.insert(0, str(INSTALL))
 
 BASE = "http://127.0.0.1:8077"
-STUDENT = "241000001@student.presidency.edu.bd"
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from find_the_local_account import the_student_account
+
+STUDENT = the_student_account()
 
 #: What the PDF says.  The words are unusual on purpose: if the answer
 #: quotes this sentence, the document really was reached.

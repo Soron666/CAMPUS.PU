@@ -621,7 +621,7 @@
       "expected_keywords": [],
       "verdict": "answered",
       "missing_keywords": [],
-      "answer": "CSE401 is taught by sumayiar [P2].",
+      "answer": "CSE401 is taught by sumaiyakarim [P2].",
       "refused": false,
       "failed": false,
       "sources": [
@@ -776,7 +776,7 @@
       "expected_keywords": [],
       "verdict": "answered",
       "missing_keywords": [],
-      "answer": "Your document \"LAB Exam routine cse\" says [S3]:\n\nPresidency University LAB. FINAL Examination Schedule (Fall 2026) CSE Weekend SL: 3; Date: 19 January 27 Friday; Course Code: CSE402; Section: 19; Time: 8:00 AM - 9:30 AM; Total Students: 23; Room: 512; Course Teacher: munzer [S3]",
+      "answer": "Your document \"LAB Exam routine cse\" says [S3]:\n\nPresidency University LAB. FINAL Examination Schedule (Fall 2026) CSE Weekend SL: 3; Date: 19 January 27 Tuesday; Course Code: CSE402; Section: 19; Time: 8:00 AM - 9:30 AM; Total Students: 23; Room: 512; Course Teacher: rasedulislam [S3]",
       "refused": false,
       "failed": false,
       "sources": [
@@ -831,7 +831,7 @@
       "expected_keywords": [],
       "verdict": "answered",
       "missing_keywords": [],
-      "answer": "Your lab exams are:\n- CSE402, Section 19: 8:00 AM - 9:30 AM, Room 512, teacher munzer [P2]\n- CSE471, Section 17: 5:25 PM - 6:55 PM, Room 215, teacher mubashwir [P2]",
+      "answer": "Your lab exams are:\n- CSE402, Section 19: 8:00 AM - 9:30 AM, Room 512, teacher rasedulislam [P2]\n- CSE471, Section 17: 5:25 PM - 6:55 PM, Room 215, teacher mustafizurrahman [P2]",
       "refused": false,
       "failed": false,
       "sources": [
@@ -886,7 +886,7 @@
       "expected_keywords": [],
       "verdict": "answered",
       "missing_keywords": [],
-      "answer": "The CSE471 final exam is on 19 January 27 Friday, 5:25 PM - 6:55 PM, Room 215, with Course Teacher mubashwir [S2].",
+      "answer": "The CSE471 final exam is on 19 January 27 Tuesday, 5:25 PM - 6:55 PM, Room 215, with Course Teacher mustafizurrahman [S2].",
       "refused": false,
       "failed": false,
       "sources": [
@@ -941,7 +941,7 @@
       "expected_keywords": [],
       "verdict": "answered",
       "missing_keywords": [],
-      "answer": "Your document \"LAB Exam routine cse\" says [S3]:\n\nPresidency University LAB. FINAL Examination Schedule (Fall 2026) CSE Weekend SL: 3; Date: 19 January 27 Friday; Course Code: CSE402; Section: 19; Time: 8:00 AM - 9:30 AM; Total Students: 23; Room: 512; Course Teacher: munzer [S3]",
+      "answer": "Your document \"LAB Exam routine cse\" says [S3]:\n\nPresidency University LAB. FINAL Examination Schedule (Fall 2026) CSE Weekend SL: 3; Date: 19 January 27 Tuesday; Course Code: CSE402; Section: 19; Time: 8:00 AM - 9:30 AM; Total Students: 23; Room: 512; Course Teacher: rasedulislam [S3]",
       "refused": false,
       "failed": false,
       "sources": [
@@ -1021,7 +1021,7 @@
       "expected_keywords": [],
       "verdict": "answered",
       "missing_keywords": [],
-      "answer": "Your document \"LAB Exam routine CSE\" says [S2]:\n\n. 26 2026; Course Code: CSE403; Sec.: 17; Time: 8:00 AM - 10:00 AM; Adv. Std.: 20; Room: 512; Invigilator: shasanul, owaliur; Course Teacher: shasanul [S2]",
+      "answer": "Your document \"LAB Exam routine CSE\" says [S2]:\n\n. 26 2026; Course Code: CSE403; Sec.: 17; Time: 8:00 AM - 10:00 AM; Adv. Std.: 20; Room: 512; Invigilator: nayeemrahman, asifiqbal; Course Teacher: nayeemrahman [S2]",
       "refused": false,
       "failed": false,
       "sources": [
@@ -1078,7 +1078,7 @@
       ],
       "verdict": "answered",
       "missing_keywords": [],
-      "answer": "The courses you are registered for this semester are:\n- CSE401: Software Engineering (Credit: 3.00, Section: 19, Faculty: sumayiar, Semester: Fall-26) [P1]\n- CSE402: Software Engineering Laboratory (Credit: 1.00, Section: 19, Faculty: munzer, Semester: Fall-26) [P1]\n- CSE403: Internet and Web Technologies (Credit: 3.00, Section: 17, Faculty: shasanul, Semester: Fall-26) [P1]\n- CSE437: Machine Learning (Credit: 3.00, Section: 19, Faculty: shasanul, Semester: Fall-26) [P1]\n- CSE471: Directed Research (Credit: 1.00, Section: 17, Faculty: mubashwir, Semester: Fall-26) [P1]\n- CSE491: Capstone Desig",
+      "answer": "The courses you are registered for this semester are:\n- CSE401: Software Engineering (Credit: 3.00, Section: 19, Faculty: sumaiyakarim, Semester: Fall-26) [P1]\n- CSE402: Software Engineering Laboratory (Credit: 1.00, Section: 19, Faculty: rasedulislam, Semester: Fall-26) [P1]\n- CSE403: Internet and Web Technologies (Credit: 3.00, Section: 17, Faculty: nayeemrahman, Semester: Fall-26) [P1]\n- CSE437: Machine Learning (Credit: 3.00, Section: 19, Faculty: nayeemrahman, Semester: Fall-26) [P1]\n- CSE471: Directed Research (Credit: 1.00, Section: 17, Faculty: mustafizurrahman, Semester: Fall-26) [P1]\n- CSE491: Capstone Desig",
       "refused": false,
       "failed": false,
       "sources": [
@@ -1726,7 +1726,7 @@
       "expected_keywords": [],
       "verdict": "answered",
       "missing_keywords": [],
-      "answer": "Your uploaded exam routine contains the following information:\n\n| SL | Date | Course Code | Section | Time | Total Students | Room | Course Teacher |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| 1 | 19 January 27 Friday | PHY111 | 15 | 3:50 PM - 5:20 PM | 42 | 510 | shahrier |\n| 2 | 19 January 27 Friday | EEE405 | 15 | 3:50 PM - 5:20 PM | 17 | 413 | tzaman |\n| 3 | 19 January 27 Friday | EEE475 | 15 | 3:50 PM - 5:20 PM | 25 | 513 | amamb |\n| 3 | 19 January 27 Friday | CSE471 | 17 | 5:25 PM - 6:55 PM | 18 | 324 | mubashwir |\n| 4 | 19 January 27 Friday | PHY108 | 18 | 5:25 PM ",
+      "answer": "Your uploaded exam routine contains the following information:\n\n| SL | Date | Course Code | Section | Time | Total Students | Room | Course Teacher |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| 1 | 19 January 27 Tuesday | PHY111 | 15 | 3:50 PM - 5:20 PM | 42 | 510 | shafiqrahman |\n| 2 | 19 January 27 Tuesday | EEE405 | 15 | 3:50 PM - 5:20 PM | 17 | 413 | habiburrahman |\n| 3 | 19 January 27 Tuesday | EEE475 | 15 | 3:50 PM - 5:20 PM | 25 | 513 | tanvirhasan |\n| 3 | 19 January 27 Tuesday | CSE471 | 17 | 5:25 PM - 6:55 PM | 18 | 324 | mustafizurrahman |\n| 4 | 19 January 27 Tuesday | PHY108 | 18 | 5:25 PM ",
       "refused": false,
       "failed": false,
       "sources": [
@@ -2484,7 +2484,7 @@
       "expected_keywords": [],
       "verdict": "answered",
       "missing_keywords": [],
-      "answer": "The CSE322 exam date and related entries from the sources are:\n\n- CSE322, Section 19: Date: 19 January 27 Friday, Time: 2:15 PM - 3:45 PM, Total Students: 5, Room: 306, Course Teacher: rakesh [S1]\n- CSE322, Section 17: Date: 19 January 27 Friday, Time: 8:00 AM - 9:30 AM, Total Students: 40, Room: 219, Course Teacher: shafiul [S2]\n- CSE322, Section 18: Date: 19 January 27 Friday, Time: 8:00 AM - 9:30 AM, Total Students: 12, Room: 215, Course Teacher: mubashwir [S2]\n- CSE322 presentation: 4 May 2026 in Room 301 (submission deadline 7 May 2026) [S4]\n- CSE322 viva: 9 June 2026 at ten in ",
+      "answer": "The CSE322 exam date and related entries from the sources are:\n\n- CSE322, Section 19: Date: 19 January 27 Tuesday, Time: 2:15 PM - 3:45 PM, Total Students: 5, Room: 306, Course Teacher: rakibhassan [S1]\n- CSE322, Section 17: Date: 19 January 27 Tuesday, Time: 8:00 AM - 9:30 AM, Total Students: 40, Room: 219, Course Teacher: shafiul [S2]\n- CSE322, Section 18: Date: 19 January 27 Tuesday, Time: 8:00 AM - 9:30 AM, Total Students: 12, Room: 215, Course Teacher: mustafizurrahman [S2]\n- CSE322 presentation: 4 May 2026 in Room 301 (submission deadline 7 May 2026) [S4]\n- CSE322 viva: 9 June 2026 at ten in ",
       "refused": false,
       "failed": false,
       "sources": [
@@ -2539,7 +2539,7 @@
       "expected_keywords": [],
       "verdict": "answered",
       "missing_keywords": [],
-      "answer": "Your document \"LAB Exam routine cse\" says [S3]:\n\nd SL: 4; Date: 19 January 27 Friday; Course Code: CHE103; Section: 17; Time: 2:15 PM - 3:45 PM; Total Students: 9; Room: 306; Course Teacher: anowarh [S3]\n\nPresidency University LAB. FINAL Examination Schedule (Fall 2026) CSE Weekend SL: 1; Date: 19 January 27 Friday; Course Code: CSE207; Section: 17; Time: 3:50 PM - 5:20 PM; Total Students: 37; Room: 306; Course Teacher: reyazul [S3]\n\nPresidency University LAB. FINAL Examination Schedule (Fall 2026) CSE Weekend SL: 2; Date: 19 January 27 Friday; Course Code: CSE207; Section: 19; Time: 3:50 P",
+      "answer": "Your document \"LAB Exam routine cse\" says [S3]:\n\nd SL: 4; Date: 19 January 27 Tuesday; Course Code: CHE103; Section: 17; Time: 2:15 PM - 3:45 PM; Total Students: 9; Room: 306; Course Teacher: anowarh [S3]\n\nPresidency University LAB. FINAL Examination Schedule (Fall 2026) CSE Weekend SL: 1; Date: 19 January 27 Tuesday; Course Code: CSE207; Section: 17; Time: 3:50 PM - 5:20 PM; Total Students: 37; Room: 306; Course Teacher: rehnanahmed [S3]\n\nPresidency University LAB. FINAL Examination Schedule (Fall 2026) CSE Weekend SL: 2; Date: 19 January 27 Tuesday; Course Code: CSE207; Section: 19; Time: 3:50 P",
       "refused": false,
       "failed": false,
       "sources": [
@@ -2638,7 +2638,7 @@
       "expected_keywords": [],
       "verdict": "answered",
       "missing_keywords": [],
-      "answer": "- Course Code: CSE402, Section: 19, Date: 19 January 27 Friday, Time: 8:00 AM - 9:30 AM, Room: 512, Course Teacher: munzer [S4]\n- Course Code: CSE471, Section: 17, Date: 19 January 27 Friday, Time: 5:25 PM - 6:55 PM, Room: 215, Course Teacher: mubashwir [S3]",
+      "answer": "- Course Code: CSE402, Section: 19, Date: 19 January 27 Tuesday, Time: 8:00 AM - 9:30 AM, Room: 512, Course Teacher: rasedulislam [S4]\n- Course Code: CSE471, Section: 17, Date: 19 January 27 Tuesday, Time: 5:25 PM - 6:55 PM, Room: 215, Course Teacher: mustafizurrahman [S3]",
       "refused": false,
       "failed": false,
       "sources": [
@@ -3025,7 +3025,7 @@
       "expected_keywords": [],
       "verdict": "answered",
       "missing_keywords": [],
-      "answer": "আপনার ল্যাব এক্সামের সময়সূচী নিচে দেওয়া হলো:\n\n* CSE402, section 19: 8:00 AM - 9:30 AM, Room 512, teacher munzer [P2]\n* CSE471, section 17: 5:25 PM - 6:55 PM, Room 215, teacher mubashwir [P2]",
+      "answer": "আপনার ল্যাব এক্সামের সময়সূচী নিচে দেওয়া হলো:\n\n* CSE402, section 19: 8:00 AM - 9:30 AM, Room 512, teacher rasedulislam [P2]\n* CSE471, section 17: 5:25 PM - 6:55 PM, Room 215, teacher mustafizurrahman [P2]",
       "refused": false,
       "failed": false,
       "sources": [

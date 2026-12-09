@@ -280,7 +280,7 @@ sat there holding the answer. The record is now quoted when the backend
 fails.
 
 **The passages are one line per row.** A model handed
-"SL: 2; Date: 19 January 27 Friday; Course Code: EEE311; ..." copies
+"SL: 2; Date: 19 January 27 Tuesday; Course Code: EEE311; ..." copies
 it out, and a student reading the copy learns nothing they could not
 have read off the page themselves. The rows are now
 "EEE311, section 16, 2:15 PM - 3:45 PM, Room 404" — evidence the model
@@ -292,9 +292,9 @@ A PDF was read as prose and nothing else: `pdfplumber`'s
 Examination Schedule** it produced this:
 
 ```
-1 CSE207 15 8:00 AM 31 510 archishman
+1 CSE207 15 8:00 AM 31 510 rakibuddin
 9:30 AM
-2 EEE311 15 30 513 mushfika
+2 EEE311 15 30 513 sharminakter
 ```
 
 The time on the second line belongs to the *second* course, and there
@@ -320,9 +320,9 @@ The loader now asks for the table as well as the text
   can match:
 
   ```
-  SL: 1; Date: 19 January 27 Friday; Course Code: EEE311;
+  SL: 1; Date: 19 January 27 Tuesday; Course Code: EEE311;
   Section: 16; Time: 2:15 PM - 3:45 PM; Total Students: 27;
-  Room: 404; Course Teacher: archishman
+  Room: 404; Course Teacher: rakibuddin
   ```
 
   Two courses ran in one slot -- three courses, in three rooms, between
@@ -388,8 +388,8 @@ What it looks like now, in the browser, signed in:
 >
 > | SL | Date | Course Code | Section | Time | Total Students | Room | Course Teacher |
 > | --- | --- | --- | --- | --- | --- | --- | --- |
-> | 2 | 19 January 27 Friday | EEE311 | 15 | 9:30 AM | 30 | 513 | mushfika |
-> | 1 | 19 January 27 Friday | EEE311 | 16 | 2:15 PM - 3:45 PM | 27 | 513 | archishman |
+> | 2 | 19 January 27 Tuesday | EEE311 | 15 | 9:30 AM | 30 | 513 | sharminakter |
+> | 1 | 19 January 27 Tuesday | EEE311 | 16 | 2:15 PM - 3:45 PM | 27 | 513 | rakibuddin |
 
 Both slots, not one -- the second was in the sixth passage, out of
 reach of the five the model is shown.

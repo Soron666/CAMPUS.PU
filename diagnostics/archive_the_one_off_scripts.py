@@ -48,7 +48,7 @@ DEFAULT_ARCHIVE = ROOT.parent / "_diagnostics_archive"
 TOOL = re.compile(
     r"^(verify|measure|check|shoot|probe|compare|audit|list|mark|class|"
     r"slow|show|dump|why|calibrate|gate|heading|chunk|question|strip|"
-    r"write|keep|ui|add|finalize|fix|patch_account|update_test|splice|"
+    r"write|keep|ui|add|finalize|find|fix|patch_account|update_test|splice|"
     r"archive_the_one_off_scripts)"
 )
 

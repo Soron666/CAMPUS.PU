@@ -172,7 +172,7 @@ class TestTheStudentsOwnRow(unittest.TestCase):
         broken = (
             "CSE403-17 Evaluations\r\nStudent\r\nNo.\r\nId\r\nCT1\r\nCT2\r\n"
             "Best 2\r\nMid Exam\r\nFinal\r\nAttendance\r\nTotal\r\nName\r\n"
-            "1\r\n241000003\r\nMd. Sohan Islam\r\n26\r\nNurmoham\r\n"
+            "1\r\n241000003\r\nMd. Sohan Islam\r\n26\r\nNasirud\r\n"
         )
         self.assertFalse(_names_the_student(broken, STUDENT_ID))
 

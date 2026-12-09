@@ -829,7 +829,7 @@ def _missing_fields(question: str, rows: list[Any]) -> list[str]:
     """The fields the question asked for that the shown rows do not carry.
 
     The record prints a class as "CSE402, section 19, Saturday
-    20:35-22:05, taught by munzer" -- and no room.  A student asking
+    20:35-22:05, taught by rasedulislam" -- and no room.  A student asking
     "which room is my CSE402 class in?" deserves to be told that the
     record does not say, rather than being given room 219 because two
     other classes meet there.
@@ -866,7 +866,7 @@ def _parse_register(facts: list[Any]) -> list[RegisteredCourse]:
 
     SIMS prints them as a table, and the reader turns each row into
     labelled values ("No.: 1; Code: CSE401; Course Title: Software
-    Engineering; Section: 19; Credit: 3.00; Faculty: sumayiar;
+    Engineering; Section: 19; Credit: 3.00; Faculty: sumaiyakarim;
     Semester: Fall-26").  The code is the thing a schedule document
     can be matched against, and the section is the thing that says
     which run of it is the student's.

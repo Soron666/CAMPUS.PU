@@ -35,15 +35,15 @@ from campus_pu.personal import (
 #: The register of a student taking six courses.
 REGISTER = [
     "No.: 1; Code: CSE401; Course Title: Software Engineering; Section: 19; "
-    "Credit: 3.00; Faculty: sumayiar; Semester: Fall-26",
+    "Credit: 3.00; Faculty: sumaiyakarim; Semester: Fall-26",
     "No.: 2; Code: CSE402; Course Title: Software Engineering Laboratory; "
-    "Section: 19; Credit: 1.00; Faculty: munzer; Semester: Fall-26",
+    "Section: 19; Credit: 1.00; Faculty: rasedulislam; Semester: Fall-26",
     "No.: 3; Code: CSE403; Course Title: Internet and Web Technologies; "
-    "Section: 17; Credit: 3.00; Faculty: shasanul; Semester: Fall-26",
+    "Section: 17; Credit: 3.00; Faculty: nayeemrahman; Semester: Fall-26",
     "No.: 4; Code: CSE437; Course Title: Machine Learning; Section: 19; "
-    "Credit: 3.00; Faculty: shasanul; Semester: Fall-26",
+    "Credit: 3.00; Faculty: nayeemrahman; Semester: Fall-26",
     "No.: 5; Code: CSE471; Course Title: Directed Research; Section: 17; "
-    "Credit: 1.00; Faculty: mubashwir; Semester: Fall-26",
+    "Credit: 1.00; Faculty: mustafizurrahman; Semester: Fall-26",
     "No.: 6; Code: CSE491; Course Title: Capstone Design Project I; "
     "Section: 5; Credit: 2.00; Faculty: shahid; Semester: Fall-26",
 ]
@@ -64,12 +64,12 @@ PROFILE = [
 
 #: Two rows of an exam routine.
 DOCUMENT_ROWS = [
-    "SL: 1; Date: 19 January 27 Friday; Course Code: CSE207; Section: 15; "
-    "Time: 8:00 AM; Total Students: 31; Room: 307; Course Teacher: shasanul",
-    "SL: 2; Date: 19 January 27 Friday; Course Code: EEE311; Section: 15; "
-    "Time: 9:30 AM; Total Students: 30; Room: 404; Course Teacher: shasanul",
-    "SL: 3; Date: 19 January 27 Friday; Course Code: EEE323; Section: 15; "
-    "Time: 9:35 AM; Total Students: 47; Room: 307; Course Teacher: ahmmad",
+    "SL: 1; Date: 19 January 27 Tuesday; Course Code: CSE207; Section: 15; "
+    "Time: 8:00 AM; Total Students: 31; Room: 307; Course Teacher: nayeemrahman",
+    "SL: 2; Date: 19 January 27 Tuesday; Course Code: EEE311; Section: 15; "
+    "Time: 9:30 AM; Total Students: 30; Room: 404; Course Teacher: nayeemrahman",
+    "SL: 3; Date: 19 January 27 Tuesday; Course Code: EEE323; Section: 15; "
+    "Time: 9:35 AM; Total Students: 47; Room: 307; Course Teacher: shahriarhossain",
 ]
 
 
@@ -83,7 +83,7 @@ class TestTheSumIsMadeInCode(unittest.TestCase):
             "profile_values": PROFILE,
             "exam_rows": DOCUMENT_ROWS,
             "document_rows": DOCUMENT_ROWS,
-            "today": datetime.date(2026, 11, 26),
+            "today": datetime.date(2027, 1, 18),
         }
         options.update(kwargs)
         return calculate(question, **options)
@@ -142,7 +142,7 @@ class TestTheSumIsMadeInCode(unittest.TestCase):
             "Which teacher takes the most courses in my uploaded schedule?"
         )
         self.assertIsNotNone(result)
-        self.assertIn("shasanul", result.summary)
+        self.assertIn("nayeemrahman", result.summary)
 
     def test_a_question_that_is_not_arithmetic_is_left_alone(self):
         self.assertIsNone(self._calculate("What is my CGPA?"))
@@ -194,7 +194,7 @@ class TestTheRecordRoutesTheQuestion(unittest.TestCase):
         rows = [
             type("Row", (), {"text": "Course: CSE402; Section: 19; Day: Saturday; "
                                      "Start: 20:35:00; End: 22:05:00; "
-                                     "Faculty: munzer"})(),
+                                     "Faculty: rasedulislam"})(),
         ]
         missing = _missing_fields("Which room is my CSE402 class in?", rows)
         self.assertIn("room", missing)
@@ -202,7 +202,7 @@ class TestTheRecordRoutesTheQuestion(unittest.TestCase):
     def test_the_room_the_record_has_is_not_reported_missing(self):
         rows = [
             type("Row", (), {"text": "Course: CSE403; Section: 17; Day: Friday; "
-                                     "Room: 219; Faculty: shasanul"})(),
+                                     "Room: 219; Faculty: nayeemrahman"})(),
         ]
         missing = _missing_fields("Which room is my CSE403 class in?", rows)
         self.assertNotIn("room", missing)

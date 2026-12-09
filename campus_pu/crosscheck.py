@@ -125,12 +125,12 @@ class ScheduleRow:
     def summary(self) -> str:
         """The row in one line, without the labels.
 
-        The raw row is "SL: 2; Date: 19 January 27 Friday; Course Code:
+        The raw row is "SL: 2; Date: 19 January 27 Tuesday; Course Code:
         EEE311; Section: 16; Time: 2:15 PM - 3:45 PM; Total Students:
-        27; Room: 404; Course Teacher: archishman".  A model handed
+        27; Room: 404; Course Teacher: rakibuddin".  A model handed
         that will copy it out, and a student reading the copy learns
         nothing.  One line -- "EEE311, section 16, 2:15 PM - 3:45 PM,
-        Room 404, teacher archishman" -- is evidence the model has to
+        Room 404, teacher rakibuddin" -- is evidence the model has to
         turn into an answer.
         """
 

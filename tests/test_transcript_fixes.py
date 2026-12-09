@@ -212,9 +212,9 @@ class TestTheScheduleIsTheStudentsOwn(unittest.TestCase):
 
         body = (
             "CSE Weekend FINAL Schedule - Fall 2026 (theory)\n"
-            "No.: 42; Date: 18 January 27 Friday; Course Code: CSE401; Sec.: 19; "
+            "No.: 42; Date: 18 January 27 Monday; Course Code: CSE401; Sec.: 19; "
             "Time: 10:30 AM - 12:30 PM; Room: 215\n"
-            "No.: 2; Date: 4 January 27 Friday; Course Code: CSE437; Sec.: 17; "
+            "No.: 2; Date: 4 January 27 Monday; Course Code: CSE437; Sec.: 17; "
             "Time: 8:00 AM - 10:00 AM"
         )
         notes = _day_notes("only 18", [body])

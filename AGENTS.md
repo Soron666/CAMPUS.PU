@@ -346,7 +346,7 @@ python scripts/rescore_eval.py reports/eval.json   # re-score without re-running
   evidence answered no extra question and let one more unanswerable
   question through, so it was dropped.
 * **A table in a PDF is a table, not a paragraph.** Read as prose, the
-  exam routine comes out as "1 CSE207 15 8:00 AM 31 510 archishman",
+  exam routine comes out as "1 CSE207 15 8:00 AM 31 510 rakibuddin",
   with the time of the *next* row on a line of its own and no way to
   tell whose time it is, and a question about one course cannot be
   answered from it. So `corpus/loaders.py` asks pdfplumber for the
@@ -2094,6 +2094,31 @@ behaviour, update the docstring -- these are quoted in the report.
      non-loopback ``--host`` with no password is refused, with the
      reason and what to do about it, rather than being allowed to
      happen by accident.
+204. **The student's uploads stay out of the repository, and so does
+     anything copied out of them.**  The repository is public.  The
+     uploads are the student's own files -- a marks sheet that carries
+     the names and the marks of real students, an exam routine, a viva
+     notice, a CV that belongs to somebody else -- and the student puts
+     them into the corpus through the app.  They are not kept in the
+     tree, and neither is a row copied out of them: a fixture that
+     quotes a real row is the same leak, one row at a time.
+     So a test that needs a row of a marks sheet **invents** one, and so
+     does a document that needs a row of a routine.  The shape is kept --
+     a row is still a row, and the code still parses it -- and the
+     values are nobody's.  The names of the university's staff are the
+     one thing that stays as they are: they are on the university's own
+     pages, which are in the corpus, and they are public there.  In a
+     row of a routine they are replaced as well, because a row that
+     names them is the upload's content.
+     The **built index** is the worst of it: it holds the text of every
+     document, the uploads included, so it is a build output and not a
+     source, and it is not tracked.
+     The student's own address is read from the machine as well
+     (``data/student_account.txt``, which git ignores), because a public
+     repository should not carry a student's university address either.
+     And the guard that holds all this up keeps the strings **as
+     digests**: a guard that named them would put them straight back
+     into the repository, which is the one thing it is there to stop.
 ## Things that are known to be awkward
 
 * **The local model is gone.** Gemini is the only real backend, and there is

@@ -231,7 +231,7 @@ def _pdf_resolve_merges(
     the middle of the span, which is where the drawing put it -- and the
     row underneath has nothing in it at all.  Read naively, the first
     row of an exam routine comes out as "1 CSE207 15 8:00 AM 31 510
-    archishman" and the second as "2 EEE311 15 30 513 mushfika", with
+    rakibuddin" and the second as "2 EEE311 15 30 513 sharminakter", with
     the second row's time sitting on a line of its own and no way to
     tell whose time it is.
 
@@ -436,7 +436,7 @@ def _load_pdf_pages(path: Path) -> tuple[list[Page], int]:
 
     The prose and the tables are kept apart on purpose.  A table read as
     prose loses its columns -- "1 CSE207 15 8:00 AM 31 510
-    archishman" says nothing about which number is the room -- and the
+    rakibuddin" says nothing about which number is the room -- and the
     question "when is the EEE311 lab exam" cannot be answered from it,
     because the row it needs is not a row any more.
 

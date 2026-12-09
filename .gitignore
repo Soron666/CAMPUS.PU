@@ -56,3 +56,10 @@ corpus/manual/
 # The scratch directories the tools leave behind.
 .pytest_cache/
 .mypy_cache/
+# The built index.  It is made from the corpus by `python -m campus_pu
+# ingest`, and it is made again whenever the corpus changes -- so it is
+# a build output and not a source.  It is also where the student's own
+# uploads end up: the index holds the text of every document, and the
+# uploads are kept out of this repository on purpose.  Committing the
+# index would have put them in, one chunk at a time.
+index/

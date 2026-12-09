@@ -47,7 +47,7 @@ def _course(name="263 CSE403.17 Internet and Web Technologies", assignments=None
         "id": "c1",
         "name": name,
         "section": "17",
-        "teacher": "shasanul",
+        "teacher": "nayeemrahman",
         "assignments": list(assignments or []),
         "error": "",
     }
@@ -222,7 +222,7 @@ class TestTheWarningKnowsWhoseRowItIs(unittest.TestCase):
 
     def test_a_schedule_row_has_a_time_and_a_room(self):
         assistant = self._assistant()
-        blocks = ["CSE401, section 19, 4 January 27 Friday, 8:00 AM - 10:00 AM, Room 217"]
+        blocks = ["CSE401, section 19, 4 January 27 Monday, 8:00 AM - 10:00 AM, Room 217"]
         self.assertTrue(assistant._holds_a_time_and_a_room(blocks))
 
 

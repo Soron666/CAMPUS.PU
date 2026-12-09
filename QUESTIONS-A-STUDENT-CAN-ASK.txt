@@ -88,7 +88,7 @@ The answer is in your own student record.  Sign in and it is yours alone.
 
   [R022]  Who is the invigilator for my exam?
         The SIMS exam page is a menu, but the student's own uploaded exam
-        routine names the invigilator -- 'Invigilator: shasanul, owaliur' --
+        routine names the invigilator -- 'Invigilator: nayeemrahman, asifiqbal' --
         so the answer is read out of the student's own document.
 
   [R023]  Which courses am I registered for this semester?

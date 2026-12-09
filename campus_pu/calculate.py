@@ -130,7 +130,7 @@ class Calculation:
 
 #: The rows that hold a course and its credits, as they come out of the
 #: register: "No.: 1; Code: CSE401; Course Title: Software Engineering;
-#: Section: 19; Credit: 3.00; Faculty: sumayiar; Semester: Fall-26".
+#: Section: 19; Credit: 3.00; Faculty: sumaiyakarim; Semester: Fall-26".
 _CREDIT_ROW = re.compile(
     r"Code:\s*(?P<code>[A-Za-z]{2,5}\d{2,4}).*?Credit:\s*(?P<credit>\d+(?:\.\d+)?)",
     re.IGNORECASE | re.DOTALL,
@@ -149,8 +149,8 @@ _STUDENTS_ROW = re.compile(
     r"Total\s+Students\s*[:=]\s*(?P<students>[\d,]+)", re.IGNORECASE
 )
 
-#: A row of a schedule that says who teaches it: "Course Teacher: shasanul"
-#: or "Teacher: shasanul".
+#: A row of a schedule that says who teaches it: "Course Teacher: nayeemrahman"
+#: or "Teacher: nayeemrahman".
 _TEACHER_ROW = re.compile(
     r"(?:Course\s*Teacher|Teacher|Faculty)\s*[:=]\s*(?P<teacher>[^;]+)",
     re.IGNORECASE,

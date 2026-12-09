@@ -81,3 +81,18 @@ Each splice is idempotent and fails loudly if its anchor is missing, so
 a file that has moved is an error rather than a silent double-insert.
 **Every backslash in a splice is built with `chr(92)`**, which
 `splice.py` exports as `B`.
+
+## The account the live checks sign in as
+
+The live checks point at the service running on this machine and sign in
+as the student who owns it. The address is **not** in the repository:
+it is read from `data/student_account.txt`, which git ignores because it
+belongs to the machine and not to the project.
+
+```
+data/student_account.txt      one address on one line
+```
+
+`find_the_local_account.py` reads it, and falls back to the environment
+(`CAMPUS_PU_ACCOUNT`) and then to a placeholder. The password is a
+secret and is never written down at all.

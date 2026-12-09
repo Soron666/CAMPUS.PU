@@ -594,7 +594,7 @@ def _personal_source(
     )
 
 
-#: A date as a schedule row writes it: "18 January 27 Friday", "27
+#: A date as a schedule row writes it: "18 January 27 Monday", "27
 #: November 26 Friday".  The day comes first, which is what makes a
 #: bare number in a question readable as a day.
 _SCHEDULE_DATE = re.compile(r"\b(\d{1,2})\s+([A-Z][a-z]{2,8}\.?)\s*(\d{2,4})\b")

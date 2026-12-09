@@ -2,7 +2,7 @@
 
 The university's exam routine is a ruled grid: a course code, a time, a
 room, a teacher.  Read as prose -- which is all the loader used to do --
-it comes out as "1 CSE207 15 8:00 AM 31 510 archishman", with the time
+it comes out as "1 CSE207 15 8:00 AM 31 510 rakibuddin", with the time
 of the next row on a line of its own and no way to tell whose time it
 is.  A question about one course cannot be answered from that, and the
 answerer was right to refuse it.
@@ -83,10 +83,10 @@ def _ruled_pdf() -> bytes:
         _text(355, 688, "Room"),
         _text(55, 668, "CSE207"),
         _text(205, 668, "8:00 AM"),
-        _text(355, 668, "510"),
+        _text(355, 668, "307"),
         _text(55, 648, "EEE311"),
         _text(205, 648, "9:30 AM"),
-        _text(355, 648, "513"),
+        _text(355, 648, "404"),
     ]
     return _build_pdf("\n".join(lines))
 
@@ -97,15 +97,15 @@ def _ruled_pdf() -> bytes:
 #: a slot for the three that run in parallel.
 LAB_GRID = [
     ["SL", "Date", "Course\nCode", "Section", "Time", "Total\nStudents", "Room", "Course\nTeacher", "Signature"],
-    ["1", "19 January 27\nFriday", "CSE207", "15", "8:00 AM\n9:30 AM", "31", "510", "archishman", ""],
-    ["2", None, "EEE311", "15", None, "30", "513", "mushfika", ""],
-    ["1", None, "EEE323", "15", "9:35 AM\n11:05 AM", "47", "510", "muktadir", ""],
-    ["2", None, "CSE111", "15", None, "18", "513", "mushfika", ""],
-    ["1", None, "EEE207", "15", "11:10 AM\n12:40 PM", "20", "513", "sadiat", ""],
-    ["2", None, "CSE322", "15", None, "45", "510", "muktadir", ""],
-    ["1", None, "EEE311", "16", "2:15 PM\n3:45 PM", "27", "513", "archishman", ""],
-    ["2", None, "EEE312", "15", None, "48", "510", "muktadir", ""],
-    ["3", None, "CHE103", "15", None, "7", "413", "nurul", ""],
+    ["1", "19 January 27\nTuesday", "CSE207", "15", "8:00 AM\n9:30 AM", "31", "307", "rakibuddin", ""],
+    ["2", None, "EEE311", "15", None, "30", "404", "sharminakter", ""],
+    ["1", None, "EEE323", "15", "9:35 AM\n11:05 AM", "47", "307", "mostakim", ""],
+    ["2", None, "CSE111", "15", None, "18", "404", "sharminakter", ""],
+    ["1", None, "EEE207", "15", "11:10 AM\n12:40 PM", "20", "404", "tanvirahmmed", ""],
+    ["2", None, "CSE322", "15", None, "45", "307", "mostakim", ""],
+    ["1", None, "EEE311", "16", "2:15 PM\n3:45 PM", "27", "404", "rakibuddin", ""],
+    ["2", None, "EEE312", "15", None, "48", "307", "mostakim", ""],
+    ["3", None, "CHE103", "15", None, "7", "303", "jasminakter", ""],
 ]
 
 
@@ -160,14 +160,14 @@ class TestPdfTables(unittest.TestCase):
 
         grid = [
             ["Date", "Course", "Room"],
-            ["19 January 27\nFriday", "CSE207", "510"],
-            [None, "EEE311", "513"],
+            ["19 January 27\nTuesday", "CSE207", "307"],
+            [None, "EEE311", "404"],
         ]
         blocks = _pdf_table_blocks(grid)
 
         self.assertEqual(len(blocks), 2, blocks)
-        self.assertIn("Date: 19 January 27 Friday", blocks[0])
-        self.assertIn("Date: 19 January 27 Friday", blocks[1])
+        self.assertIn("Date: 19 January 27 Tuesday", blocks[0])
+        self.assertIn("Date: 19 January 27 Tuesday", blocks[1])
         self.assertIn("Course: EEE311", blocks[1])
 
     def test_a_time_cell_with_one_line_per_row_gives_each_row_its_time(self):
@@ -209,7 +209,7 @@ class TestPdfTables(unittest.TestCase):
         self.assertIn("Course Code: CSE207", first)
         self.assertIn("Time: 8:00 AM", first)
         self.assertIn("Room: 307", first)
-        self.assertIn("Course Teacher: archishman", first)
+        self.assertIn("Course Teacher: rakibuddin", first)
         self.assertIn("Total Students: 31", first)
 
         second = blocks[1]
@@ -224,15 +224,15 @@ class TestPdfTables(unittest.TestCase):
 
         # Every row carries the date, which is written once down the side.
         for block in blocks:
-            self.assertIn("Date: 19 January 27 Friday", block)
+            self.assertIn("Date: 19 January 27 Tuesday", block)
 
     def test_a_table_with_no_heading_is_written_as_it_stands(self):
-        grid = [["CSE207", "8:00 AM", "510"], ["EEE311", "9:30 AM", "513"]]
+        grid = [["CSE207", "8:00 AM", "307"], ["EEE311", "9:30 AM", "404"]]
         blocks = _pdf_table_blocks(grid)
 
         self.assertEqual(len(blocks), 2, blocks)
         self.assertIn("CSE207", blocks[0])
-        self.assertIn("510", blocks[0])
+        self.assertIn("307", blocks[0])
 
 
 if __name__ == "__main__":

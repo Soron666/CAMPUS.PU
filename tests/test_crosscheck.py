@@ -52,14 +52,14 @@ def register(*pairs: tuple[str, str]) -> list[RegisteredCourse]:
 
 #: A row out of a PDF table, in the shape the loader produces.
 ROW_EEE311_16 = (
-    "SL: 2; Date: 19 January 27 Friday; Course Code: EEE311; Section: 16; "
+    "SL: 2; Date: 19 January 27 Tuesday; Course Code: EEE311; Section: 16; "
     "Time: 2:15 PM - 3:45 PM; Total Students: 27; Room: 404; "
-    "Course Teacher: archishman"
+    "Course Teacher: rakibuddin"
 )
 ROW_CSE403_17 = (
-    "SL: 1; Date: 19 January 27 Friday; Course Code: CSE403; Section: 17; "
+    "SL: 1; Date: 19 January 27 Tuesday; Course Code: CSE403; Section: 17; "
     "Time: 3:50 PM - 5:20 PM; Total Students: 42; Room: 219; "
-    "Course Teacher: shasanul"
+    "Course Teacher: nayeemrahman"
 )
 
 
@@ -103,14 +103,14 @@ class TestTheSchedulesOwnSpelling(unittest.TestCase):
     """
 
     ROW_19 = (
-        "No.: 42; Date: 18 January 27 Friday; Course Code: CSE401; Sec.: 19; "
+        "No.: 42; Date: 18 January 27 Monday; Course Code: CSE401; Sec.: 19; "
         "Time: 10:30 AM - 12:30 PM; Adv. Std.: 23; Room: 215; "
-        "Course Teacher: sumayiar"
+        "Course Teacher: sumaiyakarim"
     )
     ROW_17 = (
-        "No.: 2; Date: 4 January 27 Friday; Course Code: CSE437; Sec.: 17; "
+        "No.: 2; Date: 4 January 27 Monday; Course Code: CSE437; Sec.: 17; "
         "Time: 8:00 AM - 10:00 AM; Adv. Std.: 40; Room: 219; "
-        "Invigilator: ahmmad, rakesh; Course Teacher: ahmmad"
+        "Invigilator: shahriarhossain, rakibhassan; Course Teacher: shahriarhossain"
     )
 
     def test_the_section_is_read_through_the_full_stop(self):

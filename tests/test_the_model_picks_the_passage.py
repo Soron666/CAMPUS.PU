@@ -64,9 +64,9 @@ def sources() -> list[PersonalSource]:
             title="Your SIMS record: courses",
             text="Your SIMS record -- courses\n"
             "No.: 1; Code: CSE401; Course Title: Software Engineering; "
-            "Section: 19; Credit: 3.00; Faculty: sumayiar; Semester: Fall-26\n"
+            "Section: 19; Credit: 3.00; Faculty: sumaiyakarim; Semester: Fall-26\n"
             "No.: 2; Code: CSE403; Course Title: Internet and Web Technologies; "
-            "Section: 17; Credit: 3.00; Faculty: shasanul; Semester: Fall-26",
+            "Section: 17; Credit: 3.00; Faculty: nayeemrahman; Semester: Fall-26",
         ),
         PersonalSource(label="P2", title="Your register", text=THE_REGISTER),
         PersonalSource(
@@ -288,7 +288,7 @@ class TestACourseOneLetterOut(unittest.TestCase):
             sims_api.Fact(
                 label=(
                     "No.: 3; Code: CSE403; Course Title: Internet and Web "
-                    "Technologies; Section: 17; Credit: 3.00; Faculty: shasanul; "
+                    "Technologies; Section: 17; Credit: 3.00; Faculty: nayeemrahman; "
                     "Semester: Fall-26"
                 ),
                 value="",

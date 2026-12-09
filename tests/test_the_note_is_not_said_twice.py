@@ -82,7 +82,7 @@ class TestTheNoteIsNotSaidTwice(unittest.TestCase):
         """The answer carries the note in the record's own words."""
 
         text = (
-            "Your next exam is CSE437, section 19, 4 January 27 Friday [P6].\n\n"
+            "Your next exam is CSE437, section 19, 4 January 27 Monday [P6].\n\n"
             + NOTE
         )
         self.assertTrue(self._said(NOTE, text))
@@ -91,7 +91,7 @@ class TestTheNoteIsNotSaidTwice(unittest.TestCase):
         """A model that repeats a note usually drops the parenthesis."""
 
         text = (
-            "Your next exam is CSE437, section 19, 4 January 27 Friday [P6].\n\n"
+            "Your next exam is CSE437, section 19, 4 January 27 Monday [P6].\n\n"
             "The exam page of your SIMS could not be read."
         )
         self.assertTrue(self._said(NOTE, text))
@@ -99,7 +99,7 @@ class TestTheNoteIsNotSaidTwice(unittest.TestCase):
     def test_a_note_the_answer_does_not_carry_is_not_said(self):
         """The box keeps the notes the answer does not carry."""
 
-        text = "Your next exam is CSE437, section 19, 4 January 27 Friday [P6]."
+        text = "Your next exam is CSE437, section 19, 4 January 27 Monday [P6]."
         self.assertFalse(self._said(NOTE, text))
 
     def test_the_note_of_another_connection_is_not_mistaken_for_this_one(self):
@@ -107,7 +107,7 @@ class TestTheNoteIsNotSaidTwice(unittest.TestCase):
 
         other = "SIMS is not connected for this account, so your own record could not be read."
         text = (
-            "Your next exam is CSE437, section 19, 4 January 27 Friday [P6].\n\n"
+            "Your next exam is CSE437, section 19, 4 January 27 Monday [P6].\n\n"
             + NOTE
         )
         self.assertFalse(self._said(other, text))

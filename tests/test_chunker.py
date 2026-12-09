@@ -204,9 +204,9 @@ class TestARowIsNeverCutInHalf(unittest.TestCase):
         return [
             Page(
                 text=(
-                    f"No.: {number}; Date: 18 January 27 Friday; Course Code: CSE401; "
+                    f"No.: {number}; Date: 18 January 27 Monday; Course Code: CSE401; "
                     f"Sec.: 19; Time: 10:30 AM - 12:30 PM; Room: 215; "
-                    f"Invigilator: owaliur, hossan; Course Teacher: owaliur"
+                    f"Invigilator: asifiqbal, hossainmiah; Course Teacher: asifiqbal"
                 ),
                 section="Table 1",
             )
@@ -231,7 +231,7 @@ class TestARowIsNeverCutInHalf(unittest.TestCase):
                 if "Course Code" not in block:
                     continue
                 self.assertIn(
-                    "Date: 18 January 27 Friday",
+                    "Date: 18 January 27 Monday",
                     block,
                     f"a row lost its date: {block[:80]!r}",
                 )

@@ -110,8 +110,8 @@ FIXES = {
         "answerable": True,
         "notes": (
             "The SIMS exam page is a menu, but the student's own uploaded "
-            "exam routine names the invigilator -- 'Invigilator: shasanul, "
-            "owaliur' -- so the answer is read out of the student's own "
+            "exam routine names the invigilator -- 'Invigilator: nayeemrahman, "
+            "asifiqbal' -- so the answer is read out of the student's own "
             "document."
         ),
     },

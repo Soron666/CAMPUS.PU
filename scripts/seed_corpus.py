@@ -317,6 +317,23 @@ def copy_local(out_dir: Path, source_dir: Path) -> list[str]:
         ),
     ]
 
+    # The handout is named after the student who handed it in -- the name
+    # carries their id -- so the name is not written here.  The file is
+    # found by the course code in it, and no student's id has to be in
+    # the repository for the seed to work.
+    handouts = sorted(source_dir.glob("CSE322_Assignment2_*.pdf"))
+    if handouts:
+        sources[1] = (
+            handouts[0],
+            "CSE322-Assignment-2.pdf",
+            {
+                "title": "CSE322 Assignment 2",
+                "authority": "official",
+                "publisher": "Department of CSE, Presidency University",
+                "notes": "An actual course handout, used to test page-level citation.",
+            },
+        )
+
     out_dir.mkdir(parents=True, exist_ok=True)
 
     copied: list[str] = []

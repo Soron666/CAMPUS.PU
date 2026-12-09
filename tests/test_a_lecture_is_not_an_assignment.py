@@ -31,7 +31,7 @@ CLASSROOM = {
     "id": "1",
     "name": "263 CSE437.19 Machine Learning",
     "section": "19",
-    "teacher": "shasanul",
+    "teacher": "nayeemrahman",
     "assignments": [
         {"title": "CSE437 Course Outline", "type": "MATERIAL", "state": "PUBLISHED"},
         {

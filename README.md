@@ -1368,6 +1368,32 @@ material you supplied is never filtered, and identical pages saved under
 several addresses are indexed once with the other addresses kept on the
 citation.
 
+### What is not in this repository
+
+The repository is public, and the documents in `corpus/manual/` are your
+own: the marks sheet with the names and the marks of your classmates, the
+exam routine you were given, a notice, and a CV that belongs to somebody
+else. The app puts them into the corpus, they are yours, and they are
+**not** kept in the repository — and neither is anything copied out of
+them.
+
+So the tests that need a row of a marks sheet invent one, and so does
+anything that needs a row of a routine. The shape is kept — a row is
+still a row, and the code still parses it — and the ids, the names and
+the marks are nobody's.
+
+The built `index/` is the same rule from the other side: it holds the
+text of every document, your uploads included, so it is a build output
+and not a source. It is made by `python -m campus_pu ingest` and made
+again whenever the corpus changes, and it is not tracked.
+
+`tests/test_the_uploads_stay_out_of_the_repository.py` keeps all of this
+true. It holds the strings that must never come back **as digests**,
+because a guard that named them would put them back.
+
+And your own account address is not in the repository either: the
+diagnostics read it from `data/student_account.txt`, which git ignores.
+
 ### Two names, one file
 
 The same file can reach the corpus twice, under two names, and the names
@@ -1511,8 +1537,8 @@ On a machine with both, a page of an exam schedule reads like this:
 ```
 FINAL Examination Schedule
 Course Code: CSE401 Section: 19
-Date: 18 January 27 Friday Time: 10:30 AM - 12:30 PM
-Room: 215 Invigilator. mubashwir, wahid
+Date: 18 January 27 Monday Time: 10:30 AM - 12:30 PM
+Room: 215 Invigilator. mustafizurrahman, wahid
 ```
 
 Tesseract alone reads the same page as "Course **Cade**", "**Poom**: 324"

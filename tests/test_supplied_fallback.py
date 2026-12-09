@@ -34,14 +34,14 @@ from campus_pu.textproc import content_tokens
 DECLINE = "I could not find that in the Presidency University documents I have."
 
 ROW_ONE = (
-    "SL: 1; Date: 19 January 27 Friday; Course Code: EEE311; Section: 16; "
+    "SL: 1; Date: 19 January 27 Tuesday; Course Code: EEE311; Section: 16; "
     "Time: 2:15 PM - 3:45 PM; Total Students: 27; Room: 404; "
-    "Course Teacher: archishman"
+    "Course Teacher: rakibuddin"
 )
 ROW_TWO = (
-    "SL: 2; Date: 19 January 27 Friday; Course Code: EEE312; Section: 15; "
+    "SL: 2; Date: 19 January 27 Tuesday; Course Code: EEE312; Section: 15; "
     "Time: 2:15 PM - 3:45 PM; Total Students: 48; Room: 307; "
-    "Course Teacher: muktadir"
+    "Course Teacher: mostakim"
 )
 
 QUESTION = "when is my EEE311 lab exam?"
@@ -271,7 +271,7 @@ class TestTitleCountsTowardsTheCoverage(unittest.TestCase):
                 title = "LAB Exam routine"
                 section = "Table 1"
                 text = (
-                    "SL: 1; Date: 19 January 27 Friday; Course Code: EEE311; "
+                    "SL: 1; Date: 19 January 27 Tuesday; Course Code: EEE311; "
                     "Section: 16; Time: 2:15 PM - 3:45 PM; Room: 404"
                 )
                 authority = "supplied"
@@ -291,7 +291,7 @@ class TestTitleCountsTowardsTheCoverage(unittest.TestCase):
                 title = "LAB Exam routine"
                 section = "Table 1"
                 text = (
-                    "SL: 1; Date: 19 January 27 Friday; Course Code: EEE311; "
+                    "SL: 1; Date: 19 January 27 Tuesday; Course Code: EEE311; "
                     "Section: 16; Time: 2:15 PM - 3:45 PM; Room: 404"
                 )
                 authority = "supplied"
@@ -313,7 +313,7 @@ class TestTitleCountsTowardsTheCoverage(unittest.TestCase):
                 title = "LAB Exam routine"
                 section = "Table 1"
                 text = (
-                    "SL: 1; Date: 19 January 27 Friday; Course Code: EEE311; "
+                    "SL: 1; Date: 19 January 27 Tuesday; Course Code: EEE311; "
                     "Section: 16; Time: 2:15 PM - 3:45 PM; Room: 404"
                 )
                 authority = "official"

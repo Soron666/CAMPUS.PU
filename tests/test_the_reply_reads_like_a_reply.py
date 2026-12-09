@@ -98,7 +98,7 @@ class TestTheReplyReadsLikeAReply(unittest.TestCase):
         report = verify_citations(
             "Your next exam is CSE437 on 4 January 27 [P6].\n\n"
             "The exam page of your SIMS could not be read (nothing was found there).",
-            {"P6": "CSE437, section 19, 4 January 27 Friday"},
+            {"P6": "CSE437, section 19, 4 January 27 Monday"},
         )
         self.assertEqual(report.uncited_sentences, [])
 
@@ -114,15 +114,15 @@ class TestTheReplyReadsLikeAReply(unittest.TestCase):
         from campus_pu.textproc import sentences
 
         parts = sentences(
-            "Your next exam is CSE437 on 4 January 27 Friday [P6]. "
+            "Your next exam is CSE437 on 4 January 27 Monday [P6]. "
             "It is in Room 217 [P6]."
         )
         self.assertEqual(len(parts), 2)
         self.assertIn("[P6]", parts[0])
 
         report = verify_citations(
-            "Your next exam is CSE437 on 4 January 27 Friday [P6].",
-            {"P6": "CSE437, section 19, 4 January 27 Friday"},
+            "Your next exam is CSE437 on 4 January 27 Monday [P6].",
+            {"P6": "CSE437, section 19, 4 January 27 Monday"},
         )
         self.assertEqual(report.uncited_sentences, [])
         self.assertEqual(report.total, 1)
@@ -135,7 +135,7 @@ class TestTheReplyReadsLikeAReply(unittest.TestCase):
 
         report = verify_citations(
             "The tuition fee is 3,000 taka per credit.",
-            {"P6": "CSE437, section 19, 4 January 27 Friday"},
+            {"P6": "CSE437, section 19, 4 January 27 Monday"},
         )
         self.assertEqual(len(report.uncited_sentences), 1)
 

@@ -55,18 +55,18 @@ LAB_HEADER = (
     "Presidency University\n"
     "LAB. FINAL Examination Schedule (Fall 2026)\n"
     "CSE Weekend\n\n"
-    "SL: 3; Date: 19 January 27 Friday; Course Code: CSE402; Section: 19; "
+    "SL: 3; Date: 19 January 27 Tuesday; Course Code: CSE402; Section: 19; "
     "Time: 8:00 AM - 9:30 AM; Total Students: 23; Room: 512; "
-    "Course Teacher: munzer"
+    "Course Teacher: rasedulislam"
 )
 
 FINAL_HEADER = (
     "Presidency University\n"
     "FINAL Examination Schedule (CSE Weekend) Fall 2026\n"
     "10:30 AM\n12:30 PM\n18 January 27\nFriday\n\n"
-    "No.: 38; Date: 18 January 27 Friday; Course Code: CSE401; Sec.: 19; "
+    "No.: 38; Date: 18 January 27 Monday; Course Code: CSE401; Sec.: 19; "
     "Time: 10:30 AM - 12:30 PM; Adv. Std.: 23; Room: 215; "
-    "Invigilator: owaliur, hossan; Course Teacher: owaliur"
+    "Invigilator: asifiqbal, hossainmiah; Course Teacher: asifiqbal"
 )
 
 
