@@ -36,7 +36,7 @@ from typing import Any, Iterator
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import HTMLResponse, Response, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -987,6 +987,40 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
 
     @app.middleware("http")
+    async def _the_door_is_locked(request, call_next):
+        """A service that is exposed is behind a password.
+
+        On this machine there is no password and nothing to do -- the
+        service listens on the loopback address and nothing outside it
+        can be reached.  When one is set, every answer, every upload
+        and every change to the settings is behind it, and a request
+        that does not carry it is refused with a 401 and a sentence
+        saying what is needed.
+
+        The page itself, the files it loads and the health check are
+        not behind it: without them there is nothing to ask the
+        password with, and a monitoring check has to be able to ask
+        whether the service is alive.
+        """
+
+        from . import access
+
+        if not access.the_request_is_allowed(request, settings.access_password):
+            return JSONResponse(
+                {
+                    "detail": (
+                        "This service is behind a password. Give it in the "
+                        + access.HEADER
+                        + " header, or in the "
+                        + access.COOKIE
+                        + " cookie."
+                    )
+                },
+                status_code=401,
+            )
+        return await call_next(request)
+
+    @app.middleware("http")
     async def _static_must_revalidate(request, call_next):
         """The interface must never be a stale copy of itself.
 
@@ -1026,6 +1060,66 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # corrected, and the page would look broken for no visible cause.
         html = html.replace("/static/logo.svg", f"/static/logo.svg?v={version}")
         return HTMLResponse(html)
+
+    @app.get("/access")
+    def access_state(request: Request) -> dict[str, Any]:
+        """Is this service behind a password, and has this one been let in?
+
+        The page asks this first.  When the service is on this machine
+        the answer is no, and the page behaves exactly as it always
+        has.  When it is on a LAN the answer is yes, and the page asks
+        for the password before it does anything else.
+
+        The answer is about **this request**, not about the service: a
+        browser that has already been let in -- it carries the cookie --
+        is told there is nothing to do, so a page that reloads after the
+        password was given does not ask for it again.
+        """
+
+        from . import access
+
+        return {
+            "needed": not access.the_request_carries_the_password(
+                request, settings.access_password
+            ),
+            "header": access.HEADER,
+            "cookie": access.COOKIE,
+        }
+
+    @app.post("/access")
+    def unlock(request: Request) -> Response:
+        """Let a browser in, and give it a cookie that says so.
+
+        The page asks for the password once.  It is sent here, and if it
+        is right the browser is given a cookie that carries the answer
+        for the next half hour -- so the password is typed once rather
+        than once per question.
+
+        The password is never put in the cookie and never sent back to
+        the browser: what the browser gets is the fact that it was let
+        in.  A cookie that carried the password would be a password
+        written on a piece of paper that everybody can pick up.
+        """
+
+        from . import access
+
+        given = request.headers.get(access.HEADER, "")
+        if not access.password_is_right(given, settings.access_password):
+            return JSONResponse(
+                {"detail": "That is not the password for this service."},
+                status_code=401,
+            )
+
+        response = Response(status_code=204)
+        response.set_cookie(
+            access.COOKIE,
+            access.the_token_for(settings.access_password),
+            httponly=True,
+            samesite="lax",
+            max_age=30 * 60,
+            path="/",
+        )
+        return response
 
     @app.post("/chat")
     def chat(payload: ChatRequest, request: Request) -> StreamingResponse:

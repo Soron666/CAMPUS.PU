@@ -358,8 +358,53 @@ def _run_server(app, settings: Settings, host: str, port: int, log_level: str) -
     return service.reason
 
 
+def _is_loopback(host: str) -> bool:
+    """Is this address one that only this machine can reach?
+
+    ``127.0.0.1`` and ``::1`` are the loopback addresses, and so is
+    ``localhost`` by name.  Anything else -- ``0.0.0.0``, a LAN
+    address, a server's own name -- can be reached from outside.
+    """
+
+    return host in {"127.0.0.1", "::1", "localhost", "127.0.0.1:8077"}
+
+
+def _refuses_to_expose_without_a_password(host: str, settings: Settings) -> str:
+    """The reason this service must not be exposed, or an empty string.
+
+    On this machine the service listens on the loopback address and
+    nothing outside it can be reached, so there is nothing to lock.
+    ``/knowledge/upload``, ``/corrections`` and ``PUT /settings/llm``
+    ask for no sign-in, and that is fine -- the only person who can
+    reach them is the student at the keyboard.
+
+    On a LAN or on a server it is not fine.  Anybody who can reach the
+    service can teach it something, correct it, or point it at another
+    model, and the answers are the university's and the student's own.
+    So a service that is exposed is exposed **behind a password**, and
+    the command says so rather than letting it happen by accident.
+    """
+
+    if _is_loopback(host):
+        return ""
+    if settings.access_password:
+        return ""
+    return (
+        "CAMPUS.PU would be reachable from other machines at %s, and it "
+        "asks for no sign-in: anybody who can reach it can change what it "
+        "knows and what it is told.\n"
+        "  Set a password first -- CAMPUS_PU_ACCESS_PASSWORD=... -- or "
+        "serve it on this machine alone with --host 127.0.0.1." % host
+    )
+
+
 def cmd_serve(args: argparse.Namespace, settings: Settings) -> int:
     from .api.app import create_app
+
+    refusal = _refuses_to_expose_without_a_password(args.host, settings)
+    if refusal:
+        print(refusal)
+        return 1
 
     port, already = _resolve_port(args.host, args.port)
     url = f"http://{args.host}:{port}"
@@ -413,6 +458,13 @@ def cmd_web(args: argparse.Namespace, settings: Settings) -> int:
     """
 
     from .api.app import create_app
+
+    refusal = _refuses_to_expose_without_a_password(args.host, settings)
+    if refusal:
+        print()
+        print(f"  {refusal}")
+        print()
+        return 1
 
     port, already = _resolve_port(args.host, args.port)
     url = f"http://{args.host}:{port}"

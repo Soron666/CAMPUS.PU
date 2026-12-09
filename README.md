@@ -1802,6 +1802,26 @@ The web files are changed by splicing them, not by rewriting them, and
 endings and the byte order mark, it is idempotent, and it stops loudly
 when its anchor has moved.
 
+### Putting it on a LAN or a server
+
+On this machine the service listens on `127.0.0.1` and nothing outside
+it can be reached, so it asks for no password of its own. That is the
+right default for a copy running on the student's own laptop.
+
+If you put it somewhere other people can reach it, set a password:
+
+```
+set CAMPUS_PU_ACCESS_PASSWORD=the-password
+python -m campus_pu serve --host 0.0.0.0
+```
+
+With a password set, every answer, every uploaded document and every
+change to the settings is behind it. The page asks for the password
+once and is given a cookie that says it has been let in; a script
+carries it in the `X-Campus-PU-Password` header. The command refuses a
+non-loopback `--host` with no password rather than exposing the
+service by accident.
+
 ## Limitations
 
 * The corpus is small. A real deployment needs the academic calendar, the

@@ -155,6 +155,24 @@ class Settings:
     # citation can say who taught the assistant a fact.
     user_name: str = "Soron"
 
+    #: The password that lets somebody in when the service is reachable
+    #: from outside this machine.
+    #:
+    #: On this machine there is none, and that is right: nothing outside
+    #: the machine can reach a service that listens on the loopback
+    #: address, so a password here would be a wall in front of the
+    #: student and nothing else.  It is not right on a LAN or on a
+    #: server, where ``/knowledge/upload``, ``/corrections`` and
+    #: ``PUT /settings/llm`` ask for no sign-in at all -- anybody who can
+    #: reach the service can change what it knows and what it is told.
+    #:
+    #: So when the service is exposed, it is exposed **behind a
+    #: password**, and this is that password.  An empty value means the
+    #: service is not behind one.  It is never written to the accounts
+    #: database and never sent to the browser: the browser is asked for
+    #: it, and what it gets back is a cookie.
+    access_password: str = ""
+
     # --- language model ----------------------------------------------------
     # auto -> Gemini when a key is configured, otherwise the offline stub.
     # There is no local model any more: Gemini is the only real backend.
@@ -424,6 +442,7 @@ class Settings:
             legacy_accounts_key=pick("legacy_accounts_key", Path),
             phone_dir=pick("phone_dir", Path),
             sims_base_url=pick("sims_base_url", str),
+            access_password=pick("access_password", str),
             top_k_lexical=pick("top_k_lexical", int),
             top_k_dense=pick("top_k_dense", int),
             top_k_final=pick("top_k_final", int),
@@ -502,4 +521,9 @@ class Settings:
         for f in fields(self):
             value = getattr(self, f.name)
             out[f.name] = str(value) if isinstance(value, Path) else value
+        # The access password is a secret, and this dictionary is the
+        # shape a diagnostic would print.  It says whether a password is
+        # set, never what it is.
+        if out.get("access_password"):
+            out["access_password"] = "***"
         return out

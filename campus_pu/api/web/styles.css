@@ -432,6 +432,12 @@ button { font-family: inherit; }
  * says so. */
 .gate-where { display: block; margin-top: 4px; color: var(--text-muted); }
 
+/* The access gate is a different thing from the sign-in gate, and it
+ * looks different: this one is about whether the service may be used at
+ * all, and it is the first thing on the page when it is showing. */
+.access-gate { padding-top: clamp(40px, 12vh, 120px); }
+.access-gate .gate-card { border-color: var(--accent-text); }
+
 /* Signed out, the welcome screen keeps only what is still true: the
  * list of what she can answer.  The heading and the three badges go,
  * because they talk about an account that does not exist yet. */

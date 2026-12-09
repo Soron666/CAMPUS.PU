@@ -86,6 +86,32 @@
     </header>
 
     <div class="thread" id="thread">
+      <!-- The access gate.  A service that another machine can reach is
+           behind a password: anybody who can reach it can change what it
+           knows and what it is told.  The password is asked for here
+           before anything else happens. -->
+      <section class="gate access-gate" id="accessGate" hidden>
+        <div class="gate-card">
+          <h1>This service is behind a password</h1>
+          <p class="gate-sub">
+            It was started with a password, so it only answers to whoever
+            has it. Type it here and this browser will be let in.
+          </p>
+          <form class="account-form gate-form" id="accessForm" autocomplete="off">
+            <label for="accessPassword">Password</label>
+            <input id="accessPassword" name="password" type="password" placeholder="&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;" autocomplete="off" />
+            <div class="account-message" id="accessMessage"></div>
+            <div class="correction-row">
+              <button class="mini-btn primary" id="accessSubmit" type="submit">Let me in</button>
+            </div>
+          </form>
+          <p class="gate-note">
+            Whoever started this service gave you the password. It is
+            checked by the service itself, and this page does not keep it.
+          </p>
+        </div>
+      </section>
+
       <!-- The gate.  An account is needed before anything can be asked,
            and PUPA is here to say hello while it is made. -->
       <section class="gate" id="gate" hidden>

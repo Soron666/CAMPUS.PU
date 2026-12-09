@@ -44,7 +44,8 @@
     commands: [],           // the things the student can tell PUPA to do
     tips: [],               // what she can answer, said now and then
     tipIndex: 0,            // which of them she says next
-    greeted: false          // whether she has already said hello today
+    greeted: false,         // whether she has already said hello today
+    accessNeeded: false     // whether the service is behind a password
   };
 
   // ── elements ─────────────────────────────────────────────
@@ -94,6 +95,8 @@
     pupaBtn: document.getElementById("pupaBtn"),
     gate: document.getElementById("gate"),
     gateForm: document.getElementById("gateForm"),
+    accessGate: document.getElementById("accessGate"),
+    accessForm: document.getElementById("accessForm"),
     capabilityGroups: document.getElementById("capabilityGroups"),
     composerWrap: document.querySelector(".composer-wrap")
   };
@@ -4131,6 +4134,13 @@
             );
           }
         }
+        if (response.status === 401) {
+          // The cookie that said this browser was let in has run out,
+          // or the password was changed while it was open.  Either way
+          // the gate comes back, and the reason is said.
+          showTheAccessGate("This service is behind a password.");
+          throw new Error("This service is behind a password.");
+        }
         if (!response.ok) {
           var detail = data && data.detail ? data.detail : "something went wrong";
           throw new Error(detail);
@@ -4246,6 +4256,10 @@
     var signedIn = !!state.user;
     if (el.gate) el.gate.hidden = signedIn;
     if (el.welcome) el.welcome.classList.toggle("signed-out", !signedIn);
+    // A service behind a password has no composer either: the page is
+    // waiting to be let in, and the sign-in box is not what is wanted
+    // yet.
+    if (state.accessNeeded) return;
     if (el.composerWrap) el.composerWrap.hidden = !signedIn;
     if (el.palette) el.palette.hidden = !signedIn;
     if (signedIn) {
@@ -5727,44 +5741,123 @@
     el.scrim.classList.remove("on");
   });
 
-  // ── start ────────────────────────────────────────────────
-  initTheme();
-  initVoice();
-  state.sessionId = uid();
-  renderHistory();
-  loadCorpusStatus();
-  // And which copy of CAMPUS.PU this is.  The page is the same in every
-  // copy, so a student with more than one on the machine needs to be
-  // told -- and the sign-in is made to the copy that says so.
-  showWhereTheServiceIs();
-  // The commands come from the server, so the page and the server can
-  // never disagree about what PUPA can do.
-  loadCommands();
-  // And so does the list of what she can answer.
-  loadCapabilities();
-  pupa.init();
-  // She reminds what she can answer while there is nothing else to
-  // read, and she stops once the conversation has started.
-  startReminders();
-  watchForNotices();
-  // The row of chips is the student's, not the page's: it is built from
-  // their own record, and it is asked for again after every answer.
-  loadSuggestions();
-  // The account decides where the chat list comes from, so it is
-  // fetched first and the list is read once the answer is known.
-  loadAccount();
-  // The quick links are public addresses, but they are only useful once
-  // somebody is signed in, so they are fetched with the account.
-  api("/personal/links").then(function (links) {
-    state.links = links;
-  }).catch(function () { /* signed out; the panel asks for a sign-in */ });
-  autoSize();
-  // The composer is only there for somebody signed in, so the focus
-  // goes to the sign-in box until then.
-  if (state.user) {
-    el.input.focus();
-  } else {
-    var gateEmail = document.getElementById("gateEmail");
-    if (gateEmail) gateEmail.focus();
+  // The access gate.
+  //
+  // A service that is reachable from another machine is behind a
+  // password.  The page asks for it before it does anything else: a
+  // page that tried every endpoint and failed would look broken rather
+  // than locked, and the student would be sent looking for a fault that
+  // is not there.
+  //
+  // The password is asked for once.  The service answers with a cookie
+  // that says this browser has been let in, so it is typed once rather
+  // than once per question.
+  function checkTheAccess() {
+    return fetch("/access", { headers: { Accept: "application/json" } })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        state.accessNeeded = !!(data && data.needed);
+        return state.accessNeeded;
+      })
+      .catch(function () {
+        // The service is not answering at all, which is a different
+        // thing and is said where it is said.
+        return false;
+      });
+  }
+
+  function showTheAccessGate(message) {
+    if (el.accessGate) el.accessGate.hidden = false;
+    if (el.welcome) el.welcome.hidden = true;
+    if (el.composerWrap) el.composerWrap.hidden = true;
+    if (el.palette) el.palette.hidden = true;
+    if (el.gate) el.gate.hidden = true;
+    var box = document.getElementById("accessMessage");
+    if (box) box.textContent = message || "";
+    var field = document.getElementById("accessPassword");
+    if (field) {
+      field.value = "";
+      field.focus();
+    }
+  }
+
+  if (el.accessForm) {
+    el.accessForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var field = document.getElementById("accessPassword");
+      var box = document.getElementById("accessMessage");
+      var given = field ? field.value : "";
+      if (!given) {
+        if (box) box.textContent = "The password is needed.";
+        return;
+      }
+      fetch("/access", {
+        method: "POST",
+        headers: { "X-Campus-PU-Password": given }
+      }).then(function (r) {
+        if (r.status === 204) {
+          // The service has given this browser a cookie that says it
+          // has been let in, so the page starts again with everything
+          // working.
+          window.location.reload();
+          return;
+        }
+        showTheAccessGate("That is not the password for this service.");
+      }).catch(function () {
+        showTheAccessGate("CAMPUS.PU is not answering. Try once more in a moment.");
+      });
+    });
+  }
+
+  // The page asks whether the service is behind a password before
+  // it does anything else, and everything else waits for the answer.
+  checkTheAccess().then(function (locked) {
+    if (locked) {
+      showTheAccessGate();
+      return;
+    }
+    startTheRest();
+  });
+
+  function startTheRest() {
+    initTheme();
+    initVoice();
+    state.sessionId = uid();
+    renderHistory();
+    loadCorpusStatus();
+    // And which copy of CAMPUS.PU this is.  The page is the same in every
+    // copy, so a student with more than one on the machine needs to be
+    // told -- and the sign-in is made to the copy that says so.
+    showWhereTheServiceIs();
+    // The commands come from the server, so the page and the server can
+    // never disagree about what PUPA can do.
+    loadCommands();
+    // And so does the list of what she can answer.
+    loadCapabilities();
+    pupa.init();
+    // She reminds what she can answer while there is nothing else to
+    // read, and she stops once the conversation has started.
+    startReminders();
+    watchForNotices();
+    // The row of chips is the student's, not the page's: it is built from
+    // their own record, and it is asked for again after every answer.
+    loadSuggestions();
+    // The account decides where the chat list comes from, so it is
+    // fetched first and the list is read once the answer is known.
+    loadAccount();
+    // The quick links are public addresses, but they are only useful once
+    // somebody is signed in, so they are fetched with the account.
+    api("/personal/links").then(function (links) {
+      state.links = links;
+    }).catch(function () { /* signed out; the panel asks for a sign-in */ });
+    autoSize();
+    // The composer is only there for somebody signed in, so the focus
+    // goes to the sign-in box until then.
+    if (state.user) {
+      el.input.focus();
+    } else {
+      var gateEmail = document.getElementById("gateEmail");
+      if (gateEmail) gateEmail.focus();
+    }
   }
 })();

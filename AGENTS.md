@@ -2063,6 +2063,37 @@ behaviour, update the docstring -- these are quoted in the report.
      endings and the byte order mark, is idempotent, and stops loudly
      when its anchor has moved.  A new one-off splice script is not
      written; the standing tool is used.
+203. **A service that is exposed is behind a password.**  On this
+     machine the service listens on the loopback address and nothing
+     outside it can be reached, so ``/knowledge/upload``,
+     ``/corrections`` and ``PUT /settings/llm`` ask for no sign-in and
+     that is fine -- the only person who can reach them is the student
+     at the keyboard.  On a LAN or on a server it is not fine: anybody
+     who can reach the service can teach it something, correct it, or
+     point it at another model, and the answers are the university's and
+     the student's own.  So the password is a **setting**
+     (``CAMPUS_PU_ACCESS_PASSWORD``) rather than a word in the code,
+     and when it is set every answer, every upload and every change to
+     the settings is behind it.
+     The password is given in the ``X-Campus-PU-Password`` header --
+     that is for scripts -- or in the ``campus_pu_access`` cookie --
+     that is for the browser, which asks for it once and is given a
+     cookie that says it has been let in.  **The cookie is not the
+     password**: it is derived from it, because a cookie that carried
+     the password would be a password written on a piece of paper that
+     everybody can pick up.  The comparison is in constant time, so a
+     wrong password does not take longer when more of it is right.
+     Three things are deliberately **not** behind the password: the
+     page and the files it loads, because without them there is
+     nothing to ask the password with; the health check, because a
+     monitoring check has to be able to ask whether the service is
+     alive; and the WhatsApp webhook, because Meta posts to it from
+     the internet and cannot be given a password -- it has its own
+     verification token.
+     And the command will not expose the service without one: a
+     non-loopback ``--host`` with no password is refused, with the
+     reason and what to do about it, rather than being allowed to
+     happen by accident.
 ## Things that are known to be awkward
 
 * **The local model is gone.** Gemini is the only real backend, and there is
