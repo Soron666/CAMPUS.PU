@@ -246,6 +246,14 @@ def _run_oar(image: Path, script: str) -> str:
         command,
         capture_output=True,
         text=True,
+        # The reading may hold Bangla, and the console's own encoding is
+        # not UTF-8 on Windows.  A reader thread that cannot decode the
+        # bytes dies -- and then the child writes into a pipe nobody is
+        # reading, so the child waits and the reading waits with it.  The
+        # bytes are decoded here instead, and a byte that is not text is
+        # replaced rather than raised.
+        encoding="utf-8",
+        errors="replace",
         timeout=ENGINE_TIMEOUT,
     )
     if completed.returncode != 0:
@@ -272,6 +280,11 @@ def _tesseract_languages(script: str) -> str:
             command,
             capture_output=True,
             text=True,
+            # The names of the languages are ASCII, but the console's own
+            # encoding is not UTF-8 on Windows, and the bytes are decoded
+            # here rather than by the locale.
+            encoding="utf-8",
+            errors="replace",
             timeout=30,
         )
         installed = {
@@ -307,6 +320,12 @@ def _run_tesseract(image: Path, script: str) -> str:
         command,
         capture_output=True,
         text=True,
+        # The reading may hold Bangla, and the console's own encoding is
+        # not UTF-8 on Windows -- so the bytes are decoded here rather
+        # than by the locale.  A reader thread that cannot decode them
+        # dies, and the child then writes into a pipe nobody is reading.
+        encoding="utf-8",
+        errors="replace",
         timeout=ENGINE_TIMEOUT,
     )
     if completed.returncode != 0:

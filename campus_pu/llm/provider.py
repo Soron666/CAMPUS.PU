@@ -224,6 +224,12 @@ class OpenCodeProvider(LLMProvider):
                 command,
                 capture_output=True,
                 text=True,
+                # The answer may hold Bangla, and the console's own
+                # encoding is not UTF-8 on Windows.  A reader thread that
+                # cannot decode the bytes dies, and the child then writes
+                # into a pipe nobody is reading.
+                encoding="utf-8",
+                errors="replace",
                 timeout=300,
                 env=provider_env(),
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),

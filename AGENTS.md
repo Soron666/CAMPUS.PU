@@ -2119,6 +2119,19 @@ behaviour, update the docstring -- these are quoted in the report.
      And the guard that holds all this up keeps the strings **as
      digests**: a guard that named them would put them straight back
      into the repository, which is the one thing it is there to stop.
+
+206. **A subprocess that reads bytes must decode them itself.**  On
+     Windows the locale is cp1252, and ``subprocess.run(...,
+     capture_output=True, text=True)`` without an ``encoding=`` decodes
+     the child's output with it.  A byte that cp1252 cannot read kills
+     the reader thread, the child then writes into a pipe that nobody
+     drains, and it blocks -- and a child that blocks is a reindex that
+     never finishes and a service that wedges.
+     So every call that reads a child's output passes
+     ``encoding="utf-8", errors="replace"``.  A character that is not
+     UTF-8 is replaced rather than fatal: the bytes are replaced, not
+     the work.
+
 ## Things that are known to be awkward
 
 * **The local model is gone.** Gemini is the only real backend, and there is
