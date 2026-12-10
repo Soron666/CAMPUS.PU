@@ -2187,6 +2187,44 @@ behaviour, update the docstring -- these are quoted in the report.
      by the day and then by the hour, with the ones on the same day
      named after it.  And a row that has already been says so, so it
      is never read as the next one.
+210. **One student on a machine, and several Google accounts.**  The
+     panel used to keep a list of the students on this machine and a
+     form to add another one, and the machine kept a SIMS record, a
+     Google account and a phone for each of them.  That is gone: a
+     laptop belongs to one student, and the list of students is the
+     list that has been taken away.
+     What a student has more than one of is their **Google account**:
+     the course Gmail of their own and the Gmail of a group they sit
+     in are both classrooms worth answering from, and the answer is
+     read from all of them.  The connections are kept as **slots** --
+     `google`, `google:2`, `google:3` -- so the connection that was
+     there first is not moved, no table is added and no migration is
+     needed, and the account that is already on this machine keeps
+     working.  A slot that is not connected is not made: an empty row
+     would be a connection the panel would offer to remove.
+211. **A session belongs to the account that made it.**  The cookies of
+     one Google account are not the cookies of another, so every Google
+     helper carries the name of the slot it is reading, and a token or
+     a cookie goes back where it came from and not into somebody
+     else's connection.
+     The classroom record is stored **once, after the merge**: each
+     account is read on its own, the courses are put together, and the
+     "a reading that holds less than the one kept" check is against
+     the whole reading and not against one account's share of it.
+     Taking one account away throws the classroom record away too,
+     because it holds the courses of the account that was just removed.
+212. **The login panel is the login and nothing else.**  A student who
+     has come to sign in does not need the list of chats on the left or
+     the list of what the assistant can answer underneath.  Signed out,
+     the sidebar is gone and the welcome screen is empty, and the page
+     is the sign-in card.
+213. **PUPA comes first.**  The sign-in box is not the first thing on
+     the screen: she is.  She walks in, says hello, and only then do
+     the boxes the student has to fill in come down, one after the
+     other.  A sign-in box that is there before anything has said
+     hello is a form, and a form is not a welcome.  It happens once: a
+     student who signs out and comes back finds the boxes where they
+     were, because she has already said hello.
 ## Things that are known to be awkward
 
 * **The local model is gone.** Gemini is the only real backend, and there is

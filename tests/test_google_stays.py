@@ -99,7 +99,10 @@ class TestTheRenewalIsKept(unittest.TestCase):
         # comment in that block, because the same sentence is also used
         # on the OAuth road, where there is no session to keep.
         block = self._block_after("The browser may have signed in again")
-        self.assertIn("_keep_google_session(session)", block)
+        # The session is kept for the Google account it belongs to, so
+        # the call carries the name of that account and not only the
+        # session.
+        self.assertIn("_keep_google_session(session, slot)", block)
 
     def test_the_calendar_keeps_the_session_after_a_failed_reading(self):
         block = self._block_after("As with the classroom: a renewal")
@@ -208,14 +211,23 @@ class TestOnlyTheStudentCanTakeItApart(unittest.TestCase):
         source = (ROOT / "campus_pu" / "api" / "accounts.py").read_bytes().decode("utf-8")
         # The only place the store is told to forget a connector is the
         # route the student's Disconnect button calls.
+        #
+        # There is more than one removal in that route now: a Google
+        # account is one of several, so one of them can be taken away
+        # without the others going, and without an address the whole
+        # connector goes.  Every removal is still **in that route and
+        # nowhere else**, which is what this test is for.
         removals = re.findall(r"store\.disconnect\([^)]*\)", source)
-        self.assertEqual(len(removals), 1, removals)
+        self.assertTrue(removals)
         route = re.search(
-            r'@router\.delete\("/me/connectors/\{name\}"\).*?store\.disconnect\([^)]*\)',
+            r'@router\.delete\("/me/connectors/\{name\}".*?(?=\n    @router\.)',
             source,
             re.S,
         )
         self.assertIsNotNone(route)
+        self.assertEqual(
+            route.group(0).count("store.disconnect("), len(removals), removals
+        )
 
     def test_the_reading_never_disconnects(self):
         source = (ROOT / "campus_pu" / "personal.py").read_bytes().decode("utf-8")
