@@ -113,6 +113,56 @@ _COMPLAINT = re.compile(
 _DENIAL = re.compile(r"\b(?:not|no|never|n't)\s+(\w+)", re.IGNORECASE)
 
 
+#: The course and the section as a student states them in a correction:
+#: "i am section 19 403", "I am in 403 section 19", "CSE403 section 17".
+#: The course may be written with its letters or with its number alone,
+#: and the number is three digits -- which is what a course code ends in.
+_COURSE_NUMBER = re.compile(r"\b(?:[A-Za-z]{2,4})?(\d{3})\b")
+
+#: The section, as the student writes it: "section 19", "sec. 17".
+_SECTION_NUMBER = re.compile(r"\b(?:section|sec)\.?\s*(\d{1,3})\b", re.IGNORECASE)
+
+#: The course and the section as **the answer** gave them: "CSE403,
+#: section 17".  The answer is written by this system, so it says the
+#: course and the section together, and a correction is read against it.
+_ANSWER_PAIR = re.compile(
+    r"\b[A-Za-z]{2,4}(\d{3})\b[^\n]{0,60}?\bsection[.:]?\s*(\d{1,3})\b",
+    re.IGNORECASE,
+)
+
+
+def _disputes_a_section(question: str, previous_answer: str) -> bool:
+    """Is the student giving a course and a section the answer did not?
+
+    "i am section 19 403" is the student saying that the answer they
+    were just given named the wrong section of the course.  It carries
+    no word of complaint -- there is no "wrong" in it -- and it was
+    refused with "I could not find that in the Presidency University
+    documents I have", which is the one answer that helps nobody.
+
+    So the shape is read on its own: a course and a section, and the
+    answer gave that course a different section.
+    """
+
+    text = (question or "").strip()
+    if not text or "?" in text:
+        return False
+    said = _SECTION_NUMBER.search(text)
+    if not said:
+        return False
+    answered = _ANSWER_PAIR.findall(previous_answer or "")
+    if not answered:
+        return False
+    named = {number for number, _ in answered}
+    spoken = set(_COURSE_NUMBER.findall(text))
+    if not (spoken & named):
+        return False
+    for number, section in answered:
+        if number in spoken and section != said.group(1):
+            return True
+    return False
+
+
 def is_correction(
     question: str,
     previous_question: str = "",
@@ -144,6 +194,8 @@ def is_correction(
     if len(text.split()) > 16:
         return False
     if _COMPLAINT.search(text):
+        return True
+    if _disputes_a_section(text, previous_answer):
         return True
     words = set(content_tokens(text))
     if not words:

@@ -1182,6 +1182,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # in the light of it.
         previous = ""
         last = None
+        # The student's own words, when they are saying that the last
+        # answer was wrong.  They travel with the question that is
+        # asked again, so the answer can say what it disagrees with
+        # instead of quietly writing the same answer a second time.
+        objection = ""
         if conversation.turns:
             last = conversation.turns[-1]
             previous = last.question
@@ -1199,6 +1204,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 # the answer they were given.  The answer to that is
                 # the whole of it, and not the preview of it.
                 pushback = scope.is_a_pushback(spoken)
+                # The student's own words are kept, so the answer can
+                # say what it disagrees with instead of quietly writing
+                # the same answer a second time.
+                objection = spoken
                 spoken = previous
                 again = True
                 correction = True
@@ -1327,6 +1336,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 personal=personal,
                 language=language,
                 again=again,
+                objection=objection,
             ):
                 kind = str(event.get("type", "message"))
                 body = {k: v for k, v in event.items() if k != "type"}

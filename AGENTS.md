@@ -2145,7 +2145,20 @@ behaviour, update the docstring -- these are quoted in the report.
      ``encoding="utf-8", errors="replace"``.  A character that is not
      UTF-8 is replaced rather than fatal: the bytes are replaced, not
      the work.
-
+207. **A correction is the student saying the answer was wrong, and it
+     may carry no word of complaint.**  "That's wrong" is a correction
+     and says so.  "i am section 19 403" is also a correction -- it
+     gives a course and a section, and the answer gave that course a
+     different section -- and it carries no word of complaint at all.
+     It was refused with "I could not find that in the Presidency
+     University documents I have", which is the one answer that helps
+     nobody.
+     So the shape is read on its own: a course and a section, and the
+     answer gave that course a different section.  And when the last
+     question is asked again, the student's own words go with it: the
+     model has no way of knowing that the answer it is about to write
+     is a **second** one, and without the words it writes the first
+     one again -- the answer that was objected to.
 ## Things that are known to be awkward
 
 * **The local model is gone.** Gemini is the only real backend, and there is

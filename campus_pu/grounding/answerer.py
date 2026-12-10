@@ -1133,6 +1133,7 @@ class GroundedAssistant:
         personal: Any = None,
         language: str = "",
         again: bool = False,
+        objection: str = "",
     ) -> Iterator[dict[str, Any]]:
         """Answer a question, yielding the answer while it is produced.
 
@@ -1172,6 +1173,7 @@ class GroundedAssistant:
             history=history,
             personal=personal,
             language=language,
+            objection=objection,
         )
 
         # The gate runs before any text is produced, so a refusal arrives
@@ -1308,6 +1310,7 @@ class GroundedAssistant:
         personal: Any = None,
         language: str = "",
         again: bool = False,
+        objection: str = "",
     ) -> PreparedAnswer:
         """Retrieve, judge, and build the prompt -- without generating.
 
@@ -1343,6 +1346,27 @@ class GroundedAssistant:
                 # the one that is wrong, and the model copies the
                 # answer it can see.
                 conversation_block = ""
+
+        if objection:
+            # The student is saying that the answer they were just
+            # given was wrong, in their own words, and the last
+            # question is asked again.  Without the words the model has
+            # no way of knowing that the answer it is about to write is
+            # a **second** one -- so it writes the first one again,
+            # which is the answer that was objected to.
+            #
+            # So the words go into the prompt, and the model is told to
+            # check the answer against the sources rather than to
+            # repeat it.
+            said = " ".join(str(objection).split())
+            conversation_block = (
+                "CONVERSATION SO FAR:\n"
+                f"student: {said}\n"
+                "(the student is saying that the answer they were just "
+                "given was wrong -- check it against the sources and say "
+                "what is actually true)\n"
+                "END CONVERSATION"
+            )
 
         # --- reading the question in two languages ---
         # A Bangla question has to be searched for in English, because
