@@ -96,3 +96,23 @@ data/student_account.txt      one address on one line
 `find_the_local_account.py` reads it, and falls back to the environment
 (`CAMPUS_PU_ACCOUNT`) and then to a placeholder. The password is a
 secret and is never written down at all.
+
+## Looking at the page with your own eyes
+
+`shoot_the_login_screen.py` drives the real page in a real browser
+against a service that is already running, and writes two pictures: the
+login panel as a stranger sees it, and the account panel as the student
+sees it. It is how the login panel and the account drawer are checked
+by eye rather than by reading the source, because the student judges
+PUPA and the panel by eye.
+
+```
+python diagnostics/shoot_the_login_screen.py --port 8077 \
+    --email you@pu.edu.bd --password ...
+```
+
+The port is given to it because there are twenty copies of CAMPUS.PU on
+this machine and they are all on different ports. The password may be
+given in the environment instead (`CAMPUS_PU_SHOT_PASSWORD`), so it need
+not sit in a command that is kept. The account is the one on this
+machine unless another is named.

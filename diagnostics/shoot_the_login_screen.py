@@ -117,10 +117,30 @@ def _a_chromium() -> str:
     return str(builds[-1]) if builds else ""
 
 
+def _the_account() -> str:
+    """The address of the account on this machine.
+
+    The other live checks read it from ``data/student_account.txt``,
+    which git ignores because it belongs to the machine and not to the
+    project.  So this does the same, and falls back to the environment.
+    """
+
+    stated = ROOT / "data" / "student_account.txt"
+    if stated.is_file():
+        for line in stated.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                return line.strip()
+    return os.environ.get("CAMPUS_PU_ACCOUNT", "")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, required=True, help="the port the service is on")
-    parser.add_argument("--email", default="", help="the account to sign in with")
+    parser.add_argument(
+        "--email",
+        default="",
+        help="the account to sign in with; the one on this machine by default",
+    )
     parser.add_argument("--password", default="", help="its password")
     parser.add_argument(
         "--google",
@@ -140,6 +160,7 @@ def main() -> int:
     arguments = parser.parse_args()
 
     password = arguments.password or os.environ.get("CAMPUS_PU_SHOT_PASSWORD", "")
+    email = arguments.email or _the_account()
     base = "http://127.0.0.1:%d" % arguments.port
     out = Path(arguments.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -151,8 +172,8 @@ def main() -> int:
         return 1
 
     cookie = ""
-    if arguments.email and password:
-        cookie = _sign_in(base, arguments.email, password)
+    if email and password:
+        cookie = _sign_in(base, email, password)
         for address in [one.strip() for one in arguments.google.split(",") if one.strip()]:
             _connect_google(base, cookie, address)
 
