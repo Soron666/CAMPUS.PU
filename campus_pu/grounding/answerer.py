@@ -33,6 +33,7 @@ from ..corpus.models import OFFICIAL_AUTHORITIES, SearchHit
 from .. import figures
 from ..crosscheck import as_passage as cross_check_passage
 from ..crosscheck import mark as mark_rows
+from ..crosscheck import parse_record_rows
 from ..crosscheck import register_codes
 from ..crosscheck import rows_from_chunks
 from ..greetings import Greeting, detect_greeting, greeting_reply
@@ -1523,8 +1524,15 @@ class GroundedAssistant:
             own_rows = mark_rows(
                 list(getattr(personal, "schedule_rows", None) or []), register
             )
+            # And so do their exam rows.  The record is read now and a
+            # document is a copy made earlier, so when the two say
+            # different things about the same exam the record is the one
+            # that is current -- and an exam can be moved.
+            record_rows = parse_record_rows(
+                getattr(personal, "exam_rows", None) or []
+            )
             cross_checked = cross_check_passage(
-                rows, register, own_rows=own_rows
+                rows, register, own_rows=own_rows, record_rows=record_rows
             )
             for row in rows:
                 if not row.on_register and row.document:

@@ -137,6 +137,22 @@ class ScheduleRow:
         parts = [self.code]
         if self.section:
             parts.append(f"section {self.section}")
+        detail = self.detail()
+        if detail:
+            parts.append(detail)
+        return ", ".join(parts)
+
+    def detail(self) -> str:
+        """The row without its course code and its section.
+
+        The line that carries a row says which row it is -- the code and
+        the section -- so the line does not say them a second time.  It
+        is what a line about **another copy of the same row** has to
+        hold: "the uploaded routine says 11 Dec. 26 2026, 8:00 AM -
+        10:00 AM, Room 614", read against the record's own row.
+        """
+
+        parts: list[str] = []
         when = self._when()
         if when:
             parts.append(when)
@@ -247,6 +263,40 @@ def parse_rows(
     return rows
 
 
+def parse_record_rows(labels: Iterable[str]) -> list[ScheduleRow]:
+    """The rows of the student's own record.
+
+    Each label of the record is one row, and a label may be written
+    across two lines -- a table cell and the cell under it -- so each
+    label is read on its own and is not split by the newline.
+
+    Two labels can be the same course in the same section -- the class
+    and the exam of one course are both there -- and the one that names
+    a day is the exam, so the exam is the one that is kept.
+    """
+
+    rows: list[ScheduleRow] = []
+    kept: dict[tuple[str, str], ScheduleRow] = {}
+    for label in labels:
+        row = parse_row(
+            str(label or ""),
+            document="your own SIMS record",
+            origin="SIMS",
+            own_record=True,
+        )
+        if row is None:
+            continue
+        key = (row.code, row.section)
+        before = kept.get(key)
+        if before is None or (
+            row.fields.get("date") and not before.fields.get("date")
+        ):
+            kept[key] = row
+    for row in kept.values():
+        rows.append(row)
+    return rows
+
+
 def rows_from_chunks(
     chunks: Iterable[Any],
     *,
@@ -316,11 +366,56 @@ def register_codes(register: Iterable[Any]) -> list[str]:
     return codes
 
 
+#: The months, so that two spellings of one day are one day.  The
+#: document says "4 January 27" and the record says "4 Jan 27", and a
+#: comparison that read the words would call them two different days.
+_MONTHS = {
+    "jan": 1,
+    "feb": 2,
+    "mar": 3,
+    "apr": 4,
+    "may": 5,
+    "jun": 6,
+    "jul": 7,
+    "aug": 8,
+    "sep": 9,
+    "oct": 10,
+    "nov": 11,
+    "dec": 12,
+}
+
+
+def _the_day(text: str) -> str:
+    """The day a row's date names, as a month and a day.
+
+    Two dates that are the same day are written differently by the two
+    sources: the document says "11 Dec. 26 2026" and the record says
+    "18 Dec, 26".  So the day and the month are read out of the text,
+    the month is turned into its number, and the two are compared as
+    those -- "12-11" and "12-18".  Nothing else is read: the year is
+    written differently by the two as well, and the day is what an
+    exam is moved by.
+
+    An empty string means the text does not name a day that can be
+    read, and two rows that do not name one are never called
+    different.
+    """
+
+    match = re.search(r"(\d{1,2})\s*([A-Za-z]{3,9})", text or "")
+    if not match:
+        return ""
+    month = _MONTHS.get(match.group(2)[:3].lower())
+    if not month:
+        return ""
+    return "%02d-%02d" % (month, int(match.group(1)))
+
+
 def as_passage(
     rows: list[ScheduleRow],
     register: Iterable[Any],
     *,
     own_rows: list[ScheduleRow] | None = None,
+    record_rows: list[ScheduleRow] | None = None,
 ) -> str:
     """The join, written as a passage the model can be shown.
 
@@ -363,7 +458,42 @@ def as_passage(
     # The warning about the rows that are not theirs still comes before
     # their times and their rooms, so a row that is not the student's
     # is never read as though it were: every row says whose it is.
+    # The record is read now and a document is a copy made earlier, so
+    # when the two say different things about the same exam the record
+    # is the one that is current.  An exam can be moved: the routine the
+    # student uploaded said CSE403 was on the 11th, their own record
+    # said the 18th, and the answer gave the 11th because the passage
+    # held both and said nothing about which was which.
+    #
+    # So the passage says it, and the row it calls the student's own is
+    # the record's row -- the one that was read now.
+    current_by_key: dict[tuple[str, str], ScheduleRow] = {}
+    for row in record_rows or []:
+        key = (row.code, row.section)
+        kept = current_by_key.get(key)
+        # A row that names a day is an exam and a row that does not is
+        # a class, and the exam is the one the record is asked about.
+        if kept is None or (
+            row.fields.get("date") and not kept.fields.get("date")
+        ):
+            current_by_key[key] = row
+
     for row in mine:
+        current = current_by_key.get((row.code, row.section))
+        document_day = _the_day(row.fields.get("date", ""))
+        record_day = _the_day(current.fields.get("date", "")) if current else ""
+        if current is not None and document_day and record_day and document_day != record_day:
+            lines.append(
+                f"THIS ROW IS THE STUDENT'S, FROM THEIR OWN RECORD, READ NOW -- "
+                f"{current.code}, section {current.section}: {current.detail()}"
+            )
+            lines.append(
+                f"AN OLDER COPY OF A DOCUMENT SAYS OTHERWISE -- "
+                f"{row.code}, section {row.section}: the uploaded routine says "
+                f"{row.detail()}.  An exam can be moved, so the record, which "
+                f"was read just now, is the one to believe."
+            )
+            continue
         lines.append(
             f"THIS ROW IS THE STUDENT'S -- {row.code}, section {row.section}: "
             f"{row.summary()}"
@@ -402,11 +532,6 @@ def as_passage(
             f"NOT the student's section -- {row.code}, section {row.section} "
             f"in a document the student supplied, while the register says "
             f"section {row.register_section}: {row.summary()}"
-        )
-
-    for row in own_rows:
-        lines.append(
-            f"The student's own class -- {row.summary()}"
         )
 
     if not lines:

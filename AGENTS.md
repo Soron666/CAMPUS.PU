@@ -2119,7 +2119,21 @@ behaviour, update the docstring -- these are quoted in the report.
      And the guard that holds all this up keeps the strings **as
      digests**: a guard that named them would put them straight back
      into the repository, which is the one thing it is there to stop.
-
+205. **When the record and a document disagree about the student's own
+     exam, the record wins.**  The record is read now and a document is
+     a copy made earlier, and an exam can be moved: the routine the
+     student uploaded said CSE403 was on the 11th, their own record
+     said the 18th, and the answer gave the 11th because the passage
+     held both and said nothing about which was which.
+     So the join that decides which row is the student's own says
+     **which** row is current, and the row the passage calls the
+     student's own is the record's row.  The document's row is still
+     said -- as the older copy's -- because the student uploaded it and
+     it is not hidden from them; and the passage says which one to
+     believe.
+     Two rows that do not name a day are never called different, and
+     two spellings of one day ("4 January 27" and "4 Jan 27") are one
+     day: the comparison is on the day and the month, not on the words.
 206. **A subprocess that reads bytes must decode them itself.**  On
      Windows the locale is cp1252, and ``subprocess.run(...,
      capture_output=True, text=True)`` without an ``encoding=`` decodes
