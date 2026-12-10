@@ -484,157 +484,21 @@ def build_router(
         return {"signed_out": True}
 
     # -- the students on this machine --------------------------------------
-
-    def _the_owner(user: User) -> int:
-        """The account that looks after this machine, or a refusal.
-
-        The account that was here first looks after it: it is the only
-        one that may add a student, switch to one or remove one.  A
-        student who is not the owner is told so plainly rather than
-        being left to wonder why the button did nothing.
-        """
-
-        owner = _store().owner_id()
-        if owner and owner != user.id:
-            raise HTTPException(
-                status_code=403,
-                detail=(
-                    "Only the account that was here first can look after the "
-                    "students on this machine."
-                ),
-            )
-        return owner
-
-    @router.get("/me/accounts")
-    def accounts_on_this_machine(request: Request) -> dict[str, Any]:
-        """Every student this machine knows about.
-
-        A classroom is more than one student.  The machine keeps an
-        account for each of them, and each account keeps its own SIMS
-        record, its own Google account and its own phone, so that the
-        assistant answers for whoever is signed in.
-
-        No secret is in this list: no password, no token, no student
-        number, no SIMS account.
-        """
-
-        user = accounts.require_user(request)
-        store = _store()
-        owner = store.owner_id()
-        everyone = []
-        for person in store.list_users():
-            everyone.append(
-                {
-                    "id": person.id,
-                    "name": person.name,
-                    "email": person.email,
-                    "created_at": person.created_at,
-                    "last_login_at": person.last_login_at,
-                    "signed_in": person.id == user.id,
-                    "owner": person.id == owner,
-                    "connections": len(person.connectors),
-                }
-            )
-        return {"accounts": everyone, "owner": owner, "may_manage": owner == user.id}
-
-    @router.post("/me/accounts")
-    def add_a_student(
-        payload: SignupRequest, request: Request, response: Response
-    ) -> dict[str, Any]:
-        """Add another student to this machine, and sign in as them.
-
-        The student who is signed in stays signed in until this is
-        called, and the new account is signed in afterwards -- because
-        the next thing to do is to put that student's SIMS login in, and
-        that has to happen while they are the one signed in.
-        """
-
-        user = accounts.require_user(request)
-        _the_owner(user)
-        store = _store()
-        try:
-            student = store.create_user(
-                name=payload.name,
-                email=payload.email,
-                password=payload.password,
-            )
-        except ValueError as error:
-            raise HTTPException(status_code=400, detail=str(error)) from error
-
-        notes: list[str] = []
-        if payload.sims_username.strip() and payload.sims_password:
-            check = _check_sims(
-                payload.sims_username.strip(),
-                payload.sims_password,
-                settings.sims_base_url,
-            )
-            if check["ok"]:
-                store.connect(
-                    student,
-                    "sims",
-                    secret=payload.sims_password,
-                    account=payload.sims_username.strip(),
-                )
-                notes.append("The SIMS account is connected.")
-            else:
-                # The credentials are saved either way and checked the
-                # first time a question needs them: refusing the add
-                # over a network problem would be worse than the
-                # problem.
-                store.connect(
-                    student,
-                    "sims",
-                    secret=payload.sims_password,
-                    account=payload.sims_username.strip(),
-                )
-                notes.append(
-                    "SIMS could not be reached just now, so the credentials "
-                    "were saved and will be checked when they are first used."
-                )
-
-        _set_session(response, student)
-        return {"user": student.public(), "notes": notes}
-
-    @router.post("/me/accounts/{user_id}/switch")
-    def switch_to(
-        user_id: int, request: Request, response: Response
-    ) -> dict[str, Any]:
-        """Sign in as one of the students on this machine.
-
-        The password is not asked for again: the account that looks
-        after the machine is the one that put the student there.
-        """
-
-        user = accounts.require_user(request)
-        _the_owner(user)
-        student = _store().get_user(int(user_id))
-        if student is None:
-            raise HTTPException(status_code=404, detail="There is no such account.")
-        _set_session(response, student)
-        return {"user": student.public()}
-
-    @router.delete("/me/accounts/{user_id}")
-    def remove_account(user_id: int, request: Request) -> dict[str, Any]:
-        """Take a student off this machine.
-
-        Their records, their connectors, their conversations and their
-        sessions go with them: nothing of their SIMS password is left
-        behind.
-        """
-
-        user = accounts.require_user(request)
-        _the_owner(user)
-        if int(user_id) == user.id:
-            raise HTTPException(
-                status_code=400,
-                detail=(
-                    "You cannot remove the account you are signed in with. "
-                    "Sign out first."
-                ),
-            )
-        if not _store().remove_user(int(user_id)):
-            raise HTTPException(status_code=404, detail="There is no such account.")
-        return {"removed": int(user_id)}
+    #
+    # **There is one student on this machine.**  There used to be a
+    # panel that kept a list of the students on the machine and a form
+    # to add another one, and the machine kept a SIMS record, a Google
+    # account and a phone for each of them.  That is gone.
+    #
+    # A laptop belongs to one student, and what a student has more than
+    # one of is not their own account -- it is their **Google account**.
+    # The course Gmail of their own and the Gmail of a group they sit
+    # in are both classrooms worth answering from, and those are kept
+    # side by side under "Your connections", each with its own session
+    # and its own encrypted password.  So the list that is gone is the
+    # list of students, and the list that is here is the list of Google
+    # accounts, and the record of each is read and the courses are put
+    # together afterwards.
 
     @router.get("/me")
     def me(request: Request) -> dict[str, Any]:
@@ -672,22 +536,59 @@ def build_router(
             ),
         }
 
-    def _google_signin_status(user: User) -> dict[str, Any]:
+    def _google_signin_status(user: User, slot: str = "google") -> dict[str, Any]:
         """What the browser sign-in is doing, or what it said.
 
         It is read the same way whether Google is connected or not,
         because the sign-in that is *about to happen* is the one the
         student is watching for: a record that is only attached to a
         connected connector is a record the panel never shows.
+
+        A student can have more than one Google account, and each of
+        them is signed in on its own, so each of them has its own
+        record of how its sign-in went.
         """
 
-        signin = _store().get_record(user, "google_signin") or {}
+        signin = _store().get_record(user, _the_signin_record(slot)) or {}
         return {
             "status": str(signin.get("status", "") or ""),
             "step": str(signin.get("step", "") or ""),
             "detail": str(signin.get("detail", "") or ""),
             "reason": str(signin.get("reason", "") or ""),
         }
+
+    def _google_accounts(user: User) -> list[dict[str, Any]]:
+        """Every Google account this student has connected.
+
+        A student can have more than one: the course account of their
+        own and the account of a group they sit in.  The panel shows
+        one row for each of them, and the answer is read from all of
+        them.
+        """
+
+        store = _store()
+        accounts: list[dict[str, Any]] = []
+        for slot in store.connector_slots(user, "google"):
+            data = store.connector_for(user, slot) or {}
+            if not data:
+                continue
+            extra = data.get("extra") or {}
+            state = _google_state(data)
+            accounts.append(
+                {
+                    "slot": slot,
+                    "account": data.get("account", "") or extra.get("email", ""),
+                    "connected_at": data.get("connected_at", ""),
+                    "state": state,
+                    "signed_in": state in ("oauth", "session"),
+                    "method": "oauth"
+                    if state == "oauth"
+                    else ("password" if data.get("secret") else ""),
+                    "password_kept": bool(_google_password_of(data)),
+                    "signin": _google_signin_status(user, slot),
+                }
+            )
+        return accounts
 
     def _connector_status(user: User) -> dict[str, Any]:
         """What is connected, and what it is called.  No secrets."""
@@ -771,6 +672,11 @@ def build_router(
                 # "a window has opened" needs to be able to see what
                 # that window is doing.
                 entry["signin"] = _google_signin_status(user)
+                # Every Google account this student has connected.  A
+                # student can have more than one -- their own course
+                # account and the account of a group they sit in -- and
+                # the panel shows one row for each of them.
+                entry["accounts"] = _google_accounts(user)
             if name == "website":
                 urls = list(extra.get("urls") or [])
                 entry["hint"] = f"{len(urls)} page{'s' if len(urls) != 1 else ''} watched"
@@ -929,13 +835,22 @@ def build_router(
             # A client id and a secret: the OAuth route, for anyone who
             # has already made a Google Cloud project.  It still works,
             # and it is still optional.
-            stored = store.connector_for(user, "google") or {}
+            #
+            # **A student can have more than one Google account.**  The
+            # course account of their own and the account of a group
+            # they sit in are both classrooms worth answering from, and
+            # each one is kept beside the others: the first keeps the
+            # plain name and the rest are numbered, so the connection
+            # that was there first is not moved.
+            address = (account or "").strip()
+            slot = _the_google_slot(store, user, address)
+            stored = store.connector_for(user, slot) or {}
             previous = stored.get("extra") or {}
             merged = dict(previous)
             for key, value in (extra or {}).items():
                 if value:
                     merged[key] = value
-            address = (account or "").strip() or stored.get("account", "")
+            address = address or stored.get("account", "")
             if secret:
                 if not address:
                     raise HTTPException(
@@ -952,7 +867,7 @@ def build_router(
                 # and attached to, so that Google is not answering a
                 # browser that says it is automated.
                 if _browser_sign_in_ready() and _start_browser_sign_in(
-                    user, address, secret, store
+                    user, address, secret, store, slot
                 ):
                     return {
                         "connected": False,
@@ -975,7 +890,7 @@ def build_router(
                     raise HTTPException(status_code=400, detail=str(error)) from error
                 store.connect(
                     user,
-                    "google",
+                    slot,
                     secret=_google_secret(session, secret),
                     account=address,
                     extra={**merged, "email": address, "method": "password"},
@@ -983,7 +898,7 @@ def build_router(
             elif merged.get("client_id") and merged.get("client_secret"):
                 store.connect(
                     user,
-                    "google",
+                    slot,
                     secret="",
                     account=address,
                     extra={**merged, "method": "oauth"},
@@ -1037,19 +952,51 @@ def build_router(
         return {"connected": True, "connector": name, "connectors": _connector_status(user)}
 
     @router.delete("/me/connectors/{name}")
-    def disconnect(name: str, request: Request) -> dict[str, Any]:
-        """Remove a connection, and the records that came from it."""
+    def disconnect(
+        name: str, request: Request, account: str = ""
+    ) -> dict[str, Any]:
+        """Remove a connection, and the records that came from it.
+
+        A Google account is one of several, so the address says which
+        one is to be removed.  Without an address the whole connector
+        goes, which is what the other connectors do.
+        """
 
         if name not in CONNECTORS:
             raise HTTPException(status_code=404, detail="There is no such connector.")
         user = _require_user(request)
         store = _store()
+
+        if name == "google" and account.strip():
+            wanted = account.strip().lower()
+            removed = False
+            for slot in store.connector_slots(user, "google"):
+                data = store.connector_for(user, slot) or {}
+                if str(data.get("account", "") or "").strip().lower() != wanted:
+                    continue
+                store.disconnect(user, slot)
+                removed = True
+            if not removed:
+                raise HTTPException(
+                    status_code=404, detail="That Google account is not connected."
+                )
+            # The classroom that was read is thrown away: it holds the
+            # courses of the account that was just removed, and those
+            # are not to be answered from.  The other accounts are read
+            # again within the minute.
+            store.set_record(user, "classroom", {})
+            return {
+                "connected": False,
+                "connector": name,
+                "connectors": _connector_status(user),
+            }
+
         store.disconnect(user, name)
         store.set_record(user, name, {})
         return {"connected": False, "connector": name, "connectors": _connector_status(user)}
 
     @router.post("/me/connectors/google/reconnect")
-    def reconnect_google(request: Request) -> dict[str, Any]:
+    def reconnect_google(request: Request, account: str = "") -> dict[str, Any]:
         """Sign in to Google again, in a browser, with the password kept.
 
         Google asks for the password again every so often -- the
@@ -1067,7 +1014,12 @@ def build_router(
 
         user = _require_user(request)
         store = _store()
-        credentials = store.connector_for(user, "google") or {}
+        # **Which** Google account is to be signed in again.  A student
+        # can have several of them, and the address says which one;
+        # without an address it is the first one -- the account that was
+        # connected first.
+        slot = _the_google_slot_of(store, user, account)
+        credentials = store.connector_for(user, slot) or {}
         password = _google_password_of(credentials)
         address = str(credentials.get("account", "") or "")
         if not address:
@@ -1089,7 +1041,7 @@ def build_router(
             )
         if not _browser_sign_in_ready():
             raise HTTPException(status_code=400, detail=google_browser_api.missing_reason())
-        _start_browser_sign_in(user, address, password, store)
+        _start_browser_sign_in(user, address, password, store, slot)
         return {
             "connected": False,
             "browser": True,
@@ -1695,6 +1647,78 @@ def _google_password_of(data: dict[str, Any]) -> str:
     return str(payload.get("password") or "")
 
 
+def _the_signin_record(slot: str = "google") -> str:
+    """The name of the record that holds one Google account's sign-in.
+
+    The first Google account keeps the name it has always had and the
+    rest are numbered, so the record of the account that was signed in
+    first is not moved.
+    """
+
+    if slot == "google":
+        return "google_signin"
+    return "google_signin:" + slot
+
+
+def _the_google_slot(store: AccountStore, user: User, address: str) -> str:
+    """The name a Google connection is to be stored under.
+
+    A student can have more than one Google account.  The first one
+    keeps the plain name and the rest are numbered, so the connection
+    that was there first is not moved and a new one sits beside it.
+
+    An address that is already connected is that connection, so
+    connecting it again is an update of it and not a second copy.  An
+    address that is not connected is given a slot of its own -- unless
+    no address was given at all, which is a change to the account that
+    was there first.
+    """
+
+    wanted = (address or "").strip().lower()
+    slots = store.connector_slots(user, "google")
+    if wanted:
+        for slot in slots:
+            data = store.connector_for(user, slot) or {}
+            if str(data.get("account", "") or "").strip().lower() == wanted:
+                return slot
+    elif slots:
+        return slots[0]
+    return store.next_connector_slot(user, "google")
+
+
+def _the_google_slot_of(
+    store: AccountStore, user: User, address: str
+) -> str:
+    """The name an **existing** Google connection is stored under.
+
+    A student can have more than one Google account, and this says
+    which one an instruction is about: the address names it, and
+    without an address it is the first one -- the account that was
+    connected first.
+
+    An address that is not connected is a refusal and not a new
+    connection.  A sign-in that is asked for an account the student does
+    not have is a mistake, and the machine must not quietly answer it
+    by making one.
+    """
+
+    wanted = (address or "").strip().lower()
+    slots = store.connector_slots(user, "google")
+    if wanted:
+        for slot in slots:
+            data = store.connector_for(user, slot) or {}
+            if str(data.get("account", "") or "").strip().lower() == wanted:
+                return slot
+        raise HTTPException(
+            status_code=404, detail="That Google account is not connected."
+        )
+    if not slots:
+        raise HTTPException(
+            status_code=400, detail="Google is not connected for this account."
+        )
+    return slots[0]
+
+
 def _google_secret(session: Any, password: str) -> str:
     """The blob that keeps a Google session.
 
@@ -1731,7 +1755,11 @@ def _browser_sign_in_ready() -> bool:
 
 
 def _start_browser_sign_in(
-    user: User, address: str, secret: str, store: AccountStore
+    user: User,
+    address: str,
+    secret: str,
+    store: AccountStore,
+    slot: str = "google",
 ) -> bool:
     """Open a browser and sign in there, in the background.
 
@@ -1757,7 +1785,7 @@ def _start_browser_sign_in(
 
     store.set_record(
         user,
-        "google_signin",
+        _the_signin_record(slot),
         {"status": "running", "step": "opening a browser", "started_at": time.time()},
     )
 
@@ -1780,7 +1808,7 @@ def _start_browser_sign_in(
             try:
                 store.set_record(
                     user,
-                    "google_signin",
+                    _the_signin_record(slot),
                     {
                         "status": "failed",
                         "reason": error.reason,
@@ -1795,7 +1823,7 @@ def _start_browser_sign_in(
             try:
                 store.set_record(
                     user,
-                    "google_signin",
+                    _the_signin_record(slot),
                     {"status": "failed", "detail": str(error), "at": time.time()},
                 )
             except Exception:  # noqa: BLE001
@@ -1804,14 +1832,14 @@ def _start_browser_sign_in(
         try:
             store.connect(
                 user,
-                "google",
+                slot,
                 secret=_google_secret(session, secret),
                 account=address,
                 extra={"email": address, "method": "password"},
             )
             store.set_record(
                 user,
-                "google_signin",
+                _the_signin_record(slot),
                 {
                     "status": "signed_in",
                     "step": "signed in",
@@ -1823,7 +1851,7 @@ def _start_browser_sign_in(
             try:
                 store.set_record(
                     user,
-                    "google_signin",
+                    _the_signin_record(slot),
                     {"status": "failed", "detail": str(error), "at": time.time()},
                 )
             except Exception:  # noqa: BLE001

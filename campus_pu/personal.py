@@ -1516,8 +1516,25 @@ class PersonalResolver:
         payload["errors"] = session.page_errors()
         return payload
 
-    def _google_tokens(self) -> google_api.GoogleTokens | None:
-        credentials = self.store.connector_for(self.user, "google")
+    def _google_connections(self) -> list[tuple[str, dict[str, Any]]]:
+        """Every Google connection of this account, the first one first.
+
+        A student can have more than one Google account: the course
+        account of their own and the account of a group they sit in.
+        Both are classrooms worth answering from, and a session belongs
+        to the account that made it -- so each one is read on its own
+        and the courses are put together afterwards.
+        """
+
+        rows: list[tuple[str, dict[str, Any]]] = []
+        for slot in self.store.connector_slots(self.user, "google"):
+            data = self.store.connector_for(self.user, slot)
+            if data:
+                rows.append((slot, data))
+        return rows
+
+    def _google_tokens(self, slot: str = "google") -> google_api.GoogleTokens | None:
+        credentials = self.store.connector_for(self.user, slot)
         if not credentials:
             return None
         extra = credentials.get("extra") or {}
@@ -1526,16 +1543,20 @@ class PersonalResolver:
             return None
         return tokens
 
-    def _google_blob(self) -> dict[str, Any]:
+    def _google_blob(self, slot: str = "google") -> dict[str, Any]:
         """The encrypted blob the Google connector keeps.
 
         It holds the session -- the cookies Google gave back -- and,
         since the connector was last changed, the password beside it.
         The blob is decrypted by the account store; nothing here ever
         sees it in the clear.
+
+        ``slot`` says **which** Google account the blob belongs to.  A
+        student can have more than one, and a session belongs to the
+        account that made it.
         """
 
-        credentials = self.store.connector_for(self.user, "google")
+        credentials = self.store.connector_for(self.user, slot)
         if not credentials:
             return {}
         blob = credentials.get("secret") or ""
@@ -1547,7 +1568,9 @@ class PersonalResolver:
             return {}
         return data if isinstance(data, dict) else {}
 
-    def _google_session(self) -> google_session_api.GoogleSession | None:
+    def _google_session(
+        self, slot: str = "google"
+    ) -> google_session_api.GoogleSession | None:
         """The Google session, when the student signed in with a password.
 
         A session is kept where a password would have been: in the
@@ -1556,12 +1579,12 @@ class PersonalResolver:
         neither is ever written down in the clear.
         """
 
-        data = self._google_blob()
+        data = self._google_blob(slot)
         if not data.get("cookies"):
             return None
         return google_session_api.GoogleSession.from_dict(data)
 
-    def _google_password(self) -> str:
+    def _google_password(self, slot: str = "google") -> str:
         """The student's Google password, when the store keeps it.
 
         Google asks for the password again every so often -- the
@@ -1572,9 +1595,9 @@ class PersonalResolver:
         student is asked, which is the honest thing to do.
         """
 
-        return str(self._google_blob().get("password") or "")
+        return str(self._google_blob(slot).get("password") or "")
 
-    def _keep_google_session(self, session: Any) -> None:
+    def _keep_google_session(self, session: Any, slot: str = "google") -> None:
         """Write the session back after a reading.
 
         Google's own journey hands out new cookies as it goes, and a
@@ -1582,18 +1605,22 @@ class PersonalResolver:
         that goes stale.  The cookies that are alive after the reading
         are the ones that are kept -- with the password still beside
         them, so the next reading can repair the session too.
+
+        The session goes back to the account it belongs to: a student
+        can have more than one Google account, and the cookies of one
+        are not the cookies of another.
         """
 
         try:
-            credentials = self.store.connector_for(self.user, "google") or {}
-            data = self._google_blob()
+            credentials = self.store.connector_for(self.user, slot) or {}
+            data = self._google_blob(slot)
             if not data:
                 return
             data["cookies"] = list(getattr(session, "cookies", []) or [])
             data["signed_in"] = True
             self.store.connect(
                 self.user,
-                "google",
+                slot,
                 secret=json.dumps(data),
                 account=credentials.get("account", ""),
                 extra=credentials.get("extra") or {},
@@ -1635,11 +1662,11 @@ class PersonalResolver:
             return "linked"
         return "none"
 
-    def _google_access_token(self) -> str:
-        tokens = self._google_tokens()
+    def _google_access_token(self, slot: str = "google") -> str:
+        tokens = self._google_tokens(slot)
         if tokens is None:
             return ""
-        credentials = self.store.connector_for(self.user, "google") or {}
+        credentials = self.store.connector_for(self.user, slot) or {}
         extra = credentials.get("extra") or {}
         client_id = extra.get("client_id", "")
         client_secret = extra.get("client_secret", "")
@@ -1653,9 +1680,12 @@ class PersonalResolver:
             )
         except google_api.GoogleError:
             return ""
+        # The token goes back to the account it came from: a student can
+        # have more than one Google account, and the token of one is not
+        # the token of another.
         self.store.connect(
             self.user,
-            "google",
+            slot,
             secret="",
             account=credentials.get("account", ""),
             extra={**extra, "tokens": refreshed.to_dict()},
@@ -2821,26 +2851,68 @@ class PersonalResolver:
         and password).  The record that comes out is the same either
         way, so nothing downstream has to know which one was used.
 
+        **Every Google account is read.**  A student can have more than
+        one: the course account of their own and the account of a group
+        they sit in.  A session belongs to the account that made it, so
+        each one is read on its own and the courses are put together
+        afterwards.
+
         **Only the course the question names is read**, when it names
         one.  Every course of the student is two pages of a browser,
         and a question about one course should not wait for the
         courses it says nothing about.
         """
 
-        token = self._google_access_token()
-        session = None if token else self._google_session()
-        if not token and not session:
+        connections = self._google_connections()
+        if not connections:
             return None
+        courses: list[dict[str, Any]] = []
+        for slot, _data in connections:
+            courses.extend(self._the_courses_of(slot))
+        if not courses:
+            return None
+        payload = {"courses": courses, "_fetched_at": time.time()}
+        # A reading that holds less than the copy already kept is not a
+        # newer truth, it is a worse reading.  Keeping it took away the
+        # courses and the teacher's posts the student still had, and the
+        # answer was then built on nothing.
+        kept = self._cached_record("classroom", max_age=None) or {}
+        if self._reading_is_thinner(payload, kept):
+            self._notes.append(
+                "Google Classroom was read, but the reading came back "
+                "thinner than the one already kept, so the kept reading is "
+                "used instead."
+            )
+            return None
+        try:
+            self.store.set_record(self.user, "classroom", payload)
+        except Exception:  # noqa: BLE001 - a record that cannot be cached is still usable
+            pass
+        return payload
+
+    def _the_courses_of(self, slot: str) -> list[dict[str, Any]]:
+        """The courses of one Google account.
+
+        One account, one reading.  A session belongs to the account that
+        made it, so the accounts are read one after the other and their
+        courses are put together by the caller.
+        """
+
+        token = self._google_access_token(slot)
+        session = None if token else self._google_session(slot)
+        if not token and not session:
+            return []
         if not token:
             # A password session is read in a browser.  Google's pages
             # draw themselves with JavaScript, so a download of the HTML
             # brings back a shell with no student's data in it.
-            return self._classroom_in_a_browser(session)
+            record = self._classroom_in_a_browser(session, slot)
+            return list((record or {}).get("courses") or [])
         try:
             course_list = google_api.courses(token)
         except google_api.GoogleError as error:
             self._notes.append(f"Google Classroom could not be read. {error}")
-            return None
+            return []
         courses: list[dict[str, Any]] = []
         named = self._course_named()
         for course in course_list:
@@ -2913,20 +2985,7 @@ class PersonalResolver:
                     f"the submissions could not be read ({error})"
                 )
             courses.append(entry)
-        payload = {"courses": courses, "_fetched_at": time.time()}
-        kept = self._cached_record("classroom", max_age=None) or {}
-        if self._reading_is_thinner(payload, kept):
-            self._notes.append(
-                "Google Classroom was read, but the reading came back "
-                "thinner than the one already kept, so the kept reading is "
-                "used instead."
-            )
-            return None
-        try:
-            self.store.set_record(self.user, "classroom", payload)
-        except Exception:  # noqa: BLE001 - a record that cannot be cached is still usable
-            pass
-        return payload
+        return courses
 
     def _course_named(self) -> str:
         """The course the question names, if it names one.
@@ -2989,17 +3048,24 @@ class PersonalResolver:
                 return True
         return False
 
-    def _classroom_in_a_browser(self, session: Any) -> dict[str, Any] | None:
-        """The classroom, read in a browser with the student's session.
+    def _classroom_in_a_browser(
+        self, session: Any, slot: str = "google"
+    ) -> dict[str, Any] | None:
+        """The classroom of one Google account, read in a browser.
 
         The record that comes out is the same one the OAuth reader
         produces, so nothing downstream has to know which way the
         student connected.
+
+        The session belongs to one Google account, and a student can
+        have more than one, so the account it came from is named: the
+        cookies go back where they came from and not into somebody
+        else's connection.
         """
 
         try:
             payload = google_pages.classroom_snapshot(
-                session, password=self._google_password(), only=self._course_named()
+                session, password=self._google_password(slot), only=self._course_named()
             )
         except Exception as error:  # noqa: BLE001 - a reading that fails is still an answer
             self._notes.append(f"Google Classroom could not be read. {error}")
@@ -3008,31 +3074,18 @@ class PersonalResolver:
             # the session that is alive.  They are kept even though the
             # reading failed, so that the next reading starts from a
             # session that works instead of from the dead one again.
-            self._keep_google_session(session)
+            self._keep_google_session(session, slot)
             return None
-        self._keep_google_session(session)
+        self._keep_google_session(session, slot)
         for course in payload.get("courses") or []:
             if course.get("error"):
                 self._notes.append(
                     f"The coursework of {course.get('name', 'a course')} could "
                     f"not be read: {course['error']}"
                 )
-        # A reading that holds less than the copy already kept is not a
-        # newer truth, it is a worse reading.  Keeping it took away the
-        # courses and the teacher's posts the student still had, and the
-        # answer was then built on nothing.
-        kept = self._cached_record("classroom", max_age=None) or {}
-        if self._reading_is_thinner(payload, kept):
-            self._notes.append(
-                "Google Classroom was read, but the reading came back "
-                "thinner than the one already kept, so the kept reading is "
-                "used instead."
-            )
-            return None
-        try:
-            self.store.set_record(self.user, "classroom", payload)
-        except Exception:  # noqa: BLE001 - a record that cannot be cached is still usable
-            pass
+        # The reading is **not** stored here.  There is more than one
+        # Google account, and each of them is read on its own; the
+        # reading that is stored is the one that holds them all.
         return payload
 
     def _fetch_calendar_record(self) -> list[dict[str, Any]] | None:

@@ -650,6 +650,76 @@ class AccountStore:
         self._connection.commit()
 
     @_serialised
+    def connector_slots(self, user: User, name: str) -> list[str]:
+        """The names this user's connections under this name are stored under.
+
+        A Google Classroom connection is one of several: a student can
+        have the Gmail of their own course and the Gmail of a group
+        they sit in, and both are classrooms worth answering from.
+
+        The first connection keeps the plain name and the rest are the
+        name with a number on it -- ``google``, ``google:2``,
+        ``google:3`` -- so the connection that was there first is not
+        moved and the new ones sit beside it.  Nothing is rewritten and
+        no table is added, which is why the account that is already on
+        this machine keeps working.
+        """
+
+        rows = self._connection.execute(
+            "SELECT name FROM connectors WHERE user_id = ? AND (name = ? OR name LIKE ?)",
+            (user.id, name, name + ":%"),
+        ).fetchall()
+        numbered: list[tuple[int, str]] = []
+        for row in rows:
+            slot = str(row["name"])
+            if slot == name:
+                numbered.append((0, slot))
+                continue
+            tail = slot[len(name) + 1 :]
+            if tail.isdigit():
+                numbered.append((int(tail), slot))
+        numbered.sort()
+        return [slot for _number, slot in numbered]
+
+    @_serialised
+    def next_connector_slot(self, user: User, name: str) -> str:
+        """The name the next connection under this name would be stored under.
+
+        It is **not** created.  A connection that is not made is not a
+        connection, and an empty row would be a connection the panel
+        would offer to remove.
+        """
+
+        taken = set(self.connector_slots(user, name))
+        slot = name
+        number = 2
+        while slot in taken:
+            slot = "%s:%d" % (name, number)
+            number += 1
+        return slot
+
+    @_serialised
+    def connect_as(
+        self,
+        user: User,
+        name: str,
+        *,
+        secret: str = "",
+        account: str = "",
+        extra: dict[str, Any] | None = None,
+    ) -> str:
+        """Store **one more** connection under this name, and say its name.
+
+        The connection that was there first keeps the plain name and
+        the new one is numbered, so nothing that is already stored is
+        moved or rewritten.
+        """
+
+        slot = self.next_connector_slot(user, name)
+        self.connect(user, slot, secret=secret, account=account, extra=extra)
+        return slot
+
+    @_serialised
     def set_connector_extra(self, user: User, name: str, extra: dict[str, Any]) -> None:
         """Change what is kept beside a connector, and nothing else.
 

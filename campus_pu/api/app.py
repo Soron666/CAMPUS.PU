@@ -2409,10 +2409,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         attached: list[dict[str, Any]] = []
         for name, data in sorted((user.connectors or {}).items()):
+            # A Google account can be one of several, and the ones after
+            # the first are numbered: "google:2".  The name of a slot is
+            # not a thing to show a student, so the title is the title of
+            # the connection and the number says which one it is.  The
+            # address below says which Gmail it is.
+            base, _, number = name.partition(":")
+            title = _CONNECTOR_TITLES.get(base, base)
+            if number:
+                title = "%s (%s)" % (title, number)
             attached.append(
                 {
                     "name": name,
-                    "title": _CONNECTOR_TITLES.get(name, name),
+                    "title": title,
                     "account": data.get("account", ""),
                     "connected_at": data.get("connected_at", ""),
                 }
