@@ -106,9 +106,10 @@ class TestTheRecordBeatsTheDocument(unittest.TestCase):
         """The line the model reads as the answer must be the record's."""
 
         self.assertIn(
-            "THIS ROW IS THE STUDENT'S, FROM THEIR OWN RECORD, READ NOW",
+            "THIS ROW IS THE STUDENT'S -- CSE403, section 17: 18 Dec, 26",
             self.passage,
         )
+        self.assertIn("from their own record, read now", self.passage)
         self.assertIn("18 Dec, 26", self.passage)
 
     def test_the_older_copy_is_named_and_not_given_as_the_answer(self):
@@ -212,6 +213,88 @@ class TestTheRowsOfTheRecord(unittest.TestCase):
 
     def test_a_label_that_is_not_a_row_is_skipped(self):
         self.assertEqual(parse_record_rows(["", "Nothing here"]), [])
+
+
+class TestTheNextExamIsNamed(unittest.TestCase):
+    """The next exam is named in the passage, in code.
+
+    The model is told the day it is, and a model is good at reading a
+    date -- but when the question is "next exam" it takes the **first**
+    row it is given, and the first row of a schedule is the first row of
+    the document, which is often an exam that has already been.  So the
+    next one is named here, where it is known.
+
+    The years here are far away on purpose: a test that depends on the
+    day it is run is a test that breaks on a Friday.
+    """
+
+    #: The exam that is still to come.
+    THE_FUTURE = (
+        "Course: CSE403; Section: 17; Day: Monday; date: 18 Dec, 39; "
+        "Start: 08:00 am; End: 10:00 am; Room: 614; Campus: Gulshan; "
+        "Faculty: shasanul"
+    )
+    #: Another exam on the same day, later.
+    THE_LATER = (
+        "Course: CSE401; Section: 19; Day: Monday; date: 18 Dec, 39; "
+        "Start: 10:30 am; End: 12:30 pm; Room: 324; Campus: Gulshan; "
+        "Faculty: sumayiar"
+    )
+    #: An exam that has already been.
+    THE_PAST = (
+        "Course: CSE402; Section: 17; Day: Friday; date: 4 Dec, 20; "
+        "Start: 08:00 am; End: 10:00 am; Room: 502; Campus: Gulshan; "
+        "Faculty: mustafa"
+    )
+    #: The uploaded routine, with a date that is still to come.
+    THE_OLD_ROUTINE = (
+        "No.: 33; Date: 11 Dec. 39 2039; Course Code: CSE403; Sec.: 17; "
+        "Time: 8:00 AM - 10:00 AM; Adv. Std.: 20; Room: 614; "
+        "Invigilator: shasanul, owaliur; Course Teacher: shasanul"
+    )
+
+    def passage(self, document_rows, record_rows) -> str:
+        courses = register(("CSE403", "17"), ("CSE401", "19"), ("CSE402", "17"))
+        rows = mark(
+            rows_from_chunks(
+                [FakeChunk("a schedule", text) for text in document_rows]
+            ),
+            courses,
+        )
+        return as_passage(
+            rows, courses, record_rows=parse_record_rows(record_rows)
+        )
+
+    def test_the_next_exam_is_named(self):
+        passage = self.passage([self.THE_OLD_ROUTINE], [self.THE_FUTURE])
+        self.assertIn("THE NEXT EXAM -- CSE403, section 17", passage)
+        self.assertIn("18 Dec, 39", passage)
+
+    def test_two_exams_on_one_day_are_ordered_by_the_hour(self):
+        passage = self.passage(
+            [self.THE_OLD_ROUTINE], [self.THE_FUTURE, self.THE_LATER]
+        )
+        self.assertIn("THE NEXT EXAM -- CSE403, section 17", passage)
+        self.assertIn("AND ON THE SAME DAY -- CSE401, section 19", passage)
+        self.assertLess(
+            passage.index("THE NEXT EXAM -- CSE403"),
+            passage.index("AND ON THE SAME DAY -- CSE401"),
+        )
+
+    def test_an_exam_that_has_been_is_marked(self):
+        passage = self.passage([self.THE_PAST], [])
+        self.assertIn("(this one has already been)", passage)
+        self.assertNotIn("THE NEXT EXAM", passage)
+
+    def test_the_next_exam_is_named_without_a_record(self):
+        passage = self.passage([self.THE_OLD_ROUTINE], [])
+        self.assertIn("THE NEXT EXAM -- CSE403, section 17", passage)
+
+    def test_the_record_is_the_truth_about_the_next_one(self):
+        """The document's date is the older one, so it is not the next."""
+
+        passage = self.passage([self.THE_OLD_ROUTINE], [self.THE_FUTURE])
+        self.assertIn("THE NEXT EXAM -- CSE403, section 17: 18 Dec, 39", passage)
 
 
 if __name__ == "__main__":

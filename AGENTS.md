@@ -2176,6 +2176,17 @@ behaviour, update the docstring -- these are quoted in the report.
      from the index that is already there -- the one the student was
      looking at a moment ago -- and the student is told when the index
      is behind.
+209. **The next exam is named in the passage, not worked out by the
+     model.**  The model is told the day it is, and a model is good at
+     reading a date -- but when the question is "next exam" it takes
+     the **first** row it is given, and the first row of a schedule is
+     the first row of the document, which is often an exam that has
+     already been.
+     So the join names the next one, in code, where it is known: the
+     rows of the student's own record that are still to come, ordered
+     by the day and then by the hour, with the ones on the same day
+     named after it.  And a row that has already been says so, so it
+     is never read as the next one.
 ## Things that are known to be awkward
 
 * **The local model is gone.** Gemini is the only real backend, and there is

@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any, Iterable
 
 #: A course code, as it appears in a row: "EEE311", "CSE401".  The
@@ -384,6 +385,11 @@ _MONTHS = {
     "dec": 12,
 }
 
+#: The date of a row, as the schedules write it: the day, the month,
+#: and the year in two digits -- "18 Dec, 26", "4 Dec. 26 Friday",
+#: "27 November 26 Friday", "4 January 27 Monday".
+_ROW_DATE = re.compile(r"(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{2,4})")
+
 
 def _the_day(text: str) -> str:
     """The day a row's date names, as a month and a day.
@@ -408,6 +414,64 @@ def _the_day(text: str) -> str:
     if not month:
         return ""
     return "%02d-%02d" % (month, int(match.group(1)))
+
+
+#: The time of a row's day, as the schedules write it: "8:00 AM - 10:00
+#: AM", "08:00 am".
+_ROW_CLOCK = re.compile(r"(\d{1,2})[:.](\d{2})\s*([ap]m)?", re.IGNORECASE)
+
+
+def _the_clock(row: ScheduleRow) -> int:
+    """The minutes after midnight the row's day starts at.
+
+    A row says when its day starts in one of two ways: the record says
+    "Start: 08:00 am", and a schedule says "Time: 8:00 AM - 10:00 AM".
+    Both are read, and the day that starts earlier is the earlier day
+    when two exams fall on the same date -- which is the ordinary
+    case, because a university puts a student's exams on one day.
+    """
+
+    for key in ("start", "time"):
+        text = str(row.fields.get(key, "") or "")
+        if not text:
+            continue
+        match = _ROW_CLOCK.search(text)
+        if not match:
+            continue
+        hour = int(match.group(1))
+        minute = int(match.group(2))
+        marker = (match.group(3) or "").lower()
+        if marker.startswith("p") and hour < 12:
+            hour += 12
+        return hour * 60 + minute
+    return 0
+
+
+def _the_date(text: str) -> date | None:
+    """The day a row's date names, as a day.
+
+    The schedules write their dates the way the university writes them:
+    the day, the month, and the year in two digits -- "18 Dec, 26",
+    "4 Dec. 26 Friday", "27 November 26 Friday".  So the three are read
+    out of the text and the year is made of the century the university
+    is in.
+
+    A date that cannot be read is None, and a row without a date is not
+    a row that has been.
+    """
+
+    match = _ROW_DATE.search(text or "")
+    if not match:
+        return None
+    month = _MONTHS.get(match.group(2)[:3].lower())
+    if not month:
+        return None
+    year = match.group(3)
+    try:
+        whole = int(year) if len(year) == 4 else 2000 + int(year)
+        return date(whole, month, int(match.group(1)))
+    except ValueError:
+        return None
 
 
 def as_passage(
@@ -478,14 +542,49 @@ def as_passage(
         ):
             current_by_key[key] = row
 
+    # Which of the student's own exams is the next one.
+    #
+    # The model is told the day it is, and a model is good at reading a
+    # date -- but when the question is "next exam" it takes the
+    # **first** row it is given, and the first row of a schedule is the
+    # first row of the document, which is often an exam that has
+    # already been.  So the next one is named here, in code, where it
+    # is known.
+    #
+    # The record is the truth about what is still to come: it is read
+    # now and it holds the student's exams with their dates.  The
+    # documents are the fallback when the record is not there.
+    today = date.today()
+    dated: list[tuple[date, ScheduleRow]] = []
+    source = list(record_rows or []) or [row for row in mine if row.fields.get("date")]
+    for row in source:
+        when = _the_date(row.fields.get("date", ""))
+        if when is not None:
+            dated.append((when, row))
+    dated.sort(key=lambda pair: (pair[0], _the_clock(pair[1]), pair[1].code))
+
+    still_to_come = [pair for pair in dated if pair[0] >= today]
+    if still_to_come:
+        first_day = still_to_come[0][0]
+        same_day = [pair for pair in still_to_come if pair[0] == first_day]
+        lines.append(
+            "THE NEXT EXAM -- %s, section %s: %s"
+            % (same_day[0][1].code, same_day[0][1].section, same_day[0][1].detail())
+        )
+        for _when, row in same_day[1:]:
+            lines.append(
+                "AND ON THE SAME DAY -- %s, section %s: %s"
+                % (row.code, row.section, row.detail())
+            )
+
     for row in mine:
         current = current_by_key.get((row.code, row.section))
         document_day = _the_day(row.fields.get("date", ""))
         record_day = _the_day(current.fields.get("date", "")) if current else ""
         if current is not None and document_day and record_day and document_day != record_day:
             lines.append(
-                f"THIS ROW IS THE STUDENT'S, FROM THEIR OWN RECORD, READ NOW -- "
-                f"{current.code}, section {current.section}: {current.detail()}"
+                f"THIS ROW IS THE STUDENT'S -- {current.code}, section {current.section}: "
+                f"{current.detail()} (from their own record, read now)"
             )
             lines.append(
                 f"AN OLDER COPY OF A DOCUMENT SAYS OTHERWISE -- "
@@ -494,9 +593,11 @@ def as_passage(
                 f"was read just now, is the one to believe."
             )
             continue
+        when = _the_date(row.fields.get("date", ""))
+        note = " (this one has already been)" if when is not None and when < today else ""
         lines.append(
             f"THIS ROW IS THE STUDENT'S -- {row.code}, section {row.section}: "
-            f"{row.summary()}"
+            f"{row.summary()}{note}"
         )
 
     for row in own_rows:
