@@ -18,10 +18,10 @@ import numpy as np
 
 from ..config import Settings
 from ..retrieval.dense import CachedEmbeddingBackend, EmbeddingBackend, build_backend
-from ..util import now_iso, read_json, slugify, stable_hash
+from ..util import now_iso, read_json, slugify, stable_hash, write_json
 from .boilerplate import filter_boilerplate
 from .chunker import chunk_document
-from .loaders import Page, load_document
+from .loaders import LoadedDocument, Page, load_document
 from .models import OFFICIAL_AUTHORITIES, Chunk, Document
 from .naming import best_name, header_text
 from .store import IndexStore
@@ -32,6 +32,110 @@ SUPPORTED_SUFFIXES = {".pdf", ".txt", ".md", ".markdown", ".html", ".htm", ".doc
 #: indexed as the text that came out of it.
 SUPPORTED_SUFFIXES |= {".xlsx", ".xlsm"}
 
+
+class CachedLoader:
+    """The loaded text of a document, kept between builds.
+
+    Reading the corpus is the slow half of a rebuild.  The exam
+    routines are PDFs, a PDF is read by OCR, and reading the fifteen of
+    them takes half a minute -- every time, even when nothing has
+    changed since the last build.  And a rebuild happens whenever a
+    document arrives, which on this machine is whenever a message
+    arrives in a group chat.  So the index was almost always being
+    rebuilt, and a question that waited for the rebuild waited a
+    minute.
+
+    So the text of a document is kept, and it is kept against the file
+    it came from: the size of the file and the moment it was last
+    written.  A document that has not changed is read from the cache,
+    and a document that has changed is read again.  The cache is
+    thrown away with the rest of the machine's caches and is built
+    again when it is missing, so a cache that has gone stale is never
+    the reason an answer is wrong.
+
+    The title is **not** part of the cached text: it comes from the
+    sidecar, and the sidecar can change without the document changing.
+    So it is taken from the caller every time and the cache only holds
+    what is in the file.
+    """
+
+    def __init__(self, cache_dir: Path) -> None:
+        self.dir = Path(cache_dir) / "loaded"
+        self.hits = 0
+        self.misses = 0
+
+    def load(self, path: Path, *, title: str | None = None) -> LoadedDocument:
+        """The document, read now or from the cache."""
+
+        path = Path(path)
+        try:
+            stat = path.stat()
+        except OSError:
+            return load_document(path, title=title)
+        key = stable_hash(
+            "%s|%s|%s" % (path.resolve(), stat.st_size, stat.st_mtime_ns),
+            length=32,
+        )
+        cached = self._read(key)
+        if cached is not None:
+            self.hits += 1
+            pages = [
+                Page(
+                    text=str(item.get("text", "")),
+                    page=item.get("page"),
+                    section=item.get("section"),
+                )
+                for item in cached.get("pages") or []
+            ]
+            return LoadedDocument(
+                text=str(cached.get("text", "")),
+                pages=pages,
+                title=title or str(cached.get("title", "")),
+                source_type=str(cached.get("source_type", "txt")),
+                page_count=int(cached.get("page_count", 0) or 0),
+                checksum=str(cached.get("checksum", "")),
+            )
+        self.misses += 1
+        document = load_document(path, title=title)
+        self._write(
+            key,
+            {
+                "text": document.text,
+                "pages": [
+                    {"text": page.text, "page": page.page, "section": page.section}
+                    for page in document.pages
+                ],
+                "title": document.title,
+                "source_type": document.source_type,
+                "page_count": document.page_count,
+                "checksum": document.checksum,
+            },
+        )
+        return document
+
+    # -- the cache on disk ----------------------------------------------
+
+    def _path_for(self, key: str) -> Path:
+        return self.dir / ("%s.json" % key)
+
+    def _read(self, key: str) -> dict[str, Any] | None:
+        try:
+            data = read_json(self._path_for(key), None)
+        except Exception:  # noqa: BLE001 - a cache that cannot be read is a cache miss
+            return None
+        if not isinstance(data, dict):
+            return None
+        return data
+
+    def _write(self, key: str, payload: dict[str, Any]) -> None:
+        try:
+            self.dir.mkdir(parents=True, exist_ok=True)
+            target = self._path_for(key)
+            temporary = target.with_suffix(".tmp")
+            write_json(temporary, payload)
+            temporary.replace(target)
+        except Exception:  # noqa: BLE001 - a cache that cannot be written is not a failure
+            return
 
 @dataclass
 class BuildResult:
@@ -131,11 +235,15 @@ def build_corpus(
     # indexed once and the extra addresses are kept on the document.
     by_content: dict[str, Document] = {}
 
+    # The text of a document is kept between builds, so that a rebuild
+    # after one new message does not read every PDF in the corpus again.
+    loader = CachedLoader(Path(settings.cache_dir))
+
     for path in files:
         meta = _sidecar_meta(path)
         title = meta.get("title") or None
         try:
-            loaded = load_document(path, title=title)
+            loaded = loader.load(path, title=title)
         except Exception as error:
             skipped.append(f"{path.name}: {type(error).__name__}: {error}")
             continue

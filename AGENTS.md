@@ -2159,6 +2159,23 @@ behaviour, update the docstring -- these are quoted in the report.
      model has no way of knowing that the answer it is about to write
      is a **second** one, and without the words it writes the first
      one again -- the answer that was objected to.
+208. **A rebuild reads a document once.**  The exam routines are PDFs,
+     a PDF is read by OCR, and reading the fifteen of them takes half
+     a minute -- every time, even when nothing has changed since the
+     last build.  And a rebuild is started by every message that
+     arrives in a group chat, so the index was almost always being
+     rebuilt and a question that waited for the rebuild waited a
+     minute.
+     So the text of a document is kept between builds, against the
+     file it came from: its size and the moment it was last written.
+     A document that has not changed is read from the cache, and one
+     that has changed is read again -- and the cache is thrown away
+     with the rest of the machine's caches, so a cache that has gone
+     stale is never the reason an answer is wrong.
+     And the wait for the rebuild is **short**: a question is answered
+     from the index that is already there -- the one the student was
+     looking at a moment ago -- and the student is told when the index
+     is behind.
 ## Things that are known to be awkward
 
 * **The local model is gone.** Gemini is the only real backend, and there is

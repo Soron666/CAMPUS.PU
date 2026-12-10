@@ -306,6 +306,20 @@ class Settings:
     #: a page fetch, short enough that a student does not think the
     #: assistant has hung.
     on_demand_refresh_timeout: float = 25.0
+    #: How long a question waits for the index to be rebuilt before it is
+    #: answered from the index that is already there.
+    #:
+    #: It used to be a minute.  The rebuild takes half a minute -- the
+    #: exam routines are PDFs and a PDF is read by OCR -- and a rebuild
+    #: was started by every message that arrived in a group chat, so
+    #: the index was almost always being rebuilt and every question
+    #: waited a minute for it.
+    #:
+    #: So the rebuild is made cheap (the text of a document is kept
+    #: between builds) and the wait is made short.  A question is not
+    #: held hostage by a rebuild that a message started, and the
+    #: student is told when the index is behind.
+    reindex_wait_seconds: float = 8.0
     # Whether the refresher thread runs at all.  Off in the tests and in
     # the benchmark, where a background fetch would be noise.
     connector_refresh_enabled: bool = True

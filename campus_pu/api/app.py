@@ -1132,12 +1132,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         # A student who has just taught it something and asks about it
         # straight away would otherwise be answered from the old index.
-        # The rebuild takes seconds, so the answer waits for it (up to
-        # a minute) instead of quietly ignoring what was just taught.
+        #
+        # The wait is **short**.  It used to be a minute, and the
+        # rebuild it was waiting for took half a minute -- the exam
+        # routines are PDFs and a PDF is read by OCR -- and a rebuild
+        # was started by every message that arrived in a group chat.
+        # So the index was almost always being rebuilt, and every
+        # question the student asked waited a minute for a rebuild
+        # that a message had started.
+        #
+        # So the rebuild is made cheap (the text of a document is kept
+        # between builds) and the wait is made short: a question is
+        # answered from the index that is already there -- the one the
+        # student was looking at a moment ago -- and the student is
+        # told when the index is behind.
         from ..knowledge import reindex_status, wait_for_reindex
 
         if reindex_status().get("running"):
-            wait_for_reindex(timeout=60.0)
+            wait_for_reindex(timeout=float(settings.reindex_wait_seconds))
         assistant = _assistant()
         sessions: ConversationStore = state["sessions"]
         user = accounts.current_user(request)
