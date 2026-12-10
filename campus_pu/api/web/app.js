@@ -34,17 +34,13 @@
     lastSpeech: "",         // the last answer, as it should be spoken
     user: null,             // the signed-in account, or null
     connectors: {},         // connector name -> {connected, ...}
-    accounts: {             // the students on this machine
-      accounts: [],         // {id, name, email, signed_in, owner}
-      may_manage: false,    // whether this account looks after them
-      owner: 0
-    },
     links: {},              // Meet, Zoom, Classroom, SIMS
     personalNotes: [],      // connection notes from the last turn
     commands: [],           // the things the student can tell PUPA to do
     tips: [],               // what she can answer, said now and then
     tipIndex: 0,            // which of them she says next
     greeted: false,         // whether she has already said hello today
+    opened: false,          // whether the opening has already happened
     accessNeeded: false     // whether the service is behind a password
   };
 
@@ -630,6 +626,25 @@
       var L = this.lanes.floor;
       if (!L) return { x: this.x, y: this.y };
       return { x: L.x0 + (L.x1 - L.x0) / 2, y: L.y };
+    },
+
+    // She goes back to her floor.
+    //
+    // The opening puts her in the middle of the screen, in her party
+    // hat, saying hello.  When that is over she goes back to the band
+    // that belongs to her -- the strip between the conversation and the
+    // composer -- because a cat that stands in the middle of the
+    // conversation is a cat in front of the words.
+    goToTheFloor: function () {
+      if (!el.pupa) return 0;
+      // The room may have moved, so the floor is read again before she
+      // is told where to go: walking to a place that has moved is how a
+      // cat ends up standing on a sentence.
+      this.layout();
+      var L = this.lanes.floor;
+      if (!L) return 0;
+      var x = Math.max(L.x0, Math.min(L.x1, this.x));
+      return this.walkTo(x, L.y, 2.4);
     },
 
     // ── walking ────────────────────────────────────────────────
@@ -4214,19 +4229,10 @@
     });
   }
 
-  // The students on this machine.  A classroom is more than one
-  // student, and the machine keeps an account for each of them.
-  function loadClassroom() {
-    return api("/me/accounts").then(function (data) {
-      state.accounts = data || { accounts: [], may_manage: false, owner: 0 };
-      if (el.drawer.classList.contains("open") && state.user) {
-        renderAccountPanel();
-      }
-      return data;
-    }).catch(function () {
-      state.accounts = { accounts: [], may_manage: false, owner: 0 };
-    });
-  }
+  // The list of the students on this machine is gone: there is one
+  // student on this machine, and what a student has more than one of
+  // is their Google account.  The connections are read with
+  // loadAccount() and are shown in the panel.
 
   function paintAccount() {
     var user = state.user;
@@ -4256,6 +4262,11 @@
     var signedIn = !!state.user;
     if (el.gate) el.gate.hidden = signedIn;
     if (el.welcome) el.welcome.classList.toggle("signed-out", !signedIn);
+    // **The login panel is the login and nothing else.**  There is no
+    // sidebar beside it and no list of what she can answer under it:
+    // the student has come to sign in, and the page says so and nothing
+    // more.
+    if (el.app) el.app.classList.toggle("signed-out", !signedIn);
     // A service behind a password has no composer either: the page is
     // waiting to be let in, and the sign-in box is not what is wanted
     // yet.
@@ -4269,9 +4280,75 @@
       }
     } else {
       state.greeted = false;
-      pupa.setCostume("welcome");
-      pupa.say("Hello. Sign in and I will answer for you.", 6000);
+      // The opening.  PUPA comes first and the boxes come after her.
+      openTheGate();
     }
+  }
+
+  // The opening.
+  //
+  // **PUPA comes first.**  She walks into the room and says hello, and
+  // only then do the boxes the student has to fill in come down.  A
+  // sign-in box that is already there before anything has said hello
+  // is a form, and a form is not a welcome.
+  //
+  // It happens once.  A student who signs out and comes back finds the
+  // boxes where they were, because she has already said hello.
+  var openingTimer = null;
+  var pupaTimer = null;
+  var closingTimer = null;
+
+  function openTheGate() {
+    if (!el.gate) return;
+    if (state.opened) return;
+    state.opened = true;
+    el.gate.classList.add("opening");
+
+    // She comes in, and she says hello.
+    pupa.setCostume("welcome");
+    pupa.setState("waving");
+    pupa.say("Hello. I am PUPA \u2014 sign in and I will answer for you.", 5200);
+    if (el.pupa) {
+      el.pupa.classList.add("is-entering");
+      if (pupaTimer) clearTimeout(pupaTimer);
+      pupaTimer = setTimeout(function () {
+        pupaTimer = null;
+        if (!el.pupa) return;
+        el.pupa.classList.remove("is-entering");
+      }, 1100);
+    }
+
+    // And then the boxes come in, one after the other.
+    //
+    // A student who has asked the machine for less movement gets the
+    // boxes at once.  The opening is a welcome and not a thing to
+    // insist on.
+    var calm = !!(window.matchMedia
+      && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (openingTimer) clearTimeout(openingTimer);
+    openingTimer = setTimeout(function () {
+      openingTimer = null;
+      if (!el.gate) return;
+      el.gate.classList.remove("opening");
+      el.gate.classList.add("opened");
+    }, calm ? 60 : 1400);
+
+    // **And then the opening is over.**  The hat comes off, the wave
+    // stops, and she goes back to the floor that is hers.
+    //
+    // A cat in a party hat in the middle of the screen is the opening,
+    // and the opening is over.  Left standing there she would be in
+    // front of the conversation for ever, waving at nobody.
+    if (closingTimer) clearTimeout(closingTimer);
+    closingTimer = setTimeout(function () {
+      closingTimer = null;
+      // A student who has signed in in the meantime is being greeted
+      // properly, and that greeting puts the hat on for its own time.
+      if (state.user) return;
+      pupa.setCostume(outfitForTheDay());
+      pupa.setState("idle");
+      pupa.goToTheFloor();
+    }, calm ? 600 : 6000);
   }
 
   // The greeting.  A new student is met by PUPA in her party hat, and
@@ -4359,7 +4436,6 @@
   function openAccountPanel() {
     if (state.user) {
       renderAccountPanel();
-      loadClassroom();
     } else {
       renderSignInPanel();
     }
@@ -4534,13 +4610,26 @@
   // watching when the sign-in is over -- one way or the other.
   var googleSigninTimer = null;
 
-  function watchGoogleSignIn() {
+  // Watch a sign-in that is going on in a browser.
+  //
+  // A student can have more than one Google account, and each of them
+  // is signed in on its own, so the record that says how a sign-in is
+  // going belongs to the account it is about.  The address says which
+  // one; without one the first account is watched.
+  function watchGoogleSignIn(address) {
     if (googleSigninTimer) clearInterval(googleSigninTimer);
     googleSigninTimer = setInterval(function () {
       api("/me/connectors")
         .then(function (data) {
           var google = (data.connectors || {}).google || {};
           var signin = google.signin || {};
+          var accounts = google.accounts || [];
+          for (var i = 0; i < accounts.length; i++) {
+            if (accounts[i].account === address) {
+              signin = accounts[i].signin || signin;
+              break;
+            }
+          }
           if (signin.status === "running") return;
           if (googleSigninTimer) {
             clearInterval(googleSigninTimer);
@@ -4555,14 +4644,18 @@
   }
 
   // What the card says about a sign-in that is going on, or that failed.
-  function googleSigninNote(google) {
-    var signin = (google && google.signin) || {};
-    if (signin.status === "running") {
-      return "A browser window is open" + (signin.step ? ": " + signin.step : "") +
+  //
+  // It takes the record of the sign-in and not the connector, because a
+  // student can have more than one Google account and each of them is
+  // signed in on its own.
+  function googleSigninNote(signin) {
+    var note = signin || {};
+    if (note.status === "running") {
+      return "A browser window is open" + (note.step ? ": " + note.step : "") +
         ". Finish the sign-in in that window.";
     }
-    if (signin.status === "failed") {
-      return signin.detail || "The sign-in in the browser did not finish.";
+    if (note.status === "failed") {
+      return note.detail || "The sign-in in the browser did not finish.";
     }
     return "";
   }
@@ -4897,6 +4990,166 @@
     return section;
   }
 
+  // The Google card, with a row for every Google account.
+  //
+  // A student can have more than one: the course Gmail of their own and
+  // the Gmail of a group they sit in.  The answer is read from all of
+  // them, and each of them is a row here -- the one that is connected,
+  // the one that has to be signed in again, and the one to take away.
+  function googleAccountsCard(google) {
+    var accounts = (google && google.accounts) || [];
+    var card = elFrom("div", "connector" + (accounts.length ? " on" : ""));
+    var head = elFrom("div", "connector-head");
+    head.appendChild(elFrom("span", "connector-title",
+      "Google Classroom & Calendar"));
+    head.appendChild(elFrom(
+      "span",
+      "connector-badge" + (accounts.length ? " on" : ""),
+      accounts.length
+        ? accounts.length + (accounts.length === 1 ? " account" : " accounts")
+        : "not connected"
+    ));
+    card.appendChild(head);
+    card.appendChild(elFrom("div", "connector-desc",
+      "Your coursework and your calendar, with your own Google accounts. " +
+      "Add more than one if you are in more than one classroom -- the " +
+      "answer is read from all of them."));
+
+    // One row for each account that is connected.
+    accounts.forEach(function (one) {
+      card.appendChild(googleAccountRow(one));
+    });
+
+    // The form that adds another one.
+    var form = elFrom("form", "connector-form");
+    var message = elFrom("div", "account-message");
+    var address = field("Google address", "googleEmail", "text",
+      "the Gmail you use for the classroom");
+    var password = field("Google password", "googlePassword", "password",
+      "your Google password");
+    form.appendChild(address.label);
+    form.appendChild(address.input);
+    form.appendChild(password.label);
+    form.appendChild(password.input);
+    form.appendChild(message);
+    var row = elFrom("div", "correction-row");
+    var save = elFrom("button", "mini-btn primary",
+      accounts.length ? "Add another Google account" : "Connect");
+    save.type = "submit";
+    row.appendChild(save);
+    form.appendChild(row);
+    card.appendChild(form);
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      message.textContent = "";
+      save.disabled = true;
+      var email = address.input.value.trim();
+      var secret = password.input.value;
+      api("/me/connectors/google", {
+        method: "PUT", body: { account: email, secret: secret }
+      }).then(function (data) {
+        password.input.value = "";
+        if (data && data.browser) {
+          // Google wants a captcha and a captcha needs a person.  A
+          // window has opened on the student's own screen; the card
+          // watches it and says what it is doing.
+          message.textContent = data.detail || "A browser window has opened.";
+          watchGoogleSignIn(email);
+          return;
+        }
+        message.textContent = "Connected. The classroom and the calendar of "
+          + email + " are yours now.";
+        loadAccount();
+        renderAccountPanel();
+      }).catch(function (error) {
+        message.textContent = error.message;
+        save.disabled = false;
+      });
+    });
+    return card;
+  }
+
+  // One Google account, in one row.
+  //
+  // The row says which account it is and whether its session is alive,
+  // and it carries the two things that can be done to it: sign it in
+  // again, and take it away.  The address is in the row because a
+  // student with two of them cannot tell which is which otherwise.
+  function googleAccountRow(one) {
+    var row = elFrom("div", "account-row");
+    var who = elFrom("div", "account-who");
+    who.appendChild(elFrom("strong", null,
+      escapeHtml(one.account || "a Google account")));
+    var parts = [];
+    if (one.signed_in) {
+      parts.push(one.password_kept
+        ? "connected, and the session renews itself"
+        : "connected");
+    } else {
+      parts.push("the session has to be made again");
+    }
+    // A sign-in that is going on, or that failed, is said here too.
+    var note = googleSigninNote(one.signin);
+    if (note) parts.push(note);
+    if (one.connected_at) {
+      // The store keeps the moment in its own words: an ISO string and
+      // not a number of seconds, so it is read as a date and not as a
+      // number of milliseconds.
+      var when = new Date(one.connected_at);
+      if (!isNaN(when.getTime())) {
+        parts.push("added " + when.toLocaleDateString(undefined, {
+          day: "2-digit", month: "short", year: "numeric"
+        }));
+      }
+    }
+    who.appendChild(elFrom("span", null, escapeHtml(parts.join(" · "))));
+    row.appendChild(who);
+
+    var again = elFrom("button", "mini-btn", "Sign in again");
+    again.type = "button";
+    again.addEventListener("click", function () {
+      again.disabled = true;
+      api("/me/connectors/google/reconnect?account="
+        + encodeURIComponent(one.account || ""), { method: "POST" })
+        .then(function (data) {
+          again.disabled = false;
+          if (data && data.browser) {
+            // A window has opened on the student's own screen; the card
+            // watches it and says what it is doing.
+            watchGoogleSignIn(one.account);
+            renderAccountPanel();
+            return;
+          }
+          loadAccount();
+          renderAccountPanel();
+        })
+        .catch(function (error) {
+          again.disabled = false;
+          row.appendChild(notice("warn", error.message));
+        });
+    });
+    row.appendChild(again);
+
+    var remove = elFrom("button", "mini-btn", "Remove");
+    remove.type = "button";
+    remove.addEventListener("click", function () {
+      remove.disabled = true;
+      // Only this account goes.  The others are still connected and
+      // their record is read again within the minute.
+      api("/me/connectors/google?account="
+        + encodeURIComponent(one.account || ""), { method: "DELETE" })
+        .then(function () { return loadAccount(); })
+        .then(function () { renderAccountPanel(); })
+        .catch(function (error) {
+          remove.disabled = false;
+          row.appendChild(notice("warn", error.message));
+        });
+    });
+    row.appendChild(remove);
+    return row;
+  }
+
   function renderAccountPanel() {
     openDrawer("Your account", state.user ? state.user.name : "Account");
     var body = elFrom("div", "account");
@@ -4924,95 +5177,16 @@
 
     // -- the students on this machine --
     //
-    // A classroom is more than one student: the machine keeps an
-    // account for each of them, and each account keeps its own SIMS
-    // record, its own Google account and its own phone -- so the
-    // assistant answers for whoever is signed in.
-    var classroom = elFrom("div", "classroom");
-    classroom.appendChild(elFrom("div", "section-head", "Students on this machine"));
-    var everyone = (state.accounts && state.accounts.accounts) || [];
-    var mayManage = !!(state.accounts && state.accounts.may_manage);
-    var list = elFrom("div", "account-list");
-    everyone.forEach(function (person) {
-      var row = elFrom("div", "account-row");
-      var who = elFrom("div", "account-who");
-      who.appendChild(elFrom("strong", null, escapeHtml(person.name)));
-      who.appendChild(elFrom("span", null, escapeHtml(person.email)));
-      row.appendChild(who);
-      if (person.signed_in) {
-        row.appendChild(elFrom("span", "account-tag", "signed in"));
-      } else if (mayManage) {
-        var to = elFrom("button", "mini-btn", "Switch to");
-        to.type = "button";
-        to.addEventListener("click", function () {
-          to.disabled = true;
-          api("/me/accounts/" + person.id + "/switch", { method: "POST" })
-            .then(function () { return loadAccount(); })
-            .then(loadClassroom)
-            .catch(function (error) {
-              to.disabled = false;
-              classroom.appendChild(notice("warn", error.message));
-            });
-        });
-        row.appendChild(to);
-      }
-      list.appendChild(row);
-    });
-    classroom.appendChild(list);
-
-    if (mayManage) {
-      var addWrap = elFrom("div", "account-signup");
-      addWrap.appendChild(elFrom("h4", null, "Add a student"));
-      var addForm = elFrom("form", "account-form");
-      var sName = field("Their name", "className", "text", "Soron Khan");
-      var sEmail = field(
-        "Their email address", "classEmail", "email",
-        "they@student.presidency.edu.bd");
-      var sPassword = field(
-        "A password for them", "classPassword", "password",
-        "at least 8 characters");
-      var addMessage = elFrom("div", "account-message");
-      [sName, sEmail, sPassword].forEach(function (item) {
-        addForm.appendChild(item.label);
-        addForm.appendChild(item.input);
-      });
-      addForm.appendChild(addMessage);
-      addForm.appendChild(elFrom("div", "account-note small",
-        "Each student keeps their own SIMS record on this machine, and " +
-        "the assistant answers for whoever is signed in. The account that " +
-        "was here first looks after them: it can add a student, switch to " +
-        "one and take one away."));
-      var addRow = elFrom("div", "correction-row");
-      var addButton = elFrom("button", "mini-btn primary", "Add the student");
-      addButton.type = "submit";
-      addRow.appendChild(addButton);
-      addForm.appendChild(addRow);
-      addWrap.appendChild(addForm);
-      classroom.appendChild(addWrap);
-
-      addForm.addEventListener("submit", function (event) {
-        event.preventDefault();
-        addMessage.textContent = "";
-        addButton.disabled = true;
-        api("/me/accounts", {
-          method: "POST",
-          body: {
-            name: sName.input.value.trim(),
-            email: sEmail.input.value.trim(),
-            password: sPassword.input.value
-          }
-        }).then(function () {
-          // The new student is signed in now: the next thing to do is
-          // to put their SIMS login in, and that has to happen while
-          // they are the one signed in.
-          return loadAccount();
-        }).then(loadClassroom).catch(function (error) {
-          addMessage.textContent = error.message;
-          addButton.disabled = false;
-        });
-      });
-    }
-    body.appendChild(classroom);
+    // **There is one student on this machine.**  There used to be a
+    // list of the students here and a form to add another one, and the
+    // machine kept a SIMS record, a Google account and a phone for
+    // each of them.  That is gone: a laptop belongs to one student.
+    //
+    // What a student has more than one of is their **Google account** --
+    // the course Gmail of their own and the Gmail of a group they sit
+    // in -- and those are under "Your connections" below, one row for
+    // each of them, and the record of each is read and the courses are
+    // put together afterwards.
 
     // -- quick links --
     var links = elFrom("div", "quick-links");
@@ -5072,100 +5246,16 @@
         : null
     ));
 
-    // The Google card asks for the student's own Google **address** and
-    // their own Google **password**, and nothing else.
+    // The Google card.
     //
-    // There is no client id to make and no client secret to copy out of
-    // a console: the session that comes back is what is kept, and the
-    // password is kept beside it, encrypted.  A student who has never
-    // opened the Google Cloud console can still see their own
-    // classroom.
-    var googleFields = [
-      field(
-        "Google address",
-        "googleEmail",
-        "text",
-        "the Gmail you use for the classroom",
-        (status.google && status.google.account) || ""
-      ),
-      field("Google password", "googlePassword", "password", "your Google password")
-    ];
-
-    connectors.appendChild(connectorCard(
-      "google", "Google Classroom & Calendar",
-      "Your coursework and your calendar, with your own Google account.",
-      googleFields,
-      function (message) {
-        var email = document.getElementById("googleEmail").value.trim();
-        var password = document.getElementById("googlePassword").value;
-        var body = { account: email, secret: password };
-        return api("/me/connectors/google", { method: "PUT", body: body })
-          .then(function (data) {
-            var box = document.getElementById("googlePassword");
-            if (box) box.value = "";
-            if (data && data.browser) {
-              // Google wants a captcha and a captcha needs a person.
-              // A window has opened on the student's own screen; the
-              // card watches it and says what it is doing.
-              message.textContent = data.detail || "A browser window has opened.";
-              watchGoogleSignIn();
-              return;
-            }
-            message.textContent =
-              "Connected. Your classroom and your calendar are yours now.";
-            loadAccount();
-            renderAccountPanel();
-          });
-      },
-      status.google && status.google.connected
-        ? {
-            hint: (status.google.account || "signed in with Google")
-              + (status.google.signed_in
-                  ? (status.google.password_kept
-                      ? " · connected, and the session renews itself"
-                      : " · connected")
-                  : " · the session has to be made again")
-          }
-        : null,
-      googleSigninNote(status.google) || null,
-      {
-        label: "Sign in again",
-        onClick: function (hint) {
-          // The password in the box wins.  Without one, the password
-          // the assistant kept is used, and the student does not have
-          // to remember it.
-          var box = document.getElementById("googlePasswordAgain");
-          var password = box ? box.value.trim() : "";
-          var address = (status.google && status.google.account) || "";
-          hint.textContent = "Opening a browser window...";
-          var call = password
-            ? api("/me/connectors/google", {
-                method: "PUT",
-                body: { account: address, secret: password }
-              })
-            : api("/me/connectors/google/reconnect", { method: "POST" });
-          call.then(function (data) {
-              if (box) box.value = "";
-              if (data && data.browser) {
-                // A window has opened on the student's own screen; the
-                // card watches it and says what it is doing.
-                watchGoogleSignin();
-                renderAccountPanel();
-                return;
-              }
-              hint.textContent = "Signed in.";
-            })
-            .catch(function (error) {
-              hint.textContent =
-                (error && error.message) || "The sign-in could not be started.";
-            });
-        }
-      },
-      status.google && status.google.connected
-        ? [field("Google password", "googlePasswordAgain", "password",
-            "your Google password, if you want to type it")]
-        : null
-    ));
+    // **A student can have more than one Google account.**  The course
+    // Gmail of their own and the Gmail of a group they sit in are both
+    // classrooms worth answering from, and the answer is read from all
+    // of them.  So the card is a list: one row for every account that
+    // is connected -- each with the two things that can be done to it,
+    // sign it in again and take it away -- and a form to add another
+    // one.
+    connectors.appendChild(googleAccountsCard(status.google));
 
     connectors.appendChild(connectorCard(
       "zoom", "Zoom", "Your meetings, and the ability to create a new one.",
