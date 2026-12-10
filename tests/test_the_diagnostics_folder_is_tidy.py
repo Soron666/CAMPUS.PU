@@ -139,8 +139,15 @@ class TestEveryPointerIsAlive(unittest.TestCase):
             )
 
 
+@unittest.skipUnless((ROOT / ".git").exists(), "not a git checkout")
 class TestTheMovedFilesAreInTheLog(unittest.TestCase):
-    """The history is in the git log, and it is still there."""
+    """The history is in the git log, and it is still there.
+
+    The history is not in the bundle: a bundle is a tree of files and
+    not a checkout, so the two tests below are about the repository and
+    not about the bundle.  They are skipped when there is no ``.git``
+    beside them, the same way the guard on the student's uploads is.
+    """
 
     def _git(self, *args: str) -> str:
         done = subprocess.run(
