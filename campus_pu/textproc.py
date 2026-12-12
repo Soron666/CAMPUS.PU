@@ -143,6 +143,7 @@ ORDER_WORDS = frozenset(
     next latest earliest upcoming soonest previous prior recent recently
     coming following nearest closest last first today tomorrow yesterday
     tonight now soon
+    monday tuesday wednesday thursday friday saturday sunday
     """.split()
 )
 
@@ -162,6 +163,7 @@ ORDER_WORDS = frozenset(
     next latest earliest upcoming soonest previous prior recent recently
     coming following nearest closest last first today tomorrow yesterday
     tonight now soon
+    monday tuesday wednesday thursday friday saturday sunday
     """.split()
 )
 

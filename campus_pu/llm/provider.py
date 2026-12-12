@@ -487,6 +487,59 @@ class ExtractiveProvider(LLMProvider):
         best_overlap = 0.0
 
         for label, body in sources:
+            # A passage of the student's own material is quoted
+            # **whole** -- every sentence of it, in order -- rather
+            # than the one sentence that shares the most words with
+            # the question.
+            #
+            # A taught document laid out by day is one passage per
+            # day, and the day's work is several sentences: picking
+            # the single best-matching sentence quoted the day's
+            # heading and nothing under it, because the heading
+            # shares the most words with "what is on Day 2?" and the
+            # work itself shares almost none.  The student was shown
+            # a heading as though it were an answer.
+            #
+            # Only a **marked** passage gets this: a taught document,
+            # marked by the answerer, or the student's own record
+            # passage that **holds** something.  A P passage that
+            # only says what the record does not hold -- "your SIMS
+            # has no attendance page" -- is not an answer to anything,
+            # and quoting it whole, which is what labelling every P
+            # passage quotable did, answered "what have I missed?"
+            # with the note about the missing page.  It keeps the
+            # sentence-picking below, which is what it had before.
+            is_own = _is_a_supplied_block(body) or (
+                label[:1] == "P" and not _is_a_gap(body)
+            )
+            if is_own:
+                block = " ".join(sentence.strip() for sentence in sentences(body) if sentence.strip())
+                if block:
+                    overlap = (
+                        len(query_tokens & set(tokenize(block))) / len(query_tokens)
+                        if query_tokens
+                        else 0.0
+                    )
+                    best_overlap = max(best_overlap, overlap)
+                    # A marked passage was put in front of the
+                    # assistant because it answers this question, so
+                    # it is quoted when it carries the question's
+                    # words at all, and not only when it clears the
+                    # bar set for a university page.  A day's block
+                    # shares almost no words with "what do I need to
+                    # study tomorrow?" -- it says "13 Dec" and the
+                    # work -- and holding it to that bar is what left
+                    # the student with a heading.
+                    #
+                    # A P passage keeps the bar: the record holds
+                    # many passages, and most of them are not the
+                    # answer to this question.
+                    if overlap >= self.min_overlap or _is_a_supplied_block(body):
+                        picked.append(block)
+                        labels.append(label)
+                        if len(picked) >= 4:
+                            break
+                        continue
             best_sentence = ""
             best_in_source = 0.0
             echo_sentence = ""
@@ -541,6 +594,58 @@ class ExtractiveProvider(LLMProvider):
 # Prompt block helpers
 # ----------------------------------------------------------------------
 
+#: The mark that says a passage is the student's own material rather
+#: than the university's words.  The answerer writes it as the first
+#: line of every passage taken from a document the student handed it:
+#: "Your document: <title>".  It is the one mark that is written by
+#: the assistant rather than by the document, so it cannot be
+#: confused with a title an official page happens to carry -- which
+#: is what guessing from the opening words did, and why a taught
+#: timetable was quoted as one sentence at a time.
+_SUPPLIED_MARKER = "your document:"
+
+
+def _is_a_supplied_block(body: str) -> bool:
+    """Is this passage the student's own material, quoted whole?
+
+    The answerer marks it, on the first line, so the reader of the
+    prompt does not have to guess: an official passage carries the
+    university page's own title, and a taught one carries the
+    assistant's mark.  The distinction matters because the two kinds
+    are quoted differently: the student's own passage is the thing
+    they asked about, so it is quoted whole; an official page is
+    evidence for the question, so the sentence that answers it is
+    quoted.
+    """
+
+    lowered = (body or "").lstrip().lower()
+    return lowered.startswith(_SUPPLIED_MARKER)
+
+
+#: The words of a passage that says what the record does **not** hold.
+#: They are the same words the answerer's own gap check uses, kept here
+#: because the fallback answerer has to tell a record passage that
+#: holds an answer from one that only reports a missing page.
+_GAP_MARKERS = (
+    "could not be read",
+    "is not connected",
+    "no attendance page",
+    "nothing was found there",
+    "could not be read from it",
+    "no message has arrived",
+    "no group message has arrived",
+)
+
+
+def _is_a_gap(body: str) -> bool:
+    """Does this passage only say what the record does not hold?"""
+
+    text = (body or "").lower()
+    if not text.strip():
+        return False
+    return any(marker in text for marker in _GAP_MARKERS)
+
+
 def extract_sources_block(prompt: str) -> list[tuple[str, str]]:
     """Pull the ``[S1] ...`` source blocks out of a prompt.
 
@@ -570,7 +675,22 @@ def extract_sources_block(prompt: str) -> list[tuple[str, str]]:
         # Both are sources, and both have to be parsed out of the prompt,
         # or the personal evidence is silently dropped and the fallback
         # answerer quotes only the corpus.
-        if stripped.startswith(("[S", "[P")) and "]" in stripped:
+        #
+        # "[E1]" is a page of the open web, and it has to be parsed too --
+        # and as its **own** source.  It was not recognised here, so an
+        # external page was glued onto the body of the corpus passage
+        # before it, and the fallback answerer quoted a whole web page
+        # as though it were the university's own passage: the student
+        # was shown navigation links and a sign-in form under a corpus
+        # citation.  A label is one letter and a number, whatever letter
+        # the answerer put there.
+        if (
+            len(stripped) >= 3
+            and stripped[0] == "["
+            and stripped[1].isalpha()
+            and stripped[2].isdigit()
+            and "]" in stripped
+        ):
             if current_label and buffer:
                 sources.append((current_label, "\n".join(buffer).strip()))
             # The label is the part between the brackets, without them.

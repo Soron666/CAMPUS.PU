@@ -302,12 +302,15 @@ class Refresher:
             reader = readers.get(name)
             if reader is None:
                 continue
-            # The source's own clock applies here too, with a shorter
-            # leash than the background pass uses: a student asking
-            # three questions in a row should not cause three SIMS
-            # sign-ins, but the first question after a minute of
-            # silence must not be answered from a stale record.
-            if not self._source_due(user, name, max_wait=30.0):
+            # The source's own clock applies here too, and it is the
+            # **same** clock the answering path reads by: a record read
+            # within its interval is not read again by the question that
+            # follows it, because the keeping is what the reading is
+            # for.  Shortening it here read the record twice -- once by
+            # this pull and once by the collection that follows it --
+            # and a personal question took thirty seconds of sign-ins
+            # for one set of pages.
+            if not self._source_due(user, name):
                 continue
             try:
                 payload = self._read_within(reader, user, resolver, timeout)

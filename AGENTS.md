@@ -2299,6 +2299,32 @@ behaviour, update the docstring -- these are quoted in the report.
      account" and the list of the courses they do have -- not a
      confident gathering of nothing, and not a code that was never a
      course in the first place.
+223. **A record read a moment ago is not signed in for again.**  A personal
+     question took twenty to thirty seconds because the record was signed
+     in for twice -- once by the pull before the answer and once by the
+     collection that follows it -- and the question after that signed in
+     a third time.  So a reading that is **fresh**, read within the
+     source's own interval, is used as it stands, and a reading older
+     than that is read live again, as it always was.  One clock, in one
+     place: `SOURCE_INTERVALS`.  A stale answer still says it is older.
+224. **A question about a day is answered from that day's block, however
+     the day is named.**  A document laid out by date -- a study plan, a
+     routine, a diary -- answers "what do I need to study tomorrow?", "on
+     Monday", "a day after tomorrow", "Day 2" and "13 Dec" all from the
+     block for that day, because the document says "13 Dec" and never the
+     words "tomorrow", "Monday" or "Day 2" in the form the question
+     uses.  So every way of naming a day is resolved to the date it
+     means -- a relative word, a weekday, an explicit date, a numbered
+     day counted by the document's own blocks, and a misspelling of
+     any of them ("tommory" is "tomorrow", and a name merely similar to
+     a date word is not) -- that date is searched for and judged by,
+     and only that day's block may be quoted: another day's block is
+     never an answer to this day's question, a date mentioned inside
+     another day's block is not that day, and a day the document does
+     not cover is refused rather than filled in from its neighbours.
+     A taught document's passage is marked as the student's own in the
+     prompt, so the fallback quotes that day's block whole instead of
+     the single sentence that shares the most words with the question.
 ## Things that are known to be awkward
 
 * **The local model is gone.** Gemini is the only real backend, and there is

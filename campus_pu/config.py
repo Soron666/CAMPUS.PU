@@ -305,7 +305,7 @@ class Settings:
     #: from the record already held.  Long enough for a SIMS sign-in and
     #: a page fetch, short enough that a student does not think the
     #: assistant has hung.
-    on_demand_refresh_timeout: float = 25.0
+    on_demand_refresh_timeout: float = 10.0
     #: How long a question waits for the index to be rebuilt before it is
     #: answered from the index that is already there.
     #:

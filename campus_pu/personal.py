@@ -50,6 +50,7 @@ from .integrations import whatsapp as whatsapp_api
 from .integrations import zoom as zoom_api
 from .integrations.google_pages import course_is
 from .kinds import loose_kind
+from .refresh import SOURCE_INTERVALS as _SOURCE_INTERVALS
 from . import scope
 from .scope import COURSE_CODE_RE as _CODE_RE
 from .scope import SPACED_COURSE_CODE_RE as _CODE_SPACED_RE
@@ -2494,6 +2495,24 @@ class PersonalResolver:
         if key in self._live:
             return self._live[key]
         self._live[key] = None
+        # A record that was read **a moment ago** is not signed in for
+        # again.  SIMS is a sign-in and seven page fetches, and a
+        # question took twenty seconds to answer because the refresher
+        # had read the record for it and the answer signed in a second
+        # time to read the same pages -- and the next question a third
+        # time.  So while the kept reading is fresh -- read within the
+        # source's own interval, which is the refresher's clock -- it
+        # is used as it stands, and the memo below is what makes the
+        # rest of this request read it once.  A reading older than
+        # that is not trusted: it is read live, as it always was.
+        if key in ("sims", "classroom", "calendar"):
+            fresh = self._cached_record(
+                key,
+                max_age=float(_SOURCE_INTERVALS.get(key, 300.0)),
+            )
+            if fresh:
+                self._live[key] = fresh
+                return fresh
         try:
             if key == "classroom":
                 record = self._fetch_classroom_record()

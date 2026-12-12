@@ -59,6 +59,8 @@ from ..llm.prompts import (
     build_no_evidence_prompt,
     system_prompt_in,
 )
+from ..days import day_words as _day_words, names_this_day
+from ..days import the_date_named, the_day_in, the_numbered_day
 from ..llm.provider import LLMProvider, ProviderError, build_provider
 from ..personal import asked_question, question_has_parts
 from .. import scope
@@ -662,9 +664,29 @@ def _source_body(hit: SearchHit) -> str:
 
     The title is also what the student sees beside the citation, so the
     two now agree.
+
+    A passage of the student's **own** material says so on its first
+    line: "Your document: <title>".  The mark does two jobs.  It tells
+    the model whose words these are -- the student's own, handed to
+    the assistant to answer from, not the university's -- and it is the
+    mark the extractive fallback reads to know that this passage is to
+    be quoted **whole**: a taught document laid out by day is answered
+    by a whole day's block, and picking the single sentence that shares
+    the most words with the question quoted the day's heading and
+    nothing under it.
+
+    An official passage keeps the bare title, so a question with no
+    taught document in front of it is shown to the model exactly as it
+    always was.
     """
 
-    parts = [hit.chunk.title or ""]
+    authority = (hit.chunk.authority or "").strip().lower()
+    heading = (
+        f"Your document: {hit.chunk.title or ''}"
+        if authority in SUPPLIED_AUTHORITIES
+        else (hit.chunk.title or "")
+    )
+    parts = [heading]
     if hit.chunk.section:
         parts.append(hit.chunk.section)
     parts.append(hit.chunk.text or "")
@@ -1465,7 +1487,38 @@ class GroundedAssistant:
             # known, so the gate query is handed over here as well.
             search_kwargs["gate_query"] = gate_query
 
-        search = self.retriever.search(search_query, top_k=top_k, **search_kwargs)
+        # A question about a **day**: "what do I need to study tomorrow?"
+        #
+        # The document says "13 Dec", not "tomorrow" -- so searching for
+        # the word the student used finds every official page that
+        # happens to say "study" and never reaches the plan.  The date
+        # the word means is added to the search, and the gate judges the
+        # question with the word replaced by that date: the plan is
+        # asked about the day it actually names.
+        question_day = the_day_in(question)
+        question_when = the_date_named(question_day)
+        model_day_words = ""
+        if question_day and question_when:
+            model_day_words = _day_words(question_when)
+            search_query = f"{search_query} {model_day_words}".strip()
+            gate_query = question_day.as_gate(
+                gate_query if gate_query is not None else question, model_day_words
+            )
+            search_kwargs["gate_query"] = gate_query
+
+        # A question about a **numbered** day: "What is on Day 2?"
+        #
+        # A plan laid out by numbered days is asked about by its number
+        # as often as by its date, and the number is in the question in
+        # the same words the document uses -- "Day 2: Mon 14 Dec".  So
+        # the number is searched for as it is written, and the gate
+        # judges the words the student actually used.
+        numbered_day = the_numbered_day(question)
+        if numbered_day:
+            search_query = f"{search_query} Day {numbered_day}".strip()
+            search = self.retriever.search(search_query, top_k=top_k, **search_kwargs)
+        else:
+            search = self.retriever.search(search_query, top_k=top_k, **search_kwargs)
 
         # The rescue.  The question on its own did not retrieve enough
         # evidence.  If it reads as a follow-up, try once more with the
@@ -1837,6 +1890,58 @@ class GroundedAssistant:
             ):
                 hits = [heading_match]
 
+        # A taught document's block for **that day** is kept.
+        #
+        # The heading rule above shows one passage on its own when its
+        # heading covers the question -- and a heading that says "Why
+        # Study With Us" covers "study", which is half of "what should I
+        # study tomorrow".  So the one passage shown was an official
+        # page about studying, and the student's own timetable -- the
+        # document that actually answers the question -- was cut out of
+        # the evidence before the model ever saw it.
+        #
+        # A passage of the student's own material that names the day
+        # the question is about is put first, and the heading match is
+        # kept beside it: the plan is the answer, and the heading is
+        # context.  Only the student's own material gets this, because
+        # only theirs is laid out by day.
+        if model_day_words:
+            own_day = self._the_day_block(hits, question_when)
+            if own_day is not None:
+                # That day's block **alone**.
+                #
+                # Keeping the heading match beside it, as this used to
+                # do, put the neighbouring days of the plan in front
+                # of the model beside the answer -- and on a day the
+                # plan does not cover, it put them there *instead* of
+                # an answer, so the student was shown another day's
+                # work as though it were that day's.  A question about
+                # one day is answered by that day's block or not at
+                # all.
+                hits = [own_day]
+            elif hits:
+                # No block of the student's own material names this
+                # day.  Showing the neighbouring days would answer a
+                # question about a different day, so the evidence is
+                # emptied and the refusal below stands.
+                hits = []
+
+        # A taught document's block for a **numbered** day is kept, the
+        # same way.
+        #
+        # "What is on Day 2?" names no date, so the rule above never
+        # fires, and the heading channel shows the day's heading on its
+        # own -- a heading with nothing under it, which the model then
+        # quotes back as though it were an answer.  The block headed
+        # with that number is put first, and its content chunk with it,
+        # so the model is shown the day's work and not only its name.
+        if numbered_day:
+            own_numbered = self._the_numbered_block(hits, numbered_day)
+            if own_numbered is not None and hits:
+                hits = [own_numbered]
+            elif not model_day_words and hits:
+                hits = []
+
         # The student's own row in a sheet is the answer to a question
         # about their own mark -- and the rest of the sheet is noise.  It
         # holds a row for every student of the class, and the model had to
@@ -1895,6 +2000,22 @@ class GroundedAssistant:
                 # marks" is a question about a file -- and the row is what
                 # the file says.  Both, and nothing else.
                 body = f"{hit.chunk.title}\n{own_row_block}".strip()
+            # A heading chunk alone answers nothing.  A taught document
+            # laid out by day is chunked heading-then-content, so a hit
+            # that is only the day's heading ("Day 2: Mon 14 Dec") shows
+            # the model a heading with nothing under it, and the model
+            # answers with the heading.  The chunk that follows it in
+            # the same document is that day's content, so it is shown
+            # beside it -- and only that chunk: the one after that is
+            # the next day, and quoting it would put another day's work
+            # in front of the student as today's.
+            if (
+                (hit.chunk.authority or "").strip().lower() in SUPPLIED_AUTHORITIES
+                and _the_first_chunk(hit.chunk)
+            ):
+                follower = self._following_chunk(hit)
+                if follower is not None:
+                    body = body + "\n\n" + _source_body(follower)
             corpus_bodies.append((f"S{position}", body, hit))
         bodies = [body for _, body, _ in corpus_bodies]
         figure_notes = figures.notes_for(bodies)
@@ -2330,6 +2451,97 @@ class GroundedAssistant:
         scored.sort(key=lambda item: (-item[0], item[1]))
         return [entries for _, _, entries in scored]
 
+    def _the_day_block(self, hits: list[Any], when: Any) -> Any:
+        """The student's own passage that names this day, if there is one.
+
+        A taught document laid out by date -- a study plan, a routine,
+        a diary -- answers a question about a day from the block
+        headed with that day.  The block is the student's own material,
+        so it is only ever one of theirs that is returned, and only
+        when it names the date the question is about.
+
+        ``when`` is the date itself, resolved before the search: the
+        words of a date ("14 Dec Mon") name no relative day, so
+        re-resolving them would find nothing and the check would fall
+        back to matching any word of the date anywhere in the passage
+        -- which is how another day's block, mentioning this date in
+        passing, was put first.
+        """
+
+        for hit in hits:
+            chunk = getattr(hit, "chunk", None)
+            if chunk is None:
+                continue
+            if (getattr(chunk, "authority", "") or "").strip().lower() not in (
+                SUPPLIED_AUTHORITIES
+            ):
+                continue
+            text = f"{chunk.section or ''}\n{chunk.text or ''}"
+            if self._block_names_day(text, when):
+                return hit
+        return None
+
+    def _the_numbered_block(self, hits: list[Any], number: int) -> Any:
+        """The student's own passage headed with this numbered day.
+
+        A plan laid out by numbered days -- "Day 1: Sun 13 Dec", "Day 2:
+        Mon 14 Dec" -- is asked about by its number as often as by its
+        date, and the number is in the heading in the same words the
+        question uses.  Only the student's own material is returned,
+        and only the passage whose own heading carries that number:
+        another day's block mentioning "Day 2" in passing is not it.
+
+        And when the headings carry dates rather than numbers, the
+        number is the day's **place** in the document's own sequence:
+        the second dated block is Day 2, whatever its heading says.
+        That is how a student counts a plan whose days are dated --
+        "Day 2" is the second day of it.
+        """
+
+        for hit in hits:
+            chunk = getattr(hit, "chunk", None)
+            if chunk is None:
+                continue
+            if (getattr(chunk, "authority", "") or "").strip().lower() not in (
+                SUPPLIED_AUTHORITIES
+            ):
+                continue
+            heading = f"{chunk.section or ''}".splitlines()[0] if chunk.section else ""
+            text = f"{heading}\n{chunk.text or ''}"
+            first = text.splitlines()[0] if text.splitlines() else ""
+            if the_numbered_day(first) == number:
+                return hit
+
+        # No heading carries the number: count the dated blocks of the
+        # student's own material in document order, and take the
+        # ``number``-th.  The count is over distinct days, so a heading
+        # chunk and the content chunk that follows it are one day, not
+        # two.
+        seen_days: list[Any] = []
+        for position, hit in enumerate(hits):
+            chunk = getattr(hit, "chunk", None)
+            if chunk is None:
+                continue
+            if (getattr(chunk, "authority", "") or "").strip().lower() not in (
+                SUPPLIED_AUTHORITIES
+            ):
+                continue
+            day = the_day_in(f"{chunk.section or ''}\n{chunk.text or ''}")
+            when = the_date_named(day)
+            if when is None:
+                continue
+            if when in seen_days:
+                continue
+            seen_days.append(when)
+            if len(seen_days) == number:
+                return hit
+        return None
+
+    def _block_names_day(self, text: str, when: Any) -> bool:
+        """Does this text name this date as its own heading?"""
+
+        return names_this_day(text, when)
+
     def _supplied_passage(
         self, prepared: PreparedAnswer
     ) -> tuple[SearchHit, int, list[str], bool] | None:
@@ -2384,6 +2596,65 @@ class GroundedAssistant:
             from .. import personal as personal_layer
 
             asked = personal_layer.with_the_course_named(asked, named_course)
+
+        # A question about a **day** is answered from that day's block
+        # alone, if the student's own material has one.
+        #
+        # A plan laid out by date -- "Day 1: Sun 13 Dec", "Day 2: Mon 14
+        # Dec" -- answers "what do I need to study tomorrow?" from the
+        # block headed with tomorrow's date.  No other path may quote
+        # from such a document for a day question: the document-named
+        # path quotes the beginning of the document, and the covered
+        # path quotes whatever block carries a word of the question,
+        # so both would put another day's work in front of the student
+        # as though it were that day's -- and on a day the document
+        # does not cover, they would quote the whole plan as though it
+        # answered a question it does not.
+        #
+        # So when the question names a day, the day's block is the only
+        # passage this method may return, and when there is none, it
+        # returns nothing and the refusal stands.
+        day_when = the_date_named(the_day_in(prepared.question))
+        numbered = the_numbered_day(prepared.question)
+        if day_when or numbered:
+            # The student's own days, in document order.
+            day_hits = [
+                (position, hit)
+                for position, hit in enumerate(prepared.hits)
+                if (hit.chunk.authority or "").strip().lower()
+                in SUPPLIED_AUTHORITIES
+            ]
+
+            def _is_this_day(block: str) -> bool:
+                if day_when and names_this_day(block, day_when):
+                    return True
+                if numbered:
+                    first = (block or "").splitlines()[0] if block else ""
+                    return the_numbered_day(first) == numbered
+                return False
+
+            for position, hit in day_hits:
+                blocks = [
+                    block.strip()
+                    for block in (hit.chunk.text or "").split("\n\n")
+                    if block.strip()
+                ]
+                for index, block in enumerate(blocks):
+                    if _is_this_day(block):
+                        quoted = [block]
+                        if index + 1 < len(blocks):
+                            quoted.append(blocks[index + 1])
+                        return (
+                            hit,
+                            position,
+                            quoted[:4],
+                            self._blocks_own(
+                                quoted[:4],
+                                day_hits,
+                                list(getattr(prepared, "register", None) or []),
+                            ),
+                        )
+            return None
 
         tokens = [
             token
@@ -2448,12 +2719,31 @@ class GroundedAssistant:
             """
 
             wanted = set(self._distinctive_words(match_tokens))
-            if not wanted:
-                return []
             found = []
-            for block in blocks:
-                if wanted & set(tokenize(block)):
-                    found.append(block)
+            if wanted:
+                for block in blocks:
+                    if wanted & set(tokenize(block)):
+                        found.append(block)
+            # A block that names the **day** the question is about is
+            # the answer even when it carries none of the question's
+            # distinctive words: "what do I need to study tomorrow?" is
+            # answered by the block headed "Day 1: Sun 13 Dec", which
+            # never says "study" or "tomorrow".  The day was resolved
+            # before the search; a block that names a different day is
+            # not an answer.
+            if not found:
+                day_when = the_date_named(the_day_in(prepared.question))
+                if day_when:
+                    for index, block in enumerate(blocks):
+                        if names_this_day(block, day_when):
+                            found.append(block)
+                            # The heading is the first block and the
+                            # day's content is the one after it: quote
+                            # both, or the answer is a heading with
+                            # nothing under it.
+                            if index + 1 < len(blocks):
+                                found.append(blocks[index + 1])
+                            break
             return found
 
         # The document the question names, if it names one.  The name has
@@ -2541,6 +2831,29 @@ class GroundedAssistant:
                     hit = own[0][1]
                     position = own[0][0]
                     return hit, position, [block for _, _, block in own[:4]], True
+            # A question about a **day** is answered by that day's
+            # block, not by the beginning of the document: quoting the
+            # first days of a plan for a question about a later day
+            # puts another day's work in front of the student as
+            # though it were theirs.  And when the document has no
+            # block for that day, there is no answer in it to quote --
+            # the covered path below declines rather than guessing.
+            named_day = the_date_named(the_day_in(prepared.question))
+            if named_day:
+                for day_position, day_hit in entries:
+                    day_blocks = blocks_of(day_hit)
+                    for day_index, day_block in enumerate(day_blocks):
+                        if names_this_day(day_block, named_day):
+                            quoted = [day_block]
+                            if day_index + 1 < len(day_blocks):
+                                quoted.append(day_blocks[day_index + 1])
+                            return (
+                                day_hit,
+                                day_position,
+                                quoted[:4],
+                                self._blocks_own(quoted[:4], entries, register),
+                            )
+                continue
             # In document order: the question was the document, so the
             # beginning of it is the answer.
             return hit, position, blocks[:4], self._blocks_own(blocks[:4], entries, register)
@@ -2551,11 +2864,32 @@ class GroundedAssistant:
         named = course_codes_in(prepared.question)
         # The documents that hold the question.  A row that carries one
         # word of it is not an answer to it.
+        # The document is judged by the date the question **means**.
+        # "What do I need to study tomorrow?" is in no document -- the
+        # timetable says "13 Dec" -- so the covered check is given the
+        # question with the day word replaced by that date, which is
+        # the same reading the gate was given before the search.  A
+        # document that names that date holds the question.
+        covered_tokens = tokens
+        cover_day = the_date_named(the_day_in(prepared.question))
+        if cover_day:
+            covered_tokens = [
+                token
+                for token in content_tokens(
+                    _day_words(cover_day)
+                )
+                if len(token) >= 3
+            ] + [
+                token
+                for token in tokens
+                if token not in ORDER_WORDS
+                and token != the_day_in(prepared.question).word
+            ]
         covered = [
             entries
             for entries in candidates
             if _document_covers(
-                tokens,
+                covered_tokens,
                 entries,
                 groups,
                 threshold=self.settings.refuse_min_coverage,
@@ -2621,6 +2955,44 @@ class GroundedAssistant:
                         matching[:4], entries, register
                     )
 
+        return None
+
+    def _following_chunk(self, hit: SearchHit) -> SearchHit | None:
+        """The chunk that follows this one in the same document, if any.
+
+        A document laid out by day is chunked heading-then-content:
+        the heading chunk, then the chunk that holds that day's work,
+        then the next heading.  So a hit that is only a heading --
+        "Day 2: Mon 14 Dec" -- shows the model a heading with nothing
+        under it, and the model answers with the heading.
+
+        The following chunk is the next ordinal in the same document,
+        taken from the index itself rather than from the hits: the
+        content chunk may not have been retrieved at all, because the
+        heading matched the question and the content did not.
+
+        Only that one chunk is returned.  The one after it is the next
+        day, and showing it would put another day's work in front of
+        the student as this day's.
+        """
+
+        try:
+            position = int(getattr(hit.chunk, "ordinal", 0))
+        except (TypeError, ValueError):
+            return None
+        index = getattr(getattr(self.retriever, "index", None), "chunks", None)
+        if not index:
+            return None
+        doc_id = hit.chunk.doc_id
+        for candidate in index:
+            if getattr(candidate, "doc_id", None) != doc_id:
+                continue
+            try:
+                ordinal = int(getattr(candidate, "ordinal", -1))
+            except (TypeError, ValueError):
+                continue
+            if ordinal == position + 1:
+                return SearchHit(chunk=candidate)
         return None
 
     def _the_content_after(
@@ -3489,10 +3861,19 @@ class GroundedAssistant:
         # the passage that follows -- and each chunk is quoted with its
         # own label, so the citation points at the text the student is
         # shown.
-        for block, follower_label in self._the_content_after(prepared, hit, position):
-            if len(blocks) >= 10:
-                break
-            blocks.append((block, follower_label))
+        #
+        # Except when the question is about a **day**: the passages
+        # that follow are the next days of the document, and appending
+        # them quotes another day's work as though it were this day's.
+        # The day's own block already carries its heading and its
+        # content, which is the whole answer.
+        if not the_date_named(the_day_in(prepared.question)) and not the_numbered_day(
+            prepared.question
+        ):
+            for block, follower_label in self._the_content_after(prepared, hit, position):
+                if len(blocks) >= 10:
+                    break
+                blocks.append((block, follower_label))
         quoted = "\n\n".join(f"{block} [{block_label}]" for block, block_label in blocks)
         text = f'Your document "{title}" says [{label}]:\n\n{quoted}'
         # A row that is somebody else's has to say so.  The EEE lab

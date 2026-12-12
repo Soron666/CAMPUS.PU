@@ -848,6 +848,28 @@ holding it -- and it swept about the middle of the picture, so it swung out
 of the paw as it moved. The glass is drawn **after** the arm now, the handle
 goes down into the paw, and it sweeps about the paw that holds it.
 
+## Answers took thirty seconds
+A question about your own record signed in to SIMS twice -- once to pull
+the record and once to read it -- and the question after that signed in
+again. Each sign-in is twenty seconds. A record read within the last five
+minutes is used as it stands now, and one older than that is read again,
+exactly as before, and the answer still says when it is reading an older
+copy.
+
+## "What do I need to study tomorrow?" was refused
+You taught PUPA your study timetable and the three exam documents, and
+"tomorrow" was refused as not in your record and then as not in the
+university's documents. The word "tomorrow" is in no document -- the
+timetable says "13 Dec" -- so the search looked for a word the answer
+does not contain, and the pages that happen to say "study" outranked
+your plan. A day is now read however it is named -- today, tomorrow, a
+day after tomorrow, a weekday, an explicit date, "Day 2", and their
+misspellings ("tommory" is "tomorrow") -- resolved to the date it
+means, and the plan is searched and judged by that date. And only that
+day's block is quoted: "today" is never answered with a block that
+merely mentions a date, and a day your plan does not cover is refused
+rather than filled in from another day.
+
 ## "Give me everything about CSE401" was not a command
 It went to the model as a question, and the model answered "I could not find
 that in the Presidency University documents I have" -- while CSE401 was in

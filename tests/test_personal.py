@@ -420,14 +420,18 @@ class TestResolverScoping(unittest.TestCase):
         self.assertTrue(context.empty())
         self.assertTrue(any("SIMS is not connected" in note for note in context.notes))
 
-    def test_the_record_is_read_live_and_once_for_a_question(self):
-        # Every pull is live.  The student's own marks change while the
-        # student is asking about them -- a mark entered in the office a
-        # minute ago is not the one the student was asked about yesterday
-        # -- so the record is read again for the next question.
+    def test_the_record_is_read_once_while_it_is_fresh(self):
+        # A personal question took twenty to thirty seconds because the
+        # record was signed in for twice -- once by the pull before the
+        # answer and once by the collection that follows it -- and the
+        # question after that signed in a third time.  So a reading
+        # that is fresh is used as it stands, and a reading older than
+        # the source's own interval is read live again, as it always
+        # was.  See tests/test_the_fresh_record_is_used.py.
         #
-        # But it is read **once** for a question: a question that needs
-        # the record twice is a question that signs in twice.
+        # Within one question the record is still read **once**: a
+        # question that needs the record twice is a question that
+        # signs in twice.
         store = make_store()
         user = store.create_user(name="Soron", email="s@pu.edu.bd", password="hunter2hunter2")
         store.connect(user, "sims", secret="p", account="soron")
@@ -448,10 +452,12 @@ class TestResolverScoping(unittest.TestCase):
         first.collect("What is my attendance?")
         self.assertEqual(len(calls), 1, f"the record was read {len(calls)} times")
 
+        # The reading the first question kept is fresh, so the second
+        # question does not sign in again for the same pages.
         second = PersonalResolver(account_store=store, user=user, fetch_sims=fetch)
         second.collect("What is my attendance?")
         self.assertEqual(
-            len(calls), 2, "the second question did not read the record again"
+            len(calls), 1, "the second question signed in for a fresh record"
         )
 
 
