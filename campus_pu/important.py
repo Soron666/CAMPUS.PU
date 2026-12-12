@@ -35,6 +35,7 @@ from .commands import as_date, classroom_url, is_assignment
 from .commands import is_university_group, state_is_unknown
 from .integrations.whatsapp import group_name as _group_name_of
 from .integrations.whatsapp import group_names as _group_names_of
+from .integrations.whatsapp import sender_name as _sender_name_of
 
 #: The words that make a thing important, and what each one is worth.
 #: The second half of each pair is the reason that is given to the
@@ -386,8 +387,16 @@ def triage_whatsapp(
             reasons.append("there is a file on it")
         if score < THRESHOLD:
             continue
-        sender = str(message.get("from") or "someone").strip()
-        title = f"{group}: {sender}" if group else sender
+        # The name of the person, or nothing at all when the phone
+        # did not say who it was.  A group identifier is never a
+        # name: a student cannot look one up.
+        sender = _sender_name_of(message, "")
+        if group:
+            # "CSE437: someone in the group" is not a line anybody
+            # reads, and the name of the group is.
+            title = f"{group}: {sender}" if sender else group
+        else:
+            title = sender or "someone"
         found.append(
             ImportantItem(
                 source="WhatsApp",

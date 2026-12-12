@@ -2364,7 +2364,7 @@ class PersonalResolver:
             texts = [
                 (
                     f"{whatsapp_api.group_name(message, names)} "
-                    f"{message.get('from', '')} {message.get('text', '')}"
+                    f"{whatsapp_api.sender_name(message, '')} {message.get('text', '')}"
                 )
                 for message in messages
             ]
@@ -2629,9 +2629,11 @@ class PersonalResolver:
             kept.append(
                 {
                     "id": identifier,
-                    "from": str(message.get("from") or "a contact"),
-                    "group": whatsapp_api.group_name(message, names)
-                    or str(message.get("group") or ""),
+                    # The name of the person who sent it, and the
+                    # name of the group it was sent in.  An
+                    # identifier is never a name.
+                    "from": whatsapp_api.sender_name(message),
+                    "group": whatsapp_api.group_name(message, names),
                     "group_id": str(message.get("group_id") or ""),
                     "text": str(message.get("text") or ""),
                     "timestamp": str(message.get("timestamp") or ""),
@@ -3548,7 +3550,7 @@ class PersonalResolver:
             messages,
             lambda message: (
                 f"{whatsapp_api.group_name(message, names)} "
-                f"{message.get('from', '')} {message.get('text', '')}"
+                f"{whatsapp_api.sender_name(message, '')} {message.get('text', '')}"
             ),
             limit=12,
         )
@@ -3559,7 +3561,7 @@ class PersonalResolver:
             stamp = when(message)
             where = f" in {name}" if name else ""
             return (
-                f"  Message from {message.get('from', 'a contact')}{where}"
+                f"  Message from {whatsapp_api.sender_name(message)}{where}"
                 + (f" on {stamp}" if stamp else "")
                 + f": {message.get('text', '')}"
             )
@@ -3692,6 +3694,20 @@ class PersonalResolver:
         # says so, rather than calling an average a CGPA.
         records.credits = self._credit_hours()
 
+        # And the student's own exams, which are in the same register.
+        # An exam is not an assignment, and a command that says what is
+        # due has to look in both places.
+        records.exams = self._exam_rows()
+
+        # The rest of the register: the courses they are in now, when
+        # their classes meet, and the grades they have.  A command that
+        # says everything about a course needs all three -- the
+        # classroom says what the work is, and the register says what
+        # the course *is*.
+        records.registered = self._register_rows("courses")
+        records.schedule = self._register_rows("schedule")
+        records.results = self._result_rows()
+
         # What the student has told PUPA about herself, the reminders she
         # has asked for, what is worth her attention, and the
         # conversations she had before.  These are the student's own
@@ -3801,6 +3817,146 @@ class PersonalResolver:
         from .calculate import register_credits
 
         return register_credits(rows)
+
+    def _register_rows(self, section: str) -> list[dict[str, Any]]:
+        """One part of the student's own register, read as rows.
+
+        The register is read in pieces -- the courses they are in, when
+        their classes meet, the exams they have -- and each piece is a
+        row with a course code on it.  The piece that holds the results
+        writes the term in front of the row, and that is taken off
+        before the row is read: the key of the first piece would then
+        be the term and the word "course" together, and it is not a key
+        the reader knows.
+        """
+
+        try:
+            stored = self.store.get_record(self.user, "sims") or {}
+        except Exception:  # noqa: BLE001 - a record that cannot be read has no rows
+            return []
+        facts = stored.get("facts") or []
+        labels = [
+            str(fact.get("label", "") or "")
+            for fact in facts
+            if isinstance(fact, dict)
+            and str(fact.get("section", "")).strip().lower() == section
+        ]
+        from .crosscheck import parse_row
+
+        found: list[dict[str, Any]] = []
+        for text in labels:
+            row = parse_row(text)
+            if row is None:
+                continue
+            found.append(
+                {
+                    "code": row.code,
+                    "section": row.section,
+                    "term": str(row.fields.get("semester", "") or ""),
+                    "title": str(
+                        row.fields.get("course title", "")
+                        or row.fields.get("title", "")
+                        or ""
+                    ),
+                    "credit": str(row.fields.get("credit", "") or ""),
+                    "faculty": str(row.fields.get("faculty", "") or ""),
+                    "day": str(row.fields.get("day", "") or ""),
+                    "start": str(row.fields.get("start", "") or ""),
+                    "end": str(row.fields.get("end", "") or ""),
+                    "room": str(row.fields.get("room", "") or ""),
+                    "campus": str(row.fields.get("campus", "") or ""),
+                    "date": str(row.fields.get("date", "") or ""),
+                }
+            )
+        return found
+
+    def _result_rows(self) -> list[dict[str, Any]]:
+        """The results the student has, with the term they were got in.
+
+        The register writes the term in front of the row: "Spring-24 --
+        Course: CSE107; Title: ...; Grade: A".  The term is taken off
+        before the row is read, because the key of the first piece
+        would then be the term and the word "course" together -- and it
+        is kept, because a grade without the term it was got in is half
+        a fact.
+        """
+
+        try:
+            stored = self.store.get_record(self.user, "sims") or {}
+        except Exception:  # noqa: BLE001 - a record that cannot be read has no rows
+            return []
+        facts = stored.get("facts") or []
+        labels = [
+            str(fact.get("label", "") or "")
+            for fact in facts
+            if isinstance(fact, dict)
+            and str(fact.get("section", "")).strip().lower() == "results"
+        ]
+        from .crosscheck import parse_row
+
+        found: list[dict[str, Any]] = []
+        for text in labels:
+            term = ""
+            head, sep, tail = text.partition("--")
+            if sep and head.strip():
+                term = head.strip()
+                text = tail.strip()
+            row = parse_row(text)
+            if row is None:
+                continue
+            found.append(
+                {
+                    "code": row.code,
+                    "section": row.section,
+                    "term": term,
+                    "title": str(row.fields.get("title", "") or ""),
+                    "credit": str(row.fields.get("credit", "") or ""),
+                    "grade": str(row.fields.get("grade", "") or ""),
+                }
+            )
+        return found
+
+    def _exam_rows(self) -> list[dict[str, Any]]:
+        """The student's own exams, from their own register.
+
+        The exam schedule is the student's own row of the university's
+        exam schedule: the course, the day, the room and the time.  It
+        is the only place an exam date comes from -- and an exam the
+        student has is an exam the student is to be told about, in the
+        same answer as the work that is due.
+        """
+
+        try:
+            stored = self.store.get_record(self.user, "sims") or {}
+        except Exception:  # noqa: BLE001 - a record that cannot be read has no exams
+            return []
+        facts = stored.get("facts") or []
+        labels = [
+            str(fact.get("label", "") or "")
+            for fact in facts
+            if isinstance(fact, dict)
+            and str(fact.get("section", "")).strip().lower() == "exam"
+        ]
+        from .crosscheck import parse_row
+
+        found: list[dict[str, Any]] = []
+        for text in labels:
+            row = parse_row(text)
+            if row is None:
+                continue
+            found.append(
+                {
+                    "code": row.code,
+                    "section": row.section,
+                    "date": row.fields.get("date", ""),
+                    "start": row.fields.get("start", ""),
+                    "end": row.fields.get("end", ""),
+                    "room": row.fields.get("room", ""),
+                    "campus": row.fields.get("campus", ""),
+                    "faculty": row.fields.get("faculty", ""),
+                }
+            )
+        return found
 
     def notices(self) -> list[dict[str, str]]:
         """What is new since PUPA last looked.

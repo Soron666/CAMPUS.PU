@@ -49,7 +49,14 @@ import makeWASocket, {
 import QRCode from "qrcode";
 
 import { disconnectInfo, clearSession, sessionDecision } from "./link_state.js";
-import { chatName, groupEntries, groupEntry, groupId, messageTime } from "./history.js";
+import {
+  chatName,
+  groupEntries,
+  groupEntry,
+  groupId,
+  isGroup,
+  messageTime,
+} from "./history.js";
 
 const PORT = Number(process.env.CAMPUS_PU_BRIDGE_PORT || 8787);
 const TOKEN = process.env.CAMPUS_PU_BRIDGE_TOKEN || "";
@@ -568,7 +575,8 @@ function groupName(sock, chatId) {
     if (chats) {
       const chat = typeof chats.get === "function" ? chats.get(chatId) : chats[chatId];
       const name = chatName(chat);
-      if (name) return name;
+      // A name that is an identifier is not a name.
+      if (name && !isGroup(name)) return name;
     }
   } catch (error) {
     // The store is not there yet; the identifier will do.
@@ -576,12 +584,33 @@ function groupName(sock, chatId) {
   return "";
 }
 
-/** The name of the person who sent a message. */
+/**
+ * The name of the person who sent a message.
+ *
+ * **In a group, the person is not the group.**  The chat of a message
+ * in a group is the group itself, so the chat was used as the name of
+ * whoever sent it, and the student read "120363427483115102" as a
+ * person.  The protocol names the person who sent a message inside a
+ * group separately -- the participant -- so that is what is read.
+ *
+ * And an identifier is never a name: a group identifier that reaches
+ * this far is from a chat the protocol did not mark as a group, and
+ * the student is told that the person is not known rather than being
+ * shown a number.
+ */
 function senderName(message) {
   if (message.pushName) return message.pushName;
   if (message.verifiedName) return message.verifiedName;
-  const sender = message.key && message.key.remoteJid;
-  if (sender) return String(sender).split("@")[0].replace(/^\+/, "");
+  const key = (message && message.key) || {};
+  // The participant is the person who sent the message inside a group.
+  const participant = String(key.participant || "");
+  if (participant && !isGroup(participant)) {
+    return participant.split("@")[0].replace(/^\+/, "");
+  }
+  const sender = String(key.remoteJid || "");
+  if (sender && !isGroup(sender)) {
+    return sender.split("@")[0].replace(/^\+/, "");
+  }
   return "a contact";
 }
 
@@ -601,7 +630,8 @@ async function resolveGroupName(sock, chatId) {
     if (!meta) return "";
     writeGroups([meta]);
     const entry = groupEntry(meta);
-    return entry.name && entry.name !== entry.id ? entry.name : "";
+    // A name that is an identifier is not a name.
+    return entry.name && !isGroup(entry.name) ? entry.name : "";
   } catch (error) {
     return "";
   }
@@ -1110,7 +1140,12 @@ async function main() {
         const entry = {
           id: message.key && message.key.id ? message.key.id : "",
           from: senderName(message),
-          group: name || chat,
+          // The **name** of the group, and the group itself is
+          // kept in the field beside it.  A group the phone has not
+          // named is left empty: an identifier is not a name, and
+          // the Python side looks the identifier up in the list of
+          // groups.
+          group: name && !isGroup(name) ? name : "",
           group_id: chat,
           text: text,
           timestamp: messageTime(message),

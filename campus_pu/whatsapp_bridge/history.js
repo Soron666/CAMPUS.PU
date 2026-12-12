@@ -21,6 +21,8 @@
 
 /** The kinds of chat the phone knows about. */
 const GROUP_SUFFIX = "@g.us";
+/** A group's identifier with the suffix left off. */
+const GROUP_ID = /^120363\d{9,}$/;
 
 /**
  * The time a message was sent, in the message's own words.
@@ -53,16 +55,40 @@ export function chatName(chat) {
   ).trim();
 }
 
-/** Is this chat identifier a group? */
+/**
+ * Is this chat identifier a group?
+ *
+ * The protocol usually writes the suffix "@g.us" on the end of a
+ * group's identifier, and sometimes leaves it off -- and an identifier
+ * that has lost its suffix is eighteen digits long, which no phone
+ * number is.
+ *
+ * So both are recognised.  A group that has lost its suffix is still a
+ * group, and treating it as a one-to-one chat is what put the group's
+ * identifier where the name of the group should have been -- and, when
+ * the message carried no name of its own, where the name of whoever
+ * sent it should have been.
+ */
 export function isGroup(id) {
-  return String(id || "").endsWith(GROUP_SUFFIX);
+  const text = String(id || "").trim();
+  if (!text) return false;
+  if (text.endsWith(GROUP_SUFFIX)) return true;
+  return GROUP_ID.test(text);
 }
 
-/** The group a message belongs to, or "" for a one-to-one chat. */
+/**
+ * The group a message belongs to, or "" for a one-to-one chat.
+ *
+ * The suffix is put back on when it is missing, because the phone is
+ * asked for the metadata of a group by its **full** identifier: the
+ * metadata of "120363427483115102" is not what the phone keeps, and
+ * asking for it returns nothing.
+ */
 export function groupId(message) {
   const key = (message && message.key) || {};
-  const sender = key.remoteJid || "";
-  return isGroup(sender) ? sender : "";
+  const sender = String(key.remoteJid || "");
+  if (!isGroup(sender)) return "";
+  return sender.endsWith(GROUP_SUFFIX) ? sender : sender + GROUP_SUFFIX;
 }
 
 /**
@@ -79,7 +105,11 @@ export function groupId(message) {
  */
 export function groupEntry(chat) {
   const id = String((chat && chat.id) || "");
-  const name = chatName(chat) || id;
+  // A group with no name is a group with **no name**.  Writing the
+  // identifier down in its place gives the student a column of
+  // numbers where the names of their groups should be, and a number
+  // is not a name.
+  const name = chatName(chat);
   let participants = 0;
   if (chat && Array.isArray(chat.participants)) {
     participants = chat.participants.length;
@@ -119,9 +149,9 @@ export function groupEntries(chats) {
     if (existing) {
       // A group told about twice is one group.  The latest word of the
       // phone about its name is the current name -- unless the latest
-      // is only an identifier, in which case the name that is a name
-      // is kept.
-      if (entry.name === entry.id && existing.name !== existing.id) {
+      // has no name at all, in which case the name that is a name is
+      // kept.
+      if (!entry.name && existing.name) {
         entry.name = existing.name;
       }
       entry.participants = Math.max(existing.participants, entry.participants);

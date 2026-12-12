@@ -22,6 +22,8 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from .integrations.whatsapp import sender_name as _sender_name_of
+
 #: The kinds of link a teacher sends for a class.
 KINDS: tuple[str, ...] = ("sheet", "meet", "zoom", "doc")
 
@@ -178,7 +180,7 @@ def links_in(message: dict[str, Any]) -> list[ClassLink]:
 
     text = str(message.get("text") or "")
     group = str(message.get("group") or "")
-    sender = str(message.get("from") or "")
+    sender = _sender_name_of(message, "")
     identifier = str(message.get("id") or "")
     stamp = str(message.get("timestamp") or "")
     return [

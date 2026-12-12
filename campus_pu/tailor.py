@@ -243,10 +243,26 @@ def _read(body: str, limit: int) -> list[Offer]:
         why = parts[2].strip() if len(parts) > 2 else ""
         if not title or not question:
             continue
-        found.append(Offer(title=title, question=question, why=why))
+        found.append(Offer(title=_a_short_title(title), question=question, why=why))
         if len(found) >= limit:
             break
     return found
+
+
+def _a_short_title(title: str) -> str:
+    """A title short enough to sit on a button.
+
+    The row of chips is **one line** that slides sideways, so a title
+    that runs on for half a minute is a title that fills the row and
+    pushes every other chip off it.  A title is a label and not a
+    sentence -- and the question behind it is asked in full when the
+    chip is clicked.
+    """
+
+    words = " ".join(str(title or "").split())
+    if len(words) > 40:
+        words = words[:37].rstrip() + "..."
+    return words
 
 
 def forget() -> None:
@@ -396,18 +412,33 @@ def _chip(offer: Offer) -> dict[str, str]:
     return {"question": offer.question, "title": offer.title, "sub": offer.why}
 
 
-def the_chips(model: Any, context: str, *, limit: int = 4) -> list[dict[str, str]]:
+def the_chips(
+    model: Any,
+    context: str,
+    *,
+    limit: int = 4,
+    conversation: str = "",
+) -> list[dict[str, str]]:
     """The chips under the box, written by the model.
 
     Each chip is a question the student would usefully ask now, a short
     label for it, and a line saying why it is there.  The questions are
     about this student's own week, and not about the university in
     general.
+
+    **The chips follow the conversation.**  The student asked something,
+    PUPA answered it, and the questions that come next are about that
+    answer -- so the conversation is given to the model with the
+    student's own record, and the chips it writes are about where the
+    chat has got to.  A row of chips that never changes as the chat goes
+    on is a row of chips the student stops reading.
     """
 
     if model is None:
         return []
-    key = "chips:" + context[:400]
+    # The conversation is part of the key, so a new turn in the chat
+    # gives new chips and the old ones are not kept.
+    key = "chips:" + context[:400] + "|" + conversation[:400]
     now = time.time()
     with _LOCK:
         held = _CACHE.get(key)
@@ -419,13 +450,25 @@ def the_chips(model: Any, context: str, *, limit: int = 4) -> list[dict[str, str
     prompt = (
         "Here is what is true about this student right now:\n"
         f"{context}\n\n"
-        "These are the commands the assistant can run:\n"
-        f"{the_commands()}\n\n"
-        "Write the questions this student would usefully ask next.\n\n"
-        "They are usually NOT one of the commands above: the commands are "
-        "already on the screen, and a chip that repeats one is worth "
-        "nothing. They are about this student's own work, their own groups "
-        "and what is waiting for them."
+        + (conversation + "\n\n" if conversation else "")
+        + "These are the commands the assistant can run:\n"
+        + f"{the_commands()}\n\n"
+        + "Write the questions this student would usefully ask next.\n\n"
+        + "Each title is at most five words: it sits on a button in a row "
+        + "that is one line long, and a title that runs on for half a "
+        + "minute pushes every other chip off the row.\n\n"
+        + "They are usually NOT one of the commands above: the commands are "
+        + "already on the screen, and a chip that repeats one is worth "
+        + "nothing. They are about this student's own work, their own groups "
+        + "and what is waiting for them."
+        + (
+            "\n\nThe student is in the middle of a conversation. The chips "
+            "must follow it: they are the questions they would ask **next**, "
+            "about the answer that has just been given, and not a second "
+            "copy of the questions they have already asked."
+            if conversation
+            else ""
+        )
     )
     try:
         model.timeout = TIMEOUT_SECONDS

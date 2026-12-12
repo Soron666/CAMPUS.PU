@@ -2225,6 +2225,80 @@ behaviour, update the docstring -- these are quoted in the report.
      hello is a form, and a form is not a welcome.  It happens once: a
      student who signs out and comes back finds the boxes where they
      were, because she has already said hello.
+214. **An identifier is never a name.**  A WhatsApp group is named by
+     the name the student knows it by, and a message is sent by a
+     person.  A group's identifier -- "120363427483115102" -- is a number
+     the phone keeps, not a thing the student can look up, and it must
+     never be written where a name goes: neither as the name of the
+     group nor as the name of whoever sent the message.  Where the
+     phone does not know the name of a group there is **no name**, and
+     no name is better than a number.
+     A group's identifier is recognised **with or without** its "@g.us"
+     suffix, because the protocol sometimes leaves the suffix off, and a
+     group that has lost its suffix is still a group.  The name of a
+     group is looked up in the list of groups the phone has, and the
+     person who sent a message inside a group is read from the
+     participant the protocol keeps for them.
+215. **The chips follow the chat, and nothing in the row is cut.**  The
+     questions under the box are the questions the student would ask
+     next, so they are written from the conversation as well as from the
+     student's own record -- and they are asked for again after every
+     answer, because the answer has changed what comes next.
+     The row of chips is **one line that slides sideways**, and it says
+     that it slides: the edge of the row fades when there is more of the
+     row that way, and the wheel slides it.  A row that scrolls sideways
+     cuts the chip at the edge in half, and a scrollbar that is hidden
+     does not even say that there is more of the row to the right -- and
+     a row that **wraps** is a wall of chips above the box, which the
+     student said looked ugly.  So it is one line, it slides, and the
+     fade says that there is more.
+216. **The phone is what connects WhatsApp.**  There is one door to
+     WhatsApp, and it is the door the student's own phone opens.  A
+     second door -- a Meta business account, a phone number id and a
+     permanent access token -- asks the student for a secret they do not
+     have, and the token it asks for never expires.  So that card is
+     gone, and the card that links the phone stays.
+217. **An exam is not an assignment.**  The classroom holds the work and
+     the register holds the exams, so a command that says what is due
+     looks in **both**: a student with three assignments due tomorrow and
+     two exams on Friday is to be told about both of them, in one
+     answer, and never "nothing is due".  The university writes its dates
+     in two digits -- "18 Dec, 26" -- and its own page writes the days
+     around today by name -- "Tomorrow, 6:00 AM" -- and a date that is
+     not read is a piece of work the student is never told about.
+218. **The glass is held.**  The searching glass is drawn **after** the
+     arm, so that the arm cannot paint over the handle and leave a ring
+     floating beside her head.  The handle goes down into the paw, and
+     the glass sweeps about the paw that holds it: a glass that swings
+     about its own middle flies out of the paw.
+219. **A command may be asked about something.**  "Give me everything
+     about CSE401" is a command, and the subject of the request is in
+     the line the student typed -- so the line is handed to the command,
+     and the command pulls the subject out of it.  The page and the
+     service agree on the rule: a line that names a subject is that
+     command, and a line that names nothing in particular -- "everything
+     about my assignments" -- is a question for the assistant.
+220. **A course code is three letters and three digits.**  That is how the
+     university writes one: CSE, MAT, PHY, EEE, ENG, ACC.  The letters
+     were two to five once, and "everything about 401" was read as the
+     course ABOUT401; an ordinary word with a number after it is not a
+     course, and the course is confirmed against the student's own
+     record before anything is gathered.
+221. **A file that arrives is read, and what it says is answerable.**  A
+     university tells a student a great deal through files -- the exam
+     notice is a PDF, the marks sheet is a spreadsheet, the circular is a
+     Word document -- and a file that is only kept is a file that cannot
+     help.  So it is read with the corpus's own readers, saved as the
+     student's own material with the file's own name as its title, and
+     indexed: the answer is built from the file's own words and cites it
+     by name.  The old ``.doc`` and ``.xls`` are refused **by name**
+     rather than mis-read, and a file that cannot be read says why and
+     stays on the phone.
+222. **A course that is not the student's is answered plainly.**
+     "Everything about CSE999" gets "I do not have CSE999 in this
+     account" and the list of the courses they do have -- not a
+     confident gathering of nothing, and not a code that was never a
+     course in the first place.
 ## Things that are known to be awkward
 
 * **The local model is gone.** Gemini is the only real backend, and there is

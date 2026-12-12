@@ -2679,20 +2679,29 @@ button:focus-visible, textarea:focus-visible {
 .pupa.is-searching .pupa-prop-calculator,
 .pupa.is-searching .pupa-prop-book { display: none; }
 .pupa.is-searching .pupa-eyes { animation: pupa-search-eyes 1.45s ease-in-out infinite alternate; }
-.pupa.is-searching .pupa-prop-magnifier { animation: pupa-search-glass 2.1s ease-in-out infinite alternate; }
+.pupa.is-searching .pupa-prop-magnifier {
+  animation: pupa-search-glass 2.1s ease-in-out infinite alternate;
+  /* The glass sweeps about the **paw that holds it**, and not about
+   * the middle of the picture.  A glass that swings about its own
+   * middle flies out of the paw, and what the student saw was a cat
+   * with a glass floating beside her head. */
+  transform-origin: 54.8px 71.5px;
+}
 .pupa.is-searching .pupa-head { animation: pupa-search-head 2.6s ease-in-out infinite alternate; }
 .pupa.is-searching .pupa-tail { animation-duration: .8s; }
 
-.cat-lens-glass { fill: #dceaf2; opacity: .8; }
+/* The lens is glass and not a disc of paint: it is nearly clear, and
+ * the ring around it is what the eye reads as a glass. */
+.cat-lens-glass { fill: #eaf4f9; opacity: .55; }
 .cat-lens-ring {
   fill: none;
   stroke: #8d8a83;
-  stroke-width: 2;
+  stroke-width: 2.4;
 }
 .cat-lens-handle {
   fill: none;
   stroke: #8d8a83;
-  stroke-width: 2.6;
+  stroke-width: 3.2;
   stroke-linecap: round;
 }
 
@@ -2889,14 +2898,36 @@ button:focus-visible, textarea:focus-visible {
   color: var(--text-muted);
   white-space: nowrap;
 }
+/* The chips are **one line** that slides sideways.
+ *
+ * The row scrolled sideways with the scrollbar hidden, so the chip at
+ * the edge was cut in half and nothing said that there was more of
+ * the row to the right.  It was made to wrap instead -- and four
+ * lines of chips above the box looked like a wall, and the student
+ * was right about that.
+ *
+ * So it is one line again, and it says that it slides: the edge fades
+ * when there is more of the row that way, and the wheel slides it. */
 .palette-chips {
   display: flex;
   gap: 6px;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
   padding-bottom: 2px;
+  scroll-snap-type: x proximity;
+  /* The fade is only there when there is more of the row to the side,
+   * and the two classes below say which side that is. */
+  --fade-left: 0px;
+  --fade-right: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent 0,
+    #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0,
+    #000 var(--fade-left), #000 calc(100% - var(--fade-right)), transparent 100%);
 }
-.palette-chips::-webkit-scrollbar { display: none; }
+.palette-chips.more-left { --fade-left: 26px; }
+.palette-chips.more-right { --fade-right: 26px; }
+.palette-chips .palette-chip { scroll-snap-align: start; }
 /* The commands sit directly above the chat box, so they are not a row
  * of white pills: a line of white cards, edge to edge, on a white
  * page reads as one white strip.  The tint is the same blue as the

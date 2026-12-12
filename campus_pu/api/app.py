@@ -1288,7 +1288,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         if pushback and command.full is not None:
                             result = command.full(records)
                         else:
-                            result = command.run(records)
+                            result = command.run(records, spoken)
                         sources = [
                             {
                                 "label": result.source or "your own record",
@@ -1931,7 +1931,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "notes": [],
             }
 
-        result = command.run(records)
+        # The line the student typed is handed to the command: a command
+        # that is asked about something -- "everything about CSE401" --
+        # finds the subject of the request in it.
+        result = command.run(records, (payload.text or payload.question or "").strip())
 
         # The command is part of the conversation too: the student asked
         # for it, and the thread they come back to has to show what it
@@ -2674,7 +2677,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         }
 
     @app.get("/api/suggestions")
-    def suggestions(request: Request) -> dict[str, Any]:
+    def suggestions(request: Request, session_id: str = "default") -> dict[str, Any]:
         """The chips under the box -- which change with the student's record.
 
         A fixed row of chips is a row of chips that stops being read on
@@ -2682,12 +2685,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         has: the classroom they have open work in, the group that has
         said something, the tools that work on their own record, and a
         pool of university questions that moves round.
+
+        **And they follow the chat.**  The student has asked something and
+        PUPA has answered it, so the questions that come next are about
+        that answer.  The conversation is read from the service's own
+        memory -- the same thread the page is showing -- and given to the
+        model with the student's record, so the chips are about where
+        the chat has got to.
         """
 
         from .. import tailor
 
         user = accounts.current_user(request)
         chips: list[dict[str, str]] = []
+
+        # The conversation the chips must follow.  It is read from the
+        # service's own memory, under the same key the chat itself uses,
+        # so a student can only ever be shown the chips of their own
+        # thread.
+        conversation = ""
+        if user is not None:
+            thread = state["sessions"].get(
+                accounts.conversation_key(user, session_id)
+            )
+            conversation = thread.prompt_block(
+                max_turns=3, max_answer_chars=300
+            )
 
         if user is not None:
             try:
@@ -2699,7 +2722,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 # for this student and this week, and a fixed row of
                 # chips is a row that stops being read.
                 written = tailor.the_chips(
-                    tailor.the_model(settings), tailor.the_context(records)
+                    tailor.the_model(settings),
+                    tailor.the_context(records),
+                    conversation=conversation,
                 )
                 if written:
                     chips.extend(written)

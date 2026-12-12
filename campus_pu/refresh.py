@@ -64,7 +64,15 @@ FACEBOOK_KEY = "facebook"
 #: go: the whole conversation of every group, at once, the first time
 #: the phone is paired.  Two hundred messages would have kept the last
 #: two hundred and thrown the rest of the history away.
-WHATSAPP_MESSAGE_LIMIT = 600
+#:
+#: Six hundred was that number once, and the history of a real phone is
+#: more than that: the pair of them brought in eleven hundred and
+#: twenty-three messages, and the window threw away the older half --
+#: and what it threw away first were the **group** messages, because
+#: the private chats are the ones that keep arriving.  So the answer to
+#: "what did the group say about this course" was thrown away with
+#: them.  The window is now wide enough to hold the history.
+WHATSAPP_MESSAGE_LIMIT = 5000
 
 #: How often each source is re-read by the background pass, in seconds.
 #:
@@ -464,14 +472,13 @@ class Refresher:
             kept.append(
                 {
                     "id": identifier,
-                    "from": str(message.get("from") or "a contact"),
-                    # The **name** of the group, not its identifier.  A
-                    # message out of the phone's history carries only the
-                    # identifier, and an identifier is not a name: the
-                    # student cannot look it up, and it says nothing about
+                    # The name of the person who sent it, and the
+                    # name of the group it was sent in.  An
+                    # identifier is never a name: the student
+                    # cannot look it up, and it says nothing about
                     # which class the message was about.
-                    "group": whatsapp_api.group_name(message, names)
-                    or str(message.get("group") or ""),
+                    "from": whatsapp_api.sender_name(message),
+                    "group": whatsapp_api.group_name(message, names),
                     "group_id": str(message.get("group_id") or ""),
                     "text": str(message.get("text") or ""),
                     "timestamp": str(message.get("timestamp") or ""),
@@ -489,10 +496,8 @@ class Refresher:
         # the student knows the group by.
         for message in kept:
             if isinstance(message, dict):
-                message["group"] = (
-                    whatsapp_api.group_name(message, names)
-                    or str(message.get("group") or "")
-                )
+                message["group"] = whatsapp_api.group_name(message, names)
+                message["from"] = whatsapp_api.sender_name(message)
 
         # The class links inside those messages.  A teacher posts the
         # sheet of a class, or the meeting of a class, and the student
@@ -736,7 +741,7 @@ class Refresher:
 
             lines = ["# WhatsApp groups: this university's courses", ""]
             for message in kept:
-                who = str(message.get("from") or "a contact")
+                who = whatsapp_api.sender_name(message)
                 group = str(message.get("group") or "")
                 when = str(message.get("timestamp") or "")
                 text = str(message.get("text") or "")

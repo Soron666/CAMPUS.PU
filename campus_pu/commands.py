@@ -29,6 +29,7 @@ from typing import Any, Callable
 
 from .integrations.whatsapp import group_name as _group_name_of
 from .integrations.whatsapp import group_names as _group_names_of
+from .integrations.whatsapp import sender_name as _sender_name_of
 
 
 #: The words that make a group a group of this university.  A message in
@@ -114,6 +115,23 @@ class Records:
     #: and the page it was answered from is kept -- so the student can see
     #: what was looked up and go to the page themselves.
     web_notes: list[dict[str, Any]] = field(default_factory=list)
+    #: The student's own exams, from their own register: the course, the
+    #: day, the time and the room.  **An exam is not an assignment** and
+    #: it is not in the classroom, so a command that says what is due
+    #: has to look in the register as well -- a student with two exams on
+    #: Friday and three assignments due tomorrow is to be told about
+    #: both.
+    exams: list[dict[str, Any]] = field(default_factory=list)
+    #: The courses the student is registered in **right now**, from their
+    #: own register: the course, the title, the section, the credit and
+    #: the faculty.  It is the one place a course of theirs is named
+    #: with everything the university knows about it.
+    registered: list[dict[str, Any]] = field(default_factory=list)
+    #: When their classes meet: the course, the day, the time and the
+    #: room.
+    schedule: list[dict[str, Any]] = field(default_factory=list)
+    #: The results they have: the course, the term and the grade.
+    results: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -286,8 +304,8 @@ _ISO_DATE = re.compile(r"(\d{4})-(\d{1,2})-(\d{1,2})")
 #: The date the classroom's **page** writes: "Dec 12, 6:00 AM".  The day
 #: and the month, and no year -- the page shows the day of the month it
 #: is in, and the year is the year the course is running in.
-_MONTH_FIRST = re.compile(r"([A-Za-z]{3,9})\s+(\d{1,2})(?:\s*,?\s*(\d{4}))?")
-_DAY_FIRST = re.compile(r"(\d{1,2})\s+([A-Za-z]{3,9})(?:\s*,?\s*(\d{4}))?")
+_MONTH_FIRST = re.compile(r"([A-Za-z]{3,9})\s+(\d{1,2})(?:\s*,?\s*(\d{2,4}))?")
+_DAY_FIRST = re.compile(r"(\d{1,2})\s+([A-Za-z]{3,9})(?:\s*,?\s*(\d{2,4}))?")
 
 #: The months, as the classroom writes them.
 _MONTHS = {
@@ -295,6 +313,16 @@ _MONTHS = {
     "apr": 4, "april": 4, "may": 5, "jun": 6, "june": 6, "jul": 7, "july": 7,
     "aug": 8, "august": 8, "sep": 9, "sept": 9, "september": 9, "oct": 10,
     "october": 10, "nov": 11, "november": 11, "dec": 12, "december": 12,
+}
+
+#: The days the classroom's own page writes by name, and how far
+#: off today each of them is.  The page writes "Tomorrow, 6:00 AM"
+#: for the day after today, and a date that is not read is a piece of
+#: work the student is never told about.
+_RELATIVE_DAYS: dict[str, int] = {
+    "today": 0,
+    "tomorrow": 1,
+    "yesterday": -1,
 }
 
 
@@ -318,6 +346,19 @@ def as_date(value: str) -> datetime.date | None:
     text = str(value or "").strip()
     if not text:
         return None
+
+    # The classroom's own page writes the days around today by
+    # name: "Today, 6:00 AM", "Tomorrow, 6:00 AM".  Three
+    # assignments were due "Tomorrow, 6:00 AM", the date was not
+    # read, and the answer was "nothing is due in the next seven
+    # days" -- which is the one answer a student must never be
+    # given when the work is due tomorrow.
+    lowered = text.lower()
+    if lowered.startswith("due "):
+        lowered = lowered[4:].lstrip()
+    for word, offset in _RELATIVE_DAYS.items():
+        if lowered.startswith(word) and not lowered[len(word):len(word) + 1].isalnum():
+            return datetime.date.today() + datetime.timedelta(days=offset)
 
     match = _ISO_DATE.search(text)
     if match:
@@ -355,7 +396,12 @@ def as_date(value: str) -> datetime.date | None:
         return None
     if year:
         try:
-            return datetime.date(int(year), month, day_number)
+            whole = int(year)
+            if len(year) == 2:
+                # The university writes the year in two digits:
+                # "18 Dec, 26".
+                whole += 2000
+            return datetime.date(whole, month, day_number)
         except ValueError:
             return None
     return _the_nearest(month, day_number)
@@ -488,7 +534,7 @@ def _not_connected(records: Records, source: str) -> str:
 # ----------------------------------------------------------------------
 
 
-def _classrooms(records: Records) -> CommandResult:
+def _classrooms(records: Records, phrase: str = "") -> CommandResult:
     courses = records.courses
     if not courses:
         return CommandResult(
@@ -517,7 +563,7 @@ def _classrooms(records: Records) -> CommandResult:
     )
 
 
-def _assignments(records: Records) -> CommandResult:
+def _assignments(records: Records, phrase: str = "") -> CommandResult:
     works = _every_assignment(records.courses)
     if not works:
         return CommandResult(
@@ -593,7 +639,7 @@ def _newest_messages(records: Records, limit: int = 5) -> list[str]:
     lines: list[str] = []
     for message in ordered[:limit]:
         group = str(message.get("group") or "").strip()
-        who = str(message.get("from") or "a contact").strip()
+        who = _sender_name_of(message).strip()
         stamp = _when(message.get("timestamp"))
         text = " ".join(str(message.get("text") or "").split())
         line = f"- **{group}** -- {who}"
@@ -701,7 +747,7 @@ def _the_newest_message(records: Records) -> str:
         return ""
     newest = max(messages, key=lambda message: str(message.get("timestamp") or ""))
     group = str(newest.get("group") or "").strip()
-    who = str(newest.get("from") or "a contact").strip()
+    who = _sender_name_of(newest).strip()
     text = " ".join(str(newest.get("text") or "").split())[:140]
     where = f" in {group}" if group else ""
     return f'The newest: {who}{where} wrote "{text}".'
@@ -719,7 +765,7 @@ def _newest_link_url(records: Records) -> str:
     return str(newest.get("url") or "").strip()
 
 
-def _missing(records: Records) -> CommandResult:
+def _missing(records: Records, phrase: str = "") -> CommandResult:
     """Everything the student has missed.
 
     Not only the work: the messages that have arrived in the groups, the
@@ -846,7 +892,7 @@ def _missing(records: Records) -> CommandResult:
     )
 
 
-def _due(records: Records) -> CommandResult:
+def _due(records: Records, phrase: str = "") -> CommandResult:
     today = _today()
     soon = []
     for work in _every_assignment(records.courses):
@@ -856,7 +902,8 @@ def _due(records: Records) -> CommandResult:
         if today <= date <= today + datetime.timedelta(days=7):
             soon.append((date, work))
     soon.sort(key=lambda pair: pair[0])
-    if not soon:
+    exams = _the_exams_next(records, today, datetime.timedelta(days=7))
+    if not soon and not exams:
         return CommandResult(
             "Due this week",
             _not_connected(records, "Google Classroom")
@@ -868,14 +915,439 @@ def _due(records: Records) -> CommandResult:
         f"due {_nice_date(work.get('due', ''))}"
         for _, work in soon
     ]
+    for exam in exams:
+        lines.append("- " + _an_exam_line(exam))
+    what = "These are due in the next seven days:" if soon else (
+        "These are due in the next seven days:"
+    )
     return CommandResult(
         "Due this week",
-        "These are due in the next seven days:\n\n" + "\n".join(lines),
-        source="Google Classroom",
+        what + "\n\n" + "\n".join(lines),
+        source="Google Classroom and the register",
     )
 
 
-def _submitted(records: Records) -> CommandResult:
+def _the_exams_next(
+    records: Records, today: datetime.date, window: datetime.timedelta
+) -> list[dict[str, Any]]:
+    """The student's own exams that fall inside the next few days.
+
+    An exam is in the student's own register and not in the classroom,
+    so the register is read for it.  The date is the university's own
+    spelling -- "18 Dec, 26" -- and it is read the way the classroom's
+    dates are read, so that a work that is due and an exam that is on
+    are told about in the same sentence.
+    """
+
+    found: list[dict[str, Any]] = []
+    for exam in records.exams or []:
+        when = as_date(str(exam.get("date") or ""))
+        if when is None or not (today <= when <= today + window):
+            continue
+        found.append(dict(exam, _when=when))
+    found.sort(key=lambda exam: (exam["_when"], str(exam.get("start") or "")))
+    return found
+
+
+def _an_exam_line(exam: dict[str, Any]) -> str:
+    """One exam, in one line, the way a student would say it."""
+
+    course = str(exam.get("code") or "")
+    section = str(exam.get("section") or "")
+    name = course + ("-" + section if section else "")
+    parts = [_nice_date(str(exam.get("date") or ""))]
+    clock = str(exam.get("start") or "")
+    if clock:
+        end = str(exam.get("end") or "")
+        parts.append(clock + (" - " + end if end else ""))
+    room = str(exam.get("room") or "")
+    if room:
+        parts.append("room " + room)
+    campus = str(exam.get("campus") or "")
+    if campus:
+        parts.append(campus)
+    return f"{name} exam -- " + ", ".join(part for part in parts if part)
+
+
+#: The course code as a student writes it: "CSE401", "cse 401",
+#: "CSE-401", "CSE403-17".
+#:
+#: The letters are **three** and the number is three, because that is
+#: how the university writes a course: CSE, MAT, PHY, EEE, ENG, ACC.
+#: The letters were two to five once, and "everything about 401" was
+#: read as the course ABOUT401 -- a number with a word in front of it
+#: is not a course, and an ordinary word is not a course either.
+_COURSE_CODE = re.compile(
+    r"(?<![A-Za-z])([A-Za-z]{3})\s*[-\.]?\s*(\d{3})"
+    r"(?:\s*[-\.]\s*(\d{1,2}))?(?![0-9])"
+)
+
+
+def the_course_in(text: str) -> str:
+    """The course a line of text is about.
+
+    "give me everything about cse401" -> "CSE401"
+    "everything about CSE403-17"    -> "CSE403-17"
+
+    The section is kept when the student wrote it, because "CSE403" and
+    "CSE403-17" are two different runs of the same course and a student
+    who names the section means that one.
+    """
+
+    for match in _COURSE_CODE.finditer(str(text or "")):
+        letters = match.group(1)
+        # "the 401 room" is a room and not a course, and the ordinary
+        # words of a sentence are not the letters of a course code.
+        if letters.lower() in _STOPWORDS:
+            continue
+        code = letters.upper() + match.group(2)
+        section = match.group(3)
+        if section:
+            code += "-" + section
+        return code
+    return ""
+
+
+def _the_base_of(code: str) -> str:
+    """The course without its section: "CSE403-17" -> "CSE403"."""
+
+    return str(code or "").split("-")[0].strip().upper()
+
+
+def _talks_about(text: str, code: str) -> bool:
+    """Does a piece of text talk about this course?
+
+    A student writes the code in many ways -- "CSE401", "CSE 401",
+    "CSE-401" -- and a message in a group is written by a person and
+    not by a form.
+    """
+
+    base = _the_base_of(code)
+    letters = "".join(letter for letter in base if letter.isalpha())
+    digits = "".join(digit for digit in base if digit.isdigit())
+    if not letters or not digits:
+        return False
+    pattern = re.escape(letters) + r"\s*[-\.]?\s*" + re.escape(digits)
+    return bool(re.search(pattern, str(text or ""), re.IGNORECASE))
+
+
+def _the_courses_they_are_in(records: Records) -> str:
+    """The courses the student is in, as a list they can pick from."""
+
+    names: list[str] = []
+    for row in records.registered:
+        code = str(row.get("code") or "").strip()
+        if not code:
+            continue
+        section = str(row.get("section") or "").strip()
+        title = str(row.get("title") or "").strip()
+        line = code + ("-" + section if section else "")
+        if title:
+            line += " -- " + title
+        names.append(line)
+    if not names:
+        for course in records.courses:
+            name = str(course.get("name") or "").strip()
+            if name:
+                names.append(name)
+    if not names:
+        return "There is no course in this account yet."
+    return "You are in:\n\n" + "\n".join("- " + name for name in names)
+
+
+def _they_have(records: Records, base: str) -> bool:
+    """Is this course one of the student's own?
+
+    The register, the classroom and the exam schedule each name the
+    courses of theirs, and the results name the ones they have finished.
+    A course that is in none of them is not a course they have.
+    """
+
+    codes: list[str] = []
+    for row in records.registered:
+        codes.append(str(row.get("code") or ""))
+    for row in records.results:
+        codes.append(str(row.get("code") or ""))
+    for exam in records.exams:
+        codes.append(str(exam.get("code") or ""))
+    for course in records.courses:
+        codes.append(the_course_in(str(course.get("name") or "")))
+    for code in codes:
+        if code and _the_base_of(code) == base:
+            return True
+    return False
+
+
+def _which_course(records: Records) -> CommandResult:
+    """Which course?  The list of the ones the student is in."""
+
+    return CommandResult(
+        "Everything about a course",
+        "Which course?  Say it the way you write it -- \"everything about "
+        "CSE401\" -- and I will gather everything there is about it.\n\n"
+        + _the_courses_they_are_in(records),
+        source="your own record",
+    )
+
+
+def _everything(records: Records, phrase: str = "") -> CommandResult:
+    """Everything known about one course.
+
+    The student asked for everything about a course, so everything is
+    gathered from every place their own record holds it: the
+    classroom, the register, the exam schedule, the messages of their
+    groups and the files that arrived on their phone.
+
+    A place that has nothing is **named** as empty rather than left
+    out.  A student who is told that no message mentions the course
+    knows that the groups were read; a student who is told nothing does
+    not.
+    """
+
+    code = the_course_in(phrase)
+    if not code:
+        return _which_course(records)
+
+    base = _the_base_of(code)
+    wanted = code.split("-")[1] if "-" in code else ""
+
+    # The course is **looked for in the student's own record**, and not
+    # assumed from the line.  A code that is not one of their courses is
+    # not a course they have, and the honest answer is the list of the
+    # ones they do have.
+    if not _they_have(records, base):
+        return CommandResult(
+            "Everything about " + code,
+            "I do not have %s in this account -- it is not one of your "
+            "courses.\n\n%s" % (code, _the_courses_they_are_in(records)),
+            source="your own record",
+        )
+
+    def _is_it(name: str) -> bool:
+        """Is this the course the student asked about?"""
+
+        found = the_course_in(name)
+        if not found or _the_base_of(found) != base:
+            return False
+        if wanted:
+            return found.split("-")[-1] == wanted
+        return True
+
+    courses = [
+        course
+        for course in records.courses
+        if _is_it(str(course.get("name") or ""))
+    ]
+    registered = [
+        row for row in records.registered if _is_it(str(row.get("code") or ""))
+    ]
+    schedule = [row for row in records.schedule if _is_it(str(row.get("code") or ""))]
+    results = [row for row in records.results if _is_it(str(row.get("code") or ""))]
+    exams = [exam for exam in records.exams if _is_it(str(exam.get("code") or ""))]
+    works = [
+        work
+        for work in _every_assignment(records.courses)
+        if _is_it(str(work.get("course") or ""))
+    ]
+    messages = [
+        message
+        for message in records.messages
+        if _talks_about(str(message.get("text") or ""), code)
+    ]
+    files = [
+        item
+        for item in records.media
+        if _talks_about(str(item.get("name") or ""), code)
+    ]
+
+    if not (
+        courses
+        or registered
+        or schedule
+        or results
+        or exams
+        or works
+        or messages
+        or files
+    ):
+        return CommandResult(
+            "Everything about " + code,
+            "I have nothing about %s in this account -- no work, no exam, "
+            "no mark, no message and no file that names it.\n\n%s"
+            % (code, _the_courses_they_are_in(records)),
+            source="your own record",
+        )
+
+    sections: list[tuple[str, list[str]]] = []
+
+    # -- the course itself --
+    #
+    # The register says what the course **is** -- the title, the
+    # section, the credit, the faculty -- and the classroom says where
+    # it **is**.  They are the same course, so they are one line and not
+    # two.
+    course_lines: list[str] = []
+    told: set[int] = set()
+    for row in registered:
+        section = str(row.get("section") or "").strip()
+        title = str(row.get("title") or "").strip()
+        name = str(row.get("code") or code) + ("-" + section if section else "")
+        if title:
+            name += " -- " + title
+        parts = [name]
+        credit = str(row.get("credit") or "").strip()
+        if credit:
+            parts.append(credit + " credits")
+        faculty = str(row.get("faculty") or "").strip()
+        if faculty:
+            parts.append("taught by " + faculty)
+        term = str(row.get("term") or "").strip()
+        if term:
+            parts.append("(" + term + ")")
+        line = "- " + ", ".join(parts)
+        for course in courses:
+            if not _is_it(str(course.get("name") or "")):
+                continue
+            told.add(id(course))
+            link = classroom_url(str(course.get("id") or ""))
+            if link:
+                line += " -- [open the classroom](" + link + ")"
+            break
+        course_lines.append(line)
+    for course in courses:
+        if id(course) in told:
+            continue
+        name = str(course.get("name") or "").strip()
+        if not name:
+            continue
+        line = "- " + name
+        teacher = str(course.get("teacher") or "").strip()
+        if teacher:
+            line += " -- " + teacher
+        link = classroom_url(str(course.get("id") or ""))
+        if link:
+            line += " -- [open the classroom](" + link + ")"
+        course_lines.append(line)
+    if course_lines:
+        sections.append(("The course", course_lines))
+
+    # -- the work --
+    work_lines = []
+    for work in sorted(works, key=lambda one: str(one.get("due") or "9999")):
+        line = "- **" + str(work.get("title", "")) + "** -- due "
+        line += _nice_date(str(work.get("due", "")))
+        line += " -- " + state_in_words(work)
+        if work.get("link"):
+            line += " -- [open it](%s)" % work["link"]
+        work_lines.append(line)
+    if work_lines:
+        sections.append(("The work", work_lines))
+
+    # -- when the classes meet --
+    class_lines = []
+    for row in schedule:
+        parts = [str(row.get("day") or "").strip()]
+        start = str(row.get("start") or "").strip()
+        end = str(row.get("end") or "").strip()
+        if start:
+            parts.append(start + (" - " + end if end else ""))
+        room = str(row.get("room") or "").strip()
+        if room:
+            parts.append("room " + room)
+        campus = str(row.get("campus") or "").strip()
+        if campus:
+            parts.append(campus)
+        line = "- " + ", ".join(part for part in parts if part)
+        if line.strip() != "-":
+            class_lines.append(line)
+    if class_lines:
+        sections.append(("When the classes meet", class_lines))
+
+    # -- the exam --
+    exam_lines = ["- " + _an_exam_line(exam) for exam in exams]
+    if exam_lines:
+        sections.append(("The exam", exam_lines))
+
+    # -- the result --
+    result_lines = []
+    for row in results:
+        parts = []
+        term = str(row.get("term") or "").strip()
+        if term:
+            parts.append(term)
+        grade = str(row.get("grade") or "").strip()
+        if grade:
+            parts.append("grade " + grade)
+        title = str(row.get("title") or "").strip()
+        if title:
+            parts.append(title)
+        if parts:
+            result_lines.append("- " + ", ".join(parts))
+    if result_lines:
+        sections.append(("Your result", result_lines))
+
+    # -- the messages --
+    message_lines = []
+    for message in messages[:8]:
+        group = str(message.get("group") or "").strip()
+        who = _sender_name_of(message)
+        # The time is read the way every other time is read: "30 Nov,
+        # 13:49", and not the form the phone gives it in.
+        stamp = _when(str(message.get("timestamp") or ""))
+        text = " ".join(str(message.get("text") or "").split())
+        line = "- " + (group or "a group")
+        if who:
+            line += " -- " + who
+        if stamp:
+            line += " (" + stamp + ")"
+        line += ": " + text[:200]
+        message_lines.append(line)
+    if message_lines:
+        sections.append(("What your groups said about it", message_lines))
+
+    # -- the files --
+    file_lines = []
+    for item in files:
+        name = str(item.get("name") or "").strip()
+        kind = str(item.get("kind") or "").strip()
+        size = int(item.get("size") or 0)
+        line = "- **" + name + "**"
+        if kind:
+            line += " -- " + kind
+        if size:
+            line += " -- %d KB" % max(1, size // 1024)
+        line += " -- ask me what is in it"
+        file_lines.append(line)
+    if file_lines:
+        sections.append(("The files that arrived about it", file_lines))
+
+    body: list[str] = []
+    for name, lines in sections:
+        body.append("**" + name + "**")
+        body.append("")
+        body.extend(lines)
+        body.append("")
+
+    where = []
+    if works:
+        where.append("Google Classroom")
+    if registered or schedule or results or exams:
+        where.append("your register")
+    if messages:
+        where.append("your groups")
+    if files:
+        where.append("the files on your phone")
+
+    return CommandResult(
+        "Everything about " + code,
+        "\n".join(body).strip(),
+        source=", ".join(where) if where else "your own record",
+    )
+
+
+
+
+def _submitted(records: Records, phrase: str = "") -> CommandResult:
     works = [
         work
         for work in _every_assignment(records.courses)
@@ -900,7 +1372,7 @@ def _submitted(records: Records) -> CommandResult:
     )
 
 
-def _classes(records: Records) -> CommandResult:
+def _classes(records: Records, phrase: str = "") -> CommandResult:
     events = records.events
     if not events:
         return CommandResult(
@@ -936,7 +1408,7 @@ def _unread_total(records: Records) -> int:
     return total
 
 
-def _messages(records: Records) -> CommandResult:
+def _messages(records: Records, phrase: str = "") -> CommandResult:
     """The WhatsApp groups, the unread counts, and the newest messages.
 
     This is the "how much have I missed" question for the phone: the
@@ -983,7 +1455,7 @@ def _messages(records: Records) -> CommandResult:
         lines.append("")
         for message in ordered[:15]:
             group = str(message.get("group") or "").strip()
-            who = str(message.get("from") or "a contact")
+            who = _sender_name_of(message)
             stamp = str(message.get("timestamp") or "")
             text = str(message.get("text") or "").strip()
             line = f"- {group} -- {who}"
@@ -1130,7 +1602,7 @@ def _credits_of(records: Records, name: str) -> float | None:
     return number if number and number > 0 else None
 
 
-def _cgpa(records: Records) -> CommandResult:
+def _cgpa(records: Records, phrase: str = "") -> CommandResult:
     """The student's CGPA, worked out from the marks in their classroom.
 
     The number is a credit-weighted mean of the course GPAs: every
@@ -1257,7 +1729,7 @@ def _cgpa(records: Records) -> CommandResult:
     )
 
 
-def _profile(records: Records) -> CommandResult:
+def _profile(records: Records, phrase: str = "") -> CommandResult:
     """What PUPA knows about the student.
 
     It is the student's own facts and nothing else.  When there are none
@@ -1291,7 +1763,7 @@ def _profile(records: Records) -> CommandResult:
     )
 
 
-def _reminders(records: Records) -> CommandResult:
+def _reminders(records: Records, phrase: str = "") -> CommandResult:
     """The reminders the student has set.
 
     Only the ones that have not been said yet are listed: a reminder
@@ -1317,7 +1789,7 @@ def _reminders(records: Records) -> CommandResult:
     )
 
 
-def _important(records: Records) -> CommandResult:
+def _important(records: Records, phrase: str = "") -> CommandResult:
     """The things worth the student's attention.
 
     Every line says **why** it is there, because a student told that
@@ -1356,7 +1828,7 @@ def _important(records: Records) -> CommandResult:
     )
 
 
-def _important_full(records: Records) -> CommandResult:
+def _important_full(records: Records, phrase: str = "") -> CommandResult:
     """Every thing worth the student's attention, with the way to open it.
 
     The list of eight is a preview.  A student who says "show all" wants
@@ -1391,7 +1863,7 @@ def _important_full(records: Records) -> CommandResult:
     )
 
 
-def _chats(records: Records) -> CommandResult:
+def _chats(records: Records, phrase: str = "") -> CommandResult:
     """The conversations the student had before.
 
     They are kept with the account, so they are still here after the
@@ -1488,7 +1960,7 @@ def find_deadline(records: Records, phrase: str) -> tuple[str, datetime.date] | 
     return found[0][1], found[0][0]
 
 
-def _your_day(records: Records) -> CommandResult:
+def _your_day(records: Records, phrase: str = "") -> CommandResult:
     """The day, in one answer.
 
     One stop means one stop: the classes that are left today, the work
@@ -1622,7 +2094,7 @@ def _your_day(records: Records) -> CommandResult:
     )
 
 
-def _plan(records: Records) -> CommandResult:
+def _plan(records: Records, phrase: str = "") -> CommandResult:
     """A plan for the week, worked out from the deadlines.
 
     The plan is **made here, in code**, from the due dates the student
@@ -1729,7 +2201,7 @@ def _moment(value: Any) -> str:
     return datetime.datetime.fromtimestamp(stamp).strftime("%d %b %Y, %H:%M")
 
 
-def _help(records: Records) -> CommandResult:
+def _help(records: Records, phrase: str = "") -> CommandResult:
     """The overview: what this is, and everything that can be asked of it.
 
     It is written here rather than by a model because a help text that
@@ -1825,7 +2297,7 @@ def _help(records: Records) -> CommandResult:
     )
 
 
-def _looked_up(records: Records) -> CommandResult:
+def _looked_up(records: Records, phrase: str = "") -> CommandResult:
     """The pages PUPA went to the web for.
 
     A question the university's own documents do not answer is answered
@@ -1882,7 +2354,7 @@ class Command:
     phrases: tuple[str, ...]
     #: What it does, in one line, for the panel.
     description: str
-    run: Callable[[Records], CommandResult]
+    run: Callable[..., CommandResult]
     #: What the answer is when the student asks for the whole of it --
     #: "show all", or a pushback on an answer that was cut short.  A
     #: command that shows everything already has no need of one.
@@ -1891,6 +2363,12 @@ class Command:
     #: The help text is one of these: it describes what the assistant
     #: can do, and that is true whether anybody is signed in or not.
     public: bool = False
+    #: True when the command is asked **about** something: "everything
+    #: about CSE401".  Such a command is given the line the student
+    #: typed, so that it can pull the subject out of it -- and the page
+    #: knows that a line with a subject in it is this command and not a
+    #: question for the assistant.
+    takes_subject: bool = False
 
 
 COMMANDS: tuple[Command, ...] = (
@@ -1950,6 +2428,36 @@ COMMANDS: tuple[Command, ...] = (
         description="What this is, and everything you can ask of it.",
         run=_help,
         public=True,
+    ),
+    Command(
+        name="everything",
+        title="Everything about a course",
+        button="Everything",
+        phrases=(
+            "everything about",
+            "everything on",
+            "everything for",
+            "everything of",
+            "all about",
+            "all details about",
+            "details about",
+            "everything i have about",
+            "everything i have on",
+            "everything i know about",
+            "everything i need to know about",
+            "tell me everything about",
+            "show me everything about",
+            "give me everything about",
+            "what do i have for",
+            "what do i have about",
+            "everything about this course",
+            "everything about the course",
+            "the whole of",
+            "the whole story of",
+        ),
+        description="Everything there is about one course: the work, the exam, the marks, the messages and the files.",
+        run=_everything,
+        takes_subject=True,
     ),
     Command(
         name="classrooms",
@@ -2197,6 +2705,13 @@ def match(text: str) -> Command | None:
     for command in COMMANDS:
         for phrase in command.phrases:
             if len(phrase) > 6 and phrase in lowered:
+                # A command that is asked **about** something is that
+                # command only when the line names the thing it is
+                # about: "give me everything about CSE401" is the
+                # command, and "give me everything about my assignments"
+                # is a question about the assignments.
+                if command.takes_subject and not the_course_in(lowered):
+                    continue
                 return command
     return None
 
@@ -2211,6 +2726,7 @@ def catalogue() -> list[dict[str, Any]]:
             "button": command.button,
             "description": command.description,
             "phrases": list(command.phrases),
+            "takes_subject": command.takes_subject,
         }
         for command in COMMANDS
     ]

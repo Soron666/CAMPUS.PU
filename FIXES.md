@@ -799,3 +799,66 @@ found, the chat lists the links it saw so the address can be set.
   and lists the links it saw, instead of showing fees/schedule as the answer.
 * The model is told the real citation labels ([P1]) so your own record is no
   longer reported as "unsupported".
+
+## Your groups had numbers instead of names
+The list of what matters showed `120363427483115102` where the name of your
+group should have been. Two things were wrong. The protocol sometimes leaves
+the `@g.us` off a group's identifier, and the bridge did not recognise a group
+without it -- so it wrote the identifier where the name of the group should
+have been, and, when the message carried no name of its own, where the name
+of whoever sent it should have been. And when the phone does not know the
+name of a group, the identifier was written down in its place.
+Now a group is a group with or without the suffix, the name of a group is
+looked up in the list of groups the phone has, and the person who sent a
+message inside a group is read from the participant the protocol keeps for
+them. Where there is no name to be found there is no name -- which is better
+than a number.
+
+## The chips under the box were cut off
+The row of chips scrolled sideways and the scrollbar was hidden, so nine of
+the seventeen commands were not there at all and the chip at the edge was cut
+in half. Making it wrap fixed the cutting and made it ugly -- four lines of
+chips above the box read as a wall. It is **one line that slides sideways**
+now: the edge of the row fades when there is more of the row that way, the
+wheel slides it, and every chip can be read whole.
+
+## Nothing was due, and three assignments were due tomorrow
+Google Classroom's own page writes the days around today by name -- "Tomorrow,
+6:00 AM" -- and that was not read at all, so three assignments were not due
+anything as far as the assistant was concerned. The two exams on 18 December
+were missing for a second reason: an exam is in **your own register** and not
+in the classroom, and the command only looked in the classroom. The university
+also writes its dates in two digits -- "18 Dec, 26" -- and that was not read
+either. "Due this week" reads the classroom **and** the register now, so it
+tells you about the three assignments due on the 12th and both exams on the
+18th.
+
+## The panel asked for a WhatsApp business account
+The account panel had two doors to WhatsApp: your phone, which you link by
+scanning a code, and a Meta business account, which asked you for a phone
+number id and a permanent access token. The second one is a longer road to
+the same place, it asks for a secret you do not have, and the token never
+expires. **Your phone is what connects WhatsApp**, so that card is gone and
+the card that links your phone stays.
+
+## The searching glass was not in her paw
+PUPA's glass was drawn before her arm, so the arm was painted over the
+handle and the glass read as a ring floating beside her head with nothing
+holding it -- and it swept about the middle of the picture, so it swung out
+of the paw as it moved. The glass is drawn **after** the arm now, the handle
+goes down into the paw, and it sweeps about the paw that holds it.
+
+## "Give me everything about CSE401" was not a command
+It went to the model as a question, and the model answered "I could not find
+that in the Presidency University documents I have" -- while CSE401 was in
+your classroom, in your register, in your exam schedule and in a marks sheet
+that had arrived on your phone. There is a command for it now. It reads the
+course out of the line you typed, gathers the work, the exam, the marks, the
+class times, what your groups said about it and the files that arrived about
+it, and it tells you the ones that are empty instead of leaving them out.
+
+## The chips did not follow the chat
+The questions under the box were written once, from your record, and stayed
+the same all evening. They are written from the **conversation** now, and are
+asked for again after every answer: the questions that come next are about
+the answer that has just been given.

@@ -32,6 +32,30 @@ from typing import Any
 
 GRAPH_VERSION = "v21.0"
 
+#: The shape of a WhatsApp group identifier.
+#:
+#: WhatsApp gives every group an identifier that begins 120363, and
+#: nothing else does: a phone number is at most fifteen digits and this
+#: is eighteen.  The protocol sometimes leaves the ``@g.us`` off, and an
+#: identifier that has lost its suffix looks like a phone number -- it is
+#: still an identifier.
+#:
+#: **An identifier is not a name.**  A student cannot look one up, and
+#: it says nothing about which class the message was about.  So it is
+#: never shown to the student in place of a name.
+_GROUP_ID = re.compile(r"^120363\d{9,}$")
+
+
+def is_group_identifier(value: str) -> bool:
+    """Is this a WhatsApp group identifier rather than a name?"""
+
+    text = str(value or "").strip()
+    if not text:
+        return False
+    if "@g.us" in text:
+        text = text.split("@", 1)[0]
+    return bool(_GROUP_ID.match(text))
+
 #: The words that make a group **this university's**.
 #:
 #: A WhatsApp group is the university's when its name says so: "CSE401 --
@@ -155,6 +179,12 @@ def group_names(groups: list[dict[str, Any]] | None) -> dict[str, str]:
     a name: a student cannot look that up, and it says nothing about
     which class the message was about.  The names the phone knows are in
     the group list, so the identifier is looked up there.
+
+    **And a name is never an identifier.**  The phone does not always
+    know the name of a group, and when it does not, the identifier was
+    written down in its place -- so a list of groups could hold a
+    column of numbers where the names of the student's groups should
+    be.  An identifier is dropped here rather than passed on.
     """
 
     names: dict[str, str] = {}
@@ -163,9 +193,33 @@ def group_names(groups: list[dict[str, Any]] | None) -> dict[str, str]:
             continue
         identifier = str(group.get("id") or "").strip()
         name = str(group.get("name") or "").strip()
+        # A group whose name is its own identifier has not been named:
+        # the phone did not say.  Writing the identifier down as the
+        # name would put a column of numbers in front of the student.
+        if is_group_identifier(name):
+            name = ""
         if identifier and name:
             names[identifier] = name
     return names
+
+
+def _the_name_of(identifier: str, names: dict[str, str] | None) -> str:
+    """The name of the group with this identifier, when there is one.
+
+    The identifier is looked up with and without its suffix, because
+    the phone writes it both ways: "120363427483115102@g.us" in the
+    group list and "120363427483115102" in a message that came through
+    the live door.
+    """
+
+    if not identifier:
+        return ""
+    plain = identifier.split("@", 1)[0]
+    for known, name in (names or {}).items():
+        if known == identifier or known.split("@", 1)[0] == plain:
+            if name and not is_group_identifier(name):
+                return name
+    return ""
 
 
 def group_name(message: dict[str, Any], names: dict[str, str] | None = None) -> str:
@@ -175,13 +229,64 @@ def group_name(message: dict[str, Any], names: dict[str, str] | None = None) -> 
     do -- and a message that carries only the identifier is looked up in
     the names.  A message with neither is a one-to-one chat, and it is
     left as it is.
+
+    **An identifier is never a name.**  The bridge could not read the
+    name of some groups and wrote the identifier down in its place, and
+    a student cannot read "120363427483115102": it says nothing about
+    which class the message was about.  So an identifier is looked up,
+    and when there is no name to be found there is **no name** -- which
+    is better than a number.
     """
 
     group = str(message.get("group") or "").strip()
-    if group and "@g.us" not in group:
-        return group
     identifier = str(message.get("group_id") or "").strip() or group
-    return str((names or {}).get(identifier) or "").strip()
+    if group and not is_group_identifier(group):
+        return group
+    # The bridge could not tell a group from a one-to-one chat, so it
+    # wrote the group's identifier in the **sender's** place and left the
+    # group itself empty.  The identifier is therefore looked up there
+    # too, and the name of the group is found after all.
+    if not identifier:
+        sender = str(message.get("from") or "").strip()
+        if is_group_identifier(sender):
+            identifier = sender
+    return _the_name_of(identifier, names)
+
+
+def sender_name(message: dict[str, Any], default: str = "a contact") -> str:
+    """The name of the person who sent a message.
+
+    **A group identifier is not a person.**  The chat of a message in a
+    group is the group itself, so when a message carried no name the
+    identifier of the group was written down as the name of whoever sent
+    it, and the student read "120363427483115102" as a person.
+
+    So an identifier is never a name.  A message that came out of a
+    group is from "someone in the group", and one that did not is from
+    "a contact".
+
+    **An identifier in the sender's place is itself the proof.**  The
+    bridge could not tell a group from a one-to-one chat, so it wrote
+    the group's identifier where the sender's name goes and left the
+    group itself empty.  Such a message still came out of a group, so
+    it is from "someone in the group" -- and never from "a contact",
+    which would say the message was a private one.
+    """
+
+    sender = str(message.get("from") or "").strip()
+    if sender and not is_group_identifier(sender):
+        # A single dot is what the phone writes when a message is posted
+        # under a group's own identity.  It is not a name, and a
+        # student should not read a full stop where a person should be.
+        if not any(character.isalnum() for character in sender):
+            sender = ""
+        else:
+            return sender
+    if is_group_identifier(sender):
+        return "someone in the group"
+    if str(message.get("group") or "").strip() or str(message.get("group_id") or "").strip():
+        return "someone in the group"
+    return default
 
 
 def normalise(messages: list[dict[str, Any]], names: dict[str, str] | None = None) -> list[dict[str, Any]]:
@@ -199,11 +304,14 @@ def normalise(messages: list[dict[str, Any]], names: dict[str, str] | None = Non
         if not isinstance(message, dict):
             continue
         identifier = str(message.get("id") or "")
-        group = group_name(message, names) or str(message.get("group") or "")
+        # The group is a **name** or nothing at all.  A group that is an
+        # identifier has not been named, and writing the identifier down
+        # puts a column of numbers in front of the student.
+        group = group_name(message, names)
         kept.append(
             {
                 "id": identifier,
-                "from": str(message.get("from") or "a contact"),
+                "from": sender_name(message),
                 "group": group,
                 "group_id": str(message.get("group_id") or ""),
                 "text": str(message.get("text") or ""),

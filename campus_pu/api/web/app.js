@@ -1599,7 +1599,44 @@
         if (!before && onlyFiller(after)) return cmd;
       }
     }
+    // A command that is asked **about** something -- "everything about
+    // CSE401" -- is a command even when there are words in front of
+    // it, as long as the line names the thing it is about.  A line
+    // that names nothing in particular -- "everything about my
+    // assignments" -- is a question, and it goes to the assistant.
+    for (j = 0; j < state.commands.length; j++) {
+      var about = state.commands[j];
+      if (!about.takes_subject) continue;
+      if (!whatIsItAbout(lowered)) continue;
+      for (k = 0; k < about.phrases.length; k++) {
+        var said = about.phrases[k];
+        if (said.length <= 6) continue;
+        if (lowered.indexOf(said) >= 0) return about;
+      }
+    }
     return null;
+  }
+
+  // The course a line is about, the way a student writes one: "CSE401",
+  // "cse 401", "CSE-401".  The letters are three and the number is
+  // three, because that is how the university writes a course, and an
+  // ordinary word with a number after it -- "the 401 room" -- is not a
+  // course.  The service reads the code the same way.
+  var COURSE_CODE = /(?<![A-Za-z])([A-Za-z]{3})\s*[-.]?\s*(\d{3})(?![0-9])/g;
+  var NOT_A_COURSE = {
+    the: 1, a: 1, an: 1, my: 1, me: 1, i: 1, about: 1, please: 1,
+    remind: 1, that: 1, this: 1, it: 1, of: 1, to: 1, and: 1, for: 1, on: 1
+  };
+  function whatIsItAbout(text) {
+    var line = text || "";
+    var found;
+    COURSE_CODE.lastIndex = 0;
+    while ((found = COURSE_CODE.exec(line)) !== null) {
+      if (!NOT_A_COURSE[found[1].toLowerCase()]) {
+        return (found[1] + found[2]).toUpperCase();
+      }
+    }
+    return "";
   }
 
   function renderPalette() {
@@ -1616,6 +1653,18 @@
       });
       el.paletteChips.appendChild(chip);
     });
+    markTheEdges();
+  }
+
+  // The row of chips is one line that slides sideways, and the edge of
+  // the row fades when there is more of the row that way -- so that a
+  // chip fading out says "there is more" and not "this is broken".
+  function markTheEdges() {
+    var row = el.paletteChips;
+    if (!row) return;
+    var more = row.scrollWidth - row.clientWidth;
+    row.classList.toggle("more-left", row.scrollLeft > 4);
+    row.classList.toggle("more-right", more > 4 && row.scrollLeft < more - 4);
   }
 
   // The chips under the box are built by the server from the student's
@@ -1626,11 +1675,20 @@
   // The row that is in the page at the start is the fixed one, and it is
   // left alone until the server has something better to say -- a
   // visitor who is not signed in still sees something to click.
-  function loadSuggestions() {
+  function loadSuggestions(sessionId) {
     if (!el.suggestions) return;
-    fetch("/api/suggestions", { headers: { Accept: "application/json" } })
+    // The chat the student is in is named, so that the chips can
+    // follow it: the questions that come next are about the answer
+    // that has just been given.
+    var wanted = sessionId || state.sessionId || "";
+    var url = "/api/suggestions?session_id=" + encodeURIComponent(wanted);
+    fetch(url, { headers: { Accept: "application/json" } })
       .then(function (r) { return r.json(); })
       .then(function (data) {
+        // A student can open another chat while the chips are on
+        // their way, and the chips of a chat they have left must not
+        // be put on top of the chat they are in.
+        if ((state.sessionId || "") !== wanted) return;
         var chips = data.chips || [];
         if (!chips.length) return;
         el.suggestions.innerHTML = "";
@@ -1690,6 +1748,11 @@
     made.reverse().forEach(function (button) {
       el.paletteChips.insertBefore(button, el.paletteChips.firstChild);
     });
+    // The new questions go to the front of the row, so the row is put
+    // back to its beginning: the student is to see the new chips, and
+    // not the middle of the row they were reading.
+    el.paletteChips.scrollLeft = 0;
+    markTheEdges();
   }
 
   // -- what she can answer ---------------------------------------------
@@ -1988,6 +2051,9 @@
       pupa.setState("happy");
       pupa.say(data.signed_out ? "Sign in and I'll do it for you." : "Done. Anything else?", 3400);
       touchConversation(question || data.title || name);
+      // The command is part of the conversation, so the chips follow
+      // it as well.
+      loadSuggestions(state.sessionId);
       note("run-done children=" + el.thread.children.length);
     }).catch(function (error) {
       note("run-error children=" + el.thread.children.length);
@@ -3073,6 +3139,10 @@
           // The service says what was learnt, so that the learning can
           // be shown instead of guessed at.
           if (data.learned) pupa.learn(data.learned);
+          // **The chips follow the chat.**  The answer has changed what
+          // the student would usefully ask next, so the row of chips is
+          // asked for again -- with the chat it is about.
+          loadSuggestions(state.sessionId);
         }
       }
 
@@ -3582,6 +3652,9 @@
     state.sessionId = id;
     el.thread.innerHTML = "";
     state.sources = [];
+    // The chips belong to the chat that is open, so they are asked
+    // for again.
+    loadSuggestions(id);
     fetch("/chat/history?session_id=" + encodeURIComponent(id))
       .then(function (r) { return r.json(); })
       .then(function (data) {
@@ -5273,34 +5346,11 @@
         : null
     ));
 
-    connectors.appendChild(connectorCard(
-      "whatsapp", "WhatsApp", "Share an answer into a group, and read the groups you are in.",
-      [
-        field("Phone number id", "waNumberId", "text", "Meta business account"),
-        field("Permanent access token", "waToken", "password", "Meta business account")
-      ],
-      function (message) {
-        var numberId = document.getElementById("waNumberId").value.trim();
-        var token = document.getElementById("waToken").value;
-        return api("/me/connectors/whatsapp", {
-          method: "PUT",
-          body: { extra: { phone_number_id: numberId, access_token: token } }
-        });
-      },
-      status.whatsapp && status.whatsapp.connected
-        ? { hint: "connected" }
-        : null,
-      status.whatsapp
-        ? (status.whatsapp.webhook_url
-            ? "Give Meta this webhook address: " + status.whatsapp.webhook_url +
-              (status.whatsapp.webhook_ready
-                ? ""
-                : " -- and set CAMPUS_PU_WHATSAPP_VERIFY_TOKEN in the settings first.")
-            : "To let messages in, set CAMPUS_PU_PUBLIC_URL in the settings and " +
-              "point Meta's webhook at that address.")
-        : null
-    ));
-
+    // **The phone is what connects WhatsApp.**  The card that asks for a
+    // Meta business account -- a phone number id and a permanent access
+    // token -- is gone: it is a second door to the same place, and the
+    // student has one door already, and it is the one their own phone
+    // opens.  The card that links that phone stays.
     connectors.appendChild(whatsappPhoneCard());
 
     connectors.appendChild(connectorCard(
@@ -5932,6 +5982,24 @@
     // The row of chips is the student's, not the page's: it is built from
     // their own record, and it is asked for again after every answer.
     loadSuggestions();
+    // The row is one line that slides sideways, and the wheel is the
+    // way a student slides it.
+    if (el.paletteChips) {
+      el.paletteChips.addEventListener("scroll", markTheEdges);
+      el.paletteChips.addEventListener(
+        "wheel",
+        function (event) {
+          if (!event.deltaY) return;
+          var row = el.paletteChips;
+          var before = row.scrollLeft;
+          row.scrollLeft += event.deltaY;
+          // The page only scrolls away when the row cannot slide any
+          // further, which is what a student expects of a row.
+          if (row.scrollLeft !== before) event.preventDefault();
+        },
+        { passive: false }
+      );
+    }
     // The account decides where the chat list comes from, so it is
     // fetched first and the list is read once the answer is known.
     loadAccount();
