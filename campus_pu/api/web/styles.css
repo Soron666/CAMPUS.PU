@@ -129,7 +129,26 @@ button { font-family: inherit; }
   min-height: 0;
   background: var(--bg-soft);
   border-right: 1px solid var(--border);
+  transition: width .2s cubic-bezier(.22,.61,.36,1);
 }
+
+/* **The sidebar collapses.**  On a wide screen the chat column is the
+ * room and the sidebar is the shelf beside it: a student who wants the
+ * whole width for the answer closes the shelf, and a student who wants
+ * the list of chats opens it again.  The choice is remembered, because
+ * a shelf that opens itself every time the page is loaded is a shelf
+ * the student did not get to choose. */
+.app.sidebar-collapsed { grid-template-columns: 0 1fr; }
+.app.sidebar-collapsed .sidebar {
+  width: 0;
+  min-width: 0;
+  overflow: hidden;
+  border-right: 0;
+}
+.app.sidebar-collapsed .sidebar-head,
+.app.sidebar-collapsed .new-chat,
+.app.sidebar-collapsed .history,
+.app.sidebar-collapsed .sidebar-foot { display: none; }
 
 .sidebar-head {
   display: flex;
@@ -293,7 +312,12 @@ button { font-family: inherit; }
   z-index: 5;
 }
 
-.menu-btn { display: none; }
+/* **The menu button is the sidebar's toggle on every screen.**  It used
+ * to be shown only under 860px, so on a wide screen the sidebar could
+ * never be closed -- the student had the shelf or the chat, not both.
+ * Now the same button collapses the sidebar on a wide screen and opens
+ * it as a drawer on a narrow one. */
+.menu-btn { display: grid; }
 
 .topbar-title { display: flex; flex-direction: column; line-height: 1.3; }
 .topbar-title strong { font-size: 13px; letter-spacing: .02em; }
@@ -1212,7 +1236,6 @@ button { font-family: inherit; }
   }
   .sidebar.open { transform: none; }
   .sidebar-close { display: grid; }
-  .menu-btn { display: grid; }
   .msg, .composer, .composer-note { max-width: 100%; }
   .bubble { max-width: 88%; }
 }

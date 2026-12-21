@@ -69,6 +69,7 @@ STATES = {
     "starting": "The WhatsApp bridge is starting.",
     "waiting": "Scan this code in your phone: WhatsApp > Linked devices.",
     "connected": "Your phone is linked.",
+    "linked": "Your phone is linked, but the bridge that reads it is not running on this machine.",
     "reconnecting": "The link to your phone is being made again.",
     "logged-out": "Your phone unlinked this device.",
     "stopped": "The WhatsApp bridge has stopped, so your phone is not being read.",
@@ -378,6 +379,15 @@ class WhatsAppLink:
         The session is the phone's own identity here: it is what the
         bridge reconnects with, so it is what says there is a phone to
         read at all.
+
+        **The link belongs to the phone, not to the bridge.**  A session
+        on disk is the phone's identity whether or not the bridge that
+        reads it is running right now: the service was restarted, the
+        machine slept, the phone went off the network.  Saying "not
+        linked" while the session is on disk is what made a phone that
+        WhatsApp says is *connected* look unlinked in the panel -- and
+        the student was left staring at a code to scan for a phone that
+        had already been linked.
         """
 
         try:
@@ -580,13 +590,37 @@ class WhatsAppLink:
                 "read at the moment. The messages it already wrote are still "
                 "here. Start the bridge again to carry on."
             )
+        # **A phone that is linked is linked, whether or not the bridge
+        # is running on this machine.**  The session is the phone's own
+        # identity on disk: the service was restarted, the machine slept,
+        # the phone went off the network -- and the phone is still linked
+        # to WhatsApp.  Saying "not linked" while the session is on disk
+        # is what made a phone that WhatsApp says is *connected* look
+        # unlinked in the panel, and the student was left staring at a
+        # code to scan for a phone that had already been linked.  So the
+        # session on disk is the link: a state of "connected" that is not
+        # being read becomes "linked", and the note says the bridge will
+        # read it again the moment it is started.
+        if state in ("connected", "stopped", "not-started") and self.session_exists():
+            # The session is on disk: the phone has been linked before,
+            # and the bridge that reads it is not running right now.  The
+            # phone is linked whatever the bridge is doing, so the state
+            # says "linked" and the note says the bridge will read it
+            # again the moment it is started.
+            state = "linked"
+            note = (
+                "Your phone is linked to WhatsApp, but the bridge that "
+                "reads it is not running on this machine right now. "
+                "The messages it already wrote are still here. Start "
+                "the bridge again and your phone will be read again."
+            )
         messages, groups = self._messages()
         return LinkStatus(
             state=state,
             phone=str(payload.get("phone") or ""),
             qr=str(payload.get("qr") or ""),
             error=str(payload.get("error") or ""),
-            linked=state == "connected",
+            linked=state in ("connected", "linked"),
             messages=messages,
             groups=groups,
             group_list=self._groups(),

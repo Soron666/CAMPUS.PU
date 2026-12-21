@@ -4898,7 +4898,17 @@
       if (data.linked) {
         show.hidden = true;
         unlink.hidden = false;
-        stopPolling();
+        // **A linked phone whose bridge is not running keeps asking.**
+        // The phone is linked, but the bridge that reads it is not
+        // running on this machine yet -- the service was restarted, the
+        // machine slept.  The panel keeps polling so that the moment the
+        // bridge is started the card says "linked" and the messages are
+        // read, instead of sitting on a stale "the bridge is not running".
+        if (data.state === "linked") {
+          if (!timer) timer = setInterval(refresh, 2500);
+        } else {
+          stopPolling();
+        }
         if (data.messages) {
           status.textContent += " " + data.messages +
             (data.messages === 1 ? " message" : " messages") + " read.";
@@ -5872,9 +5882,34 @@
     if (cite) { openSource(cite.getAttribute("data-src")); }
   });
 
+  // **The menu button is the sidebar's toggle on every screen.**  On a
+  // wide screen it collapses the sidebar (the chat gets the whole width);
+  // on a narrow screen it opens the sidebar as a drawer over the chat.
+  // The choice on a wide screen is remembered, because a shelf that
+  // opens itself every time the page is loaded is a shelf the student
+  // did not get to choose.
+  var narrow = window.matchMedia("(max-width: 860px)");
+  function sidebarCollapsed() {
+    return el.app.classList.contains("sidebar-collapsed");
+  }
+  function rememberCollapse(collapsed) {
+    try { window.localStorage.setItem("campus-pu-sidebar", collapsed ? "closed" : "open"); } catch (error) { /* private mode */ }
+  }
+  function restoreCollapse() {
+    var saved = "";
+    try { saved = window.localStorage.getItem("campus-pu-sidebar") || ""; } catch (error) { saved = ""; }
+    el.app.classList.toggle("sidebar-collapsed", saved === "closed");
+  }
+  restoreCollapse();
   el.menuBtn.addEventListener("click", function () {
-    el.sidebar.classList.add("open");
-    el.scrim.classList.add("on");
+    if (narrow.matches) {
+      el.sidebar.classList.add("open");
+      el.scrim.classList.add("on");
+      return;
+    }
+    var collapsed = !sidebarCollapsed();
+    el.app.classList.toggle("sidebar-collapsed", collapsed);
+    rememberCollapse(collapsed);
   });
   el.sidebarClose.addEventListener("click", function () {
     el.sidebar.classList.remove("open");
