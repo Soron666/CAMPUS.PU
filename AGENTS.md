@@ -2325,6 +2325,21 @@ behaviour, update the docstring -- these are quoted in the report.
      A taught document's passage is marked as the student's own in the
      prompt, so the fallback quotes that day's block whole instead of
      the single sentence that shares the most words with the question.
+225. **An unrelated SMS is not an answer.**  The messages passage carries
+     the newest message of every group, so a fallback that quotes it
+     answers any question with a wall of text -- the canteen's biryani
+     price standing in for an answer about the lab report.  So the
+     messages passage is quoted as an answer only when it holds at
+     least **two** of the question's content words (two words is a
+     subject, one is a coincidence), or when the question is about the
+     contents of the student's own service -- "what did they say in the
+     group?" is answered by the messages whether or not they repeat the
+     question's words.  The passage's own scaffolding -- the header and
+     the "Message from ..." prefix -- does not count toward the two:
+     only what the students actually wrote is matched.  And a passage
+     that honestly says the record holds nothing yet passes the gate,
+     because "no message has arrived yet" **is** the answer to a
+     question about the messages.
 ## Things that are known to be awkward
 
 * **The local model is gone.** Gemini is the only real backend, and there is

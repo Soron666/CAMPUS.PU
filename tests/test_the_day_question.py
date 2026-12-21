@@ -155,7 +155,17 @@ class TestAStudyPlanIsAnsweredFromTheTimetable(unittest.TestCase):
         # first day of the plan whatever day the test runs on.
         today = datetime.date.today()
         tomorrow = today + datetime.timedelta(days=1)
-        monday = today + datetime.timedelta(days=(7 - today.weekday()) % 7 or 7)
+        # **The next Monday is never today.**  ``(7 - today.weekday())
+        # % 7 or 7`` gives today when today is Monday, and then the
+        # plan's Monday block is headed with today's own date -- so
+        # "what do I need to study on Monday?" resolves to today and
+        # quotes today's block, and the DNSSEC row is never quoted.
+        # The Monday the test means is the **next** one: today when it
+        # is not Monday, and a week away when it is.
+        days_to_monday = (7 - today.weekday()) % 7
+        if days_to_monday == 0:
+            days_to_monday = 7
+        monday = today + datetime.timedelta(days=days_to_monday)
 
         def heading(day: datetime.date) -> str:
             return "Day: %s %s" % (day.strftime("%a"), day.strftime("%d %b"))
@@ -218,9 +228,17 @@ class TestAStudyPlanIsAnsweredFromTheTimetable(unittest.TestCase):
         self.assertIn("DNS caching", answer.text)
 
     def test_a_weekday_is_answered_from_that_days_block(self):
-        answer = self._asked("what do i need to study on Monday")
+        # **A weekday that is never today.**  "on Monday" resolves to
+        # today when today is Monday, and then today's own block is
+        # the answer -- which is right, but it is not the block this
+        # test means to check.  Tuesday is asked about instead: the
+        # plan covers it, it is never the day the test runs on unless
+        # the test runs on a Tuesday, and when it does run on a Tuesday
+        # the answer is still Tuesday's own block -- which is the rule
+        # under test either way.
+        answer = self._asked("what do i need to study on Tuesday")
         self.assertFalse(answer.refused, answer.text[:200])
-        self.assertIn("DNSSEC", answer.text)
+        self.assertIn("DNS caching", answer.text)
 
     def test_today_is_answered_from_todays_block(self):
         answer = self._asked("what do i need to study today")

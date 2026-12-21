@@ -3642,13 +3642,19 @@ class GroundedAssistant:
             #
             # A question the record holds nothing about shares no
             # words with any passage, so the refusal still stands for
-            # it.
+            # it.  And a messages passage is quoted only when it holds
+            # at least **two** of the question's words: the passage
+            # carries every group's newest message, so one shared word
+            # -- "the" in a header, "message" in a title -- is a
+            # coincidence, not a subject.
             asked = self._asked_words(
                 getattr(prepared, "question", "") or "",
                 getattr(prepared, "groups", None),
             )
             holding = self._closest_source(prepared, content)
-            if holding is not None and self._shared_words(holding, asked) > 0:
+            if holding is not None and not self._the_messages_do_not_answer(
+                prepared, holding
+            ):
                 return self._quoted_passage(
                     prepared,
                     holding,
@@ -3749,6 +3755,84 @@ class GroundedAssistant:
                 best = candidate
         return best if best is not None else sources[0]
 
+    def _the_messages_do_not_answer(self, prepared: PreparedAnswer, source: Any) -> bool:
+        """Does the messages passage hold nothing the question asked for?
+
+        The messages passage is the newest message of every group, so it
+        carries a wall of text whether or not any of it is about the
+        question.  A fallback that quotes it answers "what did they say
+        in the group?" with the canteen's biryani price when the question
+        was about the lab report -- an unrelated SMS standing in for an
+        answer.
+
+        The gate is the same rule the messages themselves are matched by:
+        the passage is relevant only when it holds at least **two** of the
+        question's content words.  Two words is a subject; one is a
+        coincidence.  A passage that says the record holds nothing -- the
+        "no message has arrived yet" note -- is relevant to any question
+        about the messages, because it is the honest answer.
+        """
+
+        title = str(getattr(source, "title", "") or "").lower()
+        if "message" not in title and "group" not in title and "file" not in title:
+            # Not a messages passage: the gate is about the messages.
+            return False
+        # **A question about the contents of the student's own service
+        # is answered by the service's contents.**  "What did they say
+        # in the group?" holds two content words and the messages hold
+        # neither of them, and a gate that counts words would refuse
+        # the very question the passage exists to answer.  So the
+        # service question passes the gate: the messages are the
+        # answer, whether or not they repeat the question's words.
+        if getattr(prepared, "service_question", False):
+            return False
+        body = str(getattr(source, "text", "") or "").lower()
+        if "no message has arrived" in body or "none of them is from a group" in body:
+            # The record's honest "I hold nothing yet" is itself the
+            # answer to a question about the messages.
+            return False
+        asked = self._asked_words(
+            str(getattr(prepared, "question", "") or ""),
+            getattr(prepared, "groups", None),
+        )
+        if not asked:
+            # A question with no content words cannot be judged by
+            # words, so the passage is not thrown out on a rule it
+            # cannot be measured against.
+            return False
+        # **The passage's own scaffolding is not the messages.**  The
+        # header line and the "Message from ..." prefix carry words
+        # like "message", "group" and "from" that every question about
+        # the messages would share, and a gate that counts them lets
+        # any question through on a coincidence.  So only what the
+        # students actually wrote is counted: the lines after the
+        # scaffolding, with the prefixes taken off.
+        held = set()
+        for line in body.splitlines():
+            line = line.strip().lower()
+            if not line or line.startswith(("your whatsapp", "what your phone")):
+                continue
+            # The "Message from ..." prefix is scaffolding, not what
+            # the student wrote: it is taken off and the message that
+            # follows it is kept.  Skipping the whole line threw the
+            # message itself away with the prefix.
+            if line.startswith("message from"):
+                line = line[len("message from") :].lstrip()
+            for word in re.findall(r"[a-z0-9']+", line):
+                if len(word) > 2:
+                    held.add(word)
+        # **One word of four is a near miss, not an unrelated SMS.**
+        # "Did they post the lab report?" holds four content words and
+        # the messages hold "lab" and "report" -- the same subject, two
+        # words of it.  A gate that refuses it sends the student to a
+        # refusal that could have been avoided, and the messages
+        # passage is the record's own page about exactly that subject.
+        # So the gate keeps the house rule: two words is a subject,
+        # one is a coincidence, and the passage is quoted when it holds
+        # at least two.
+        shared = sum(1 for word in asked if word in held)
+        return shared < 2
+
 
     def _record_fallback(
         self, prepared: PreparedAnswer, error: str = "", note: str = ""
@@ -3768,6 +3852,26 @@ class GroundedAssistant:
         if not sources:
             return None
         source = self._closest_source(prepared, sources)
+        # **A wall of messages is not an answer to a question they do
+        # not answer.**  The messages passage carries every group's
+        # messages -- the newest of each, whether or not any of them is
+        # about what was asked -- so a fallback that quotes it answers
+        # "what did they say in the group?" with the canteen's biryani
+        # price when the question was about the lab report.  The gate:
+        # the passage is quoted only when it holds at least two of the
+        # question's words, the same rule the messages themselves are
+        # matched by.  Two words is a subject; one is a coincidence.
+        if self._the_messages_do_not_answer(prepared, source):
+            source = next(
+                (
+                    candidate
+                    for candidate in sources
+                    if not self._the_messages_do_not_answer(prepared, candidate)
+                ),
+                None,
+            )
+            if source is None:
+                return None
         body = str(getattr(source, "text", "") or "").strip()
         if not body:
             return None

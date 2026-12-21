@@ -884,3 +884,17 @@ The questions under the box were written once, from your record, and stayed
 the same all evening. They are written from the **conversation** now, and are
 asked for again after every answer: the questions that come next are about
 the answer that has just been given.
+
+## The unrelated SMS
+When PUPA could not find an answer, she answered with a WhatsApp message
+that had nothing to do with the question -- the canteen's biryani price
+standing in for an answer about the lab report. The messages passage
+carries the newest message of every group, so a fallback that quotes it
+answers **any** question with a wall of text. Now the messages are
+quoted only when they hold at least two of the question's words (two
+words is a subject, one is a coincidence), or when the question is
+about the contents of your own service -- "what did they say in the
+group?" is answered by the messages whether or not they repeat the
+question's words. The passage's own scaffolding -- the header and the
+"Message from ..." prefix -- does not count toward the two: only what
+the students actually wrote is matched.

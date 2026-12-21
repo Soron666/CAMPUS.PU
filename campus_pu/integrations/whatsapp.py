@@ -312,6 +312,7 @@ def normalise(messages: list[dict[str, Any]], names: dict[str, str] | None = Non
             {
                 "id": identifier,
                 "from": sender_name(message),
+                "sender_id": str(message.get("sender_id") or ""),
                 "group": group,
                 "group_id": str(message.get("group_id") or ""),
                 "text": str(message.get("text") or ""),
@@ -322,6 +323,41 @@ def normalise(messages: list[dict[str, Any]], names: dict[str, str] | None = Non
             }
         )
     return kept
+
+
+def fill_sender_names(messages: list[dict[str, Any]]) -> None:
+    """Give every message of a sender the name the sender is known by.
+
+    The same person speaks in more than one place: a name arrives on
+    one message and a placeholder -- "someone in the group", "a
+    contact" -- on the next, because the phone gave the name once.
+    The record keeps both messages, and the student reads a wall of
+    "someone in the group" where a name would do.
+
+    So the names are gathered by sender identifier and handed back to
+    the messages that only carry a placeholder.  A message whose
+    ``from`` is already a real name keeps it: a name is never
+    overwritten by another name, and an identifier is never a name.
+    """
+
+    known: dict[str, str] = {}
+    for message in messages or []:
+        if not isinstance(message, dict):
+            continue
+        identifier = str(message.get("sender_id") or "").strip()
+        name = str(message.get("from") or "").strip()
+        if not identifier or not name or is_group_identifier(name):
+            continue
+        known.setdefault(identifier, name)
+    for message in messages or []:
+        if not isinstance(message, dict):
+            continue
+        identifier = str(message.get("sender_id") or "").strip()
+        name = str(message.get("from") or "").strip()
+        if not identifier or not name or is_group_identifier(name):
+            continue
+        if name in ("someone in the group", "a contact"):
+            message["from"] = known.get(identifier, name)
 
 
 def university_groups(

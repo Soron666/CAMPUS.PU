@@ -2652,6 +2652,7 @@ class PersonalResolver:
                     # name of the group it was sent in.  An
                     # identifier is never a name.
                     "from": whatsapp_api.sender_name(message),
+                    "sender_id": str(message.get("sender_id") or ""),
                     "group": whatsapp_api.group_name(message, names),
                     "group_id": str(message.get("group_id") or ""),
                     "text": str(message.get("text") or ""),
@@ -2659,6 +2660,7 @@ class PersonalResolver:
                     "kind": str(message.get("kind") or ""),
                 }
             )
+        whatsapp_api.fill_sender_names(kept)
         # The groups the phone is in, not only the ones that have said
         # something: a group the student is in and that has been quiet
         # is still one of their groups, and "which groups am I in?" has
