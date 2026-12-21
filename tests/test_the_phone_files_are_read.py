@@ -64,21 +64,55 @@ def build_pdf(path: Path, text: str) -> None:
 
 
 def build_docx(path: Path) -> None:
-    """A Word document with a heading, a paragraph and a table."""
+    """A Word document with a heading, a paragraph and a table.
 
-    import docx
+    It is written by hand, the way :func:`build_pdf` is, because a
+    test fixture should not need a package the runtime does not:
+    a ``.docx`` is a zip of XML and the standard library writes one.
+    ``python-docx`` was used here before, and the extracted bundle
+    failed its suite on a machine that had not installed it -- the
+    reader itself needs no extra package, so neither does its test.
+    """
 
-    document = docx.Document()
-    document.add_heading("CSE401 Lecture Notice", level=1)
-    document.add_paragraph(
-        "The third lecture of CSE401 is on the 9th of December in room 324."
+    import zipfile
+
+    content_types = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/word/document.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+        '</Types>'
     )
-    table = document.add_table(rows=2, cols=2)
-    table.rows[0].cells[0].text = "Topic"
-    table.rows[0].cells[1].text = "Topic of the week"
-    table.rows[1].cells[0].text = "Week"
-    table.rows[1].cells[1].text = "Testing"
-    document.save(str(path))
+    rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" '
+        'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" '
+        'Target="word/document.xml"/>'
+        '</Relationships>'
+    )
+    document = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        '<w:body>'
+        '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr>'
+        '<w:r><w:t>CSE401 Lecture Notice</w:t></w:r></w:p>'
+        '<w:p><w:r><w:t>The third lecture of CSE401 is on the 9th of '
+        'December in room 324.</w:t></w:r></w:p>'
+        '<w:tbl>'
+        '<w:tr><w:tc><w:p><w:r><w:t>Topic</w:t></w:r></w:p></w:tc>'
+        '<w:tc><w:p><w:r><w:t>Topic of the week</w:t></w:r></w:p></w:tc></w:tr>'
+        '<w:tr><w:tc><w:p><w:r><w:t>Week</w:t></w:r></w:p></w:tc>'
+        '<w:tc><w:p><w:r><w:t>Testing</w:t></w:r></w:p></w:tc></w:tr>'
+        '</w:tbl>'
+        '</w:body></w:document>'
+    )
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as bundle:
+        bundle.writestr("[Content_Types].xml", content_types)
+        bundle.writestr("_rels/.rels", rels)
+        bundle.writestr("word/document.xml", document)
 
 
 def build_xlsx(path: Path) -> None:
