@@ -3253,7 +3253,13 @@
       // numbers stay in the payload, for the checks and for the
       // benchmark.
 
-      renderSources(body, state.sources, false);
+      // **A refusal is shown with no sources.**  The list above came
+      // from the meta event, before the model wrote a word, and a
+      // refusal that arrives with a source list under it reads as
+      // though the sources were the answer -- the same wrongness the
+      // server already refuses to send.  The documents that were read
+      // stay in the retrieval list for anyone who wants to see them.
+      renderSources(body, answer.refused ? [] : state.sources, false);
 
       // The connection notes.  These are not warnings about the answer;
       // they are why the answer might be thinner than it should be --

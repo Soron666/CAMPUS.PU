@@ -557,6 +557,65 @@ def cut_repetition(text: str, *, limit: int = 2) -> tuple[str, bool]:
     return text, False
 
 
+def _is_table_separator(line: str) -> bool:
+    """Is this line a markdown table's separator row of dashes?"""
+
+    trimmed = (line or "").strip().strip("|")
+    cells = [cell.strip() for cell in trimmed.split("|")] if trimmed else []
+    return bool(cells) and all(
+        re.fullmatch(r":?-{1,}:?", cell) for cell in cells
+    )
+
+
+def _trim_incomplete_table(text: str) -> tuple[str, bool]:
+    """Drop the half-written row an answer was cut inside of.
+
+    An answer that stopped inside a table -- the model ran out of
+    tokens mid-row, or the repetition cut fell inside one -- ends on a
+    row with its last cells missing, and a row with its last cells
+    missing reads as a full answer with the columns dropped: the
+    student reads a figure out of the wrong column and never knows.
+    The row is never finished by guessing, because a guessed cell is a
+    wrong number that looks right; it is removed, and the caller says
+    so.  A table left with only its header and its separator is no
+    table at all, so they go with the row -- a header with nothing
+    under it reads as a broken page.  A table that was whole is left
+    exactly as it was written.
+    """
+
+    if not text or "|" not in text:
+        return text, False
+    lines = text.split("\n")
+    end = len(lines)
+    while end > 0 and not lines[end - 1].strip():
+        end -= 1
+    if end == 0:
+        return text, False
+    last = lines[end - 1].strip()
+    if not last.startswith("|"):
+        return text, False
+    if last.endswith("|") and last.count("|") >= 2:
+        # A closed row: whatever else is wrong with this answer, the
+        # row itself is whole.
+        return text, False
+    end -= 1  # the half-written row goes
+    while end > 0 and not lines[end - 1].strip():
+        end -= 1
+    # Header and separator with no row under them: the table is gone.
+    if (
+        end >= 2
+        and _is_table_separator(lines[end - 1])
+        and lines[end - 2].strip().startswith("|")
+    ):
+        end -= 2
+    trimmed = "\n".join(lines[:end]).rstrip("\n")
+    if not trimmed.strip():
+        # The text was nothing but the cut row; an empty answer is not
+        # an improvement over a short one.
+        return text, False
+    return trimmed, True
+
+
 def _has_coursework(prepared: PreparedAnswer) -> bool:
     """Is the student's coursework among the sources?
 
@@ -2160,7 +2219,14 @@ class GroundedAssistant:
             refused=True,
             refusal_reason=reason,
             confidence=prepared.search.confidence,
-            sources=prepared.source_payloads[:3],
+            # A refusal shows no sources.  The list under an answer means
+            # "this is the evidence for what you were told", and a
+            # refusal is not evidence for anything -- a refusal whose
+            # sources showed a classmate's marksheet read as though the
+            # marksheet were the answer.  The documents that were looked
+            # at and set aside stay in the retrieval list above, for
+            # anyone who wants to see what was considered.
+            sources=[],
             retrieved_documents=prepared.retrieved_documents,
             retrieved_texts=prepared.retrieved_texts,
             retrieved_chunk_ids=prepared.retrieved_chunk_ids,
@@ -2831,6 +2897,26 @@ class GroundedAssistant:
                     hit = own[0][1]
                     position = own[0][0]
                     return hit, position, [block for _, _, block in own[:4]], True
+            # **A question about the student's own values is answered from
+            # their own rows only.**  Someone else's scanned marksheet is
+            # a document too, and "my CGPA transcript" names it as well
+            # as any routine is named -- but the CGPA written on it is
+            # somebody else's.  Without the register there is no join
+            # that says which rows are theirs, and when no block carries
+            # the student's own id either, the document holds no row of
+            # theirs at all -- so it is skipped rather than quoted, and
+            # the refusal stands.
+            if (
+                prepared.personal_question
+                and set(getattr(prepared, "topics", None) or [])
+                & {"results", "attendance"}
+                and not self._blocks_own(blocks[:4], entries, register)
+            ):
+                sid = str(getattr(prepared, "student_id", "") or "")
+                if not sid or not any(
+                    _names_the_student(block, sid) for block in blocks[:4]
+                ):
+                    continue
             # A question about a **day** is answered by that day's
             # block, not by the beginning of the document: quoting the
             # first days of a plan for a question about a later day
@@ -2935,6 +3021,22 @@ class GroundedAssistant:
                 pinned = self._row_for_code(entries, named[0], register)
                 if pinned is not None:
                     position, hit, block = pinned
+                    # **A mark in a sheet is the student's or it answers
+                    # nothing.**  "my marks CSE403" pins the row by the
+                    # course -- and the sheet holds a row of that course
+                    # for every student of the class.  When the question
+                    # is about the student's own mark, the pinned row has
+                    # to be theirs -- the register's join, or the id
+                    # printed beside it -- and a classmate's row is
+                    # skipped rather than quoted.
+                    if (
+                        prepared.personal_question
+                        and "results" in (getattr(prepared, "topics", None) or [])
+                        and not self._block_is_own(block, entries, register)
+                    ):
+                        sid = str(getattr(prepared, "student_id", "") or "")
+                        if not sid or not _names_the_student(block, sid):
+                            continue
                     return hit, position, [block], self._block_is_own(
                         block, entries, register
                     )
@@ -2951,6 +3053,26 @@ class GroundedAssistant:
             for position, hit in entries:
                 matching = matches(blocks_of(hit))
                 if matching:
+                    # **A question about the student's own record (their
+                    # CGPA, their attendance, their marks) can only be
+                    # answered from their own row -- not from any
+                    # document that happens to carry the question's
+                    # words.  Someone else's scanned marksheet image
+                    # with "CGPA 3.65" on it is not their CGPA; their
+                    # classmate's attendance card is not their
+                    # attendance.  When nobody is signed in, there is no
+                    # student id to match against, so nothing in the
+                    # corpus can be their row.
+                    if prepared.personal_question:
+                        own_row = self._the_student_s_own_row(
+                            [(position, hit)],
+                            str(getattr(prepared, "student_id", "") or ""),
+                            code="",
+                        )
+                        if own_row is None:
+                            continue
+                        position, hit, block = own_row
+                        return hit, position, [block], True
                     return hit, position, matching[:4], self._blocks_own(
                         matching[:4], entries, register
                     )
@@ -4329,7 +4451,11 @@ class GroundedAssistant:
                     else "the model reported that the sources did not answer the question"
                 ),
                 confidence=confidence,
-                sources=prepared.source_payloads,
+                # Rule 229 for this path too: the model's own decline is
+                # not evidence for anything, and a "could not find it"
+                # that arrives with a source list under it reads as
+                # though the sources were the answer.
+                sources=[],
                 retrieved_documents=prepared.retrieved_documents,
                 retrieved_texts=prepared.retrieved_texts,
                 retrieved_chunk_ids=prepared.retrieved_chunk_ids,
@@ -4358,6 +4484,19 @@ class GroundedAssistant:
             warnings.append(
                 "The model repeated itself; the answer was cut at the first "
                 "repetition."
+            )
+
+        # The same honesty about a cut, for a table: an answer that
+        # stopped inside a row -- the model ran out of tokens mid-row,
+        # or the cut above fell inside one -- ends on a row with its
+        # last cells missing, and the student reads a figure out of the
+        # wrong column and never knows.  The half-written row is
+        # removed, and the removal is reported.
+        text, incomplete_row = _trim_incomplete_table(text)
+        if incomplete_row:
+            warnings.append(
+                "The answer was cut off inside a table; the half-written "
+                "last row was removed."
             )
 
         # --- citation verification ---

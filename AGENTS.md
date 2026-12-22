@@ -2361,6 +2361,30 @@ behaviour, update the docstring -- these are quoted in the report.
      depends on a tool the machine may not have -- node, a browser --
      **skips** when the tool is absent rather than failing: a test that
      passes only on the author's machine is not a test.
+228. **A personal answer comes from the student's own rows, nowhere
+     else.**  A scanned marksheet in the corpus is somebody's marks,
+     not the student's.  Every path that quotes a row for a personal
+     question -- the row that carries the question's words, the row a
+     course code pins, the document the question names -- first has to
+     say whose row it is: the register's join, or the student id
+     printed beside the row.  Signed out, there is no join and no id,
+     so nothing in the corpus can be the student's row and the answer
+     is to sign in.
+229. **A refusal shows no sources.**  The list under an answer means
+     "this is the evidence for what you were told".  A refusal is not
+     evidence for anything, and a refusal that arrived with a
+     classmate's marksheet in the list read as though the marksheet
+     were the answer.  The documents that were looked at and set aside
+     stay in the retrieval list, for anyone who wants to see them.
+     This holds for the model's own decline as much as for the gate.
+230. **A table is never cut inside a row.**  An answer that stopped
+     inside a table -- the token cap, or the repetition cut, landing
+     mid-row -- used to be shown as it stood, and a row with its last
+     cells missing reads as a full answer with the columns dropped:
+     the student reads a figure out of the wrong column and never
+     knows.  The half-written row is removed, the removal is reported
+     in the warnings, and the row is never finished by guessing: a
+     guessed cell is a wrong number that looks right.
 ## Things that are known to be awkward
 
 * **The local model is gone.** Gemini is the only real backend, and there is
