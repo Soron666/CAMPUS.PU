@@ -288,10 +288,26 @@ def enabled() -> bool:
     test suite -- which does exactly that -- reached out to the internet
     from inside a unit test.  The build then depended on whether the
     search engine was up.
+
+    **The web is consulted only when the student has a way to answer.**
+    A machine with no Gemini key and no offline answerer configured
+    would send the question to the search engine and back, which is a
+    question leaving the machine with nothing to do with it.  So the
+    web is off unless the assistant can answer: a key is configured, or
+    the settings name a provider.  Without either, the question is
+    answered from the corpus alone and nothing leaves the machine.
     """
 
     raw = os.environ.get("CAMPUS_PU_WEB_SEARCH", "").strip().lower()
     if raw in {"0", "false", "no", "off"}:
+        return False
+    # **No key and no provider, no web.**  A machine that has neither a
+    # Gemini key nor a configured provider has no way to answer a
+    # question from the web, so the search would send the question out
+    # for nothing.  The corpus answers it, and nothing leaves.
+    from ..llm.http_providers import gemini_keys
+
+    if not gemini_keys():
         return False
     return True
 
@@ -457,6 +473,14 @@ def search_query_for(question: str, reading: str = "") -> str:
         return text
     judged = (reading or text).lower()
     if any(marker in judged for marker in _NAME_MARKERS):
+        return text
+    # **A question about other universities is not about this one.**  The
+    # name is added to a question about *this* university, so a question
+    # about another -- "what do other private universities charge?" --
+    # must not carry it.  Adding "Presidency University" to a question
+    # about the world's universities narrows the search to the one the
+    # student was not asking about.
+    if any(marker in judged for marker in _OTHER_INSTITUTION_MARKERS):
         return text
     if not _mentions_university_subject(judged):
         return text

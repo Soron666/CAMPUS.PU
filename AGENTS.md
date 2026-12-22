@@ -2340,6 +2340,27 @@ behaviour, update the docstring -- these are quoted in the report.
      that honestly says the record holds nothing yet passes the gate,
      because "no message has arrived yet" **is** the answer to a
      question about the messages.
+226. **The question leaves the machine only when the assistant can
+     answer it.**  A machine with no Gemini key and no configured
+     provider has no way to answer a question from the web, so the web
+     search is off unless a key is configured (`websearch.enabled()`
+     reads the keys): the question is answered from the corpus alone and
+     nothing leaves the machine.  And a question about **other**
+     universities is not given this university's name: "Presidency
+     University" is added to a query only when the question is about
+     this university, so a search about other universities is not
+     narrowed to the one the student was not asking about.
+227. **The test suite never touches the student's real data.**  The
+     accounts live in one shared place on the machine, and a test that
+     builds `Settings()` without an override gets that place by default
+     -- so the suite writes a test account into the real one unless the
+     place is moved first.  `run_tests.py` and `conftest.py` (loaded by
+     pytest before it collects a test) both set `CAMPUS_PU_ACCOUNTS_DIR`
+     to a temporary directory and `CAMPUS_PU_WEB_SEARCH=0`, so the
+     isolation holds no matter how the suite is run.  And a test that
+     depends on a tool the machine may not have -- node, a browser --
+     **skips** when the tool is absent rather than failing: a test that
+     passes only on the author's machine is not a test.
 ## Things that are known to be awkward
 
 * **The local model is gone.** Gemini is the only real backend, and there is

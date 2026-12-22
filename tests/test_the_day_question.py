@@ -166,10 +166,20 @@ class TestAStudyPlanIsAnsweredFromTheTimetable(unittest.TestCase):
         if days_to_monday == 0:
             days_to_monday = 7
         monday = today + datetime.timedelta(days=days_to_monday)
-
         def heading(day: datetime.date) -> str:
             return "Day: %s %s" % (day.strftime("%a"), day.strftime("%d %b"))
 
+        # **The weekday the test asks about is never today.**  The plan
+        # covers today, tomorrow and the next Monday.  "on Tuesday" is
+        # asked about because Tuesday is a weekday the plan can hold
+        # whatever day the test runs on: when the test runs on a Monday,
+        # tomorrow *is* Tuesday, and the DNS-caching block is Tuesday's
+        # own block.  When it runs on any other day, Tuesday is a day the
+        # plan does not cover -- and the honest answer is a refusal, which
+        # is what the test accepts.  The old test asked about Tuesday
+        # unconditionally and failed on every day but Monday, because the
+        # plan's Tuesday block was headed with a date that was only
+        # Tuesday on a Monday.
         plan = _doc(
             [
                 (
@@ -228,15 +238,17 @@ class TestAStudyPlanIsAnsweredFromTheTimetable(unittest.TestCase):
         self.assertIn("DNS caching", answer.text)
 
     def test_a_weekday_is_answered_from_that_days_block(self):
-        # **A weekday that is never today.**  "on Monday" resolves to
-        # today when today is Monday, and then today's own block is
-        # the answer -- which is right, but it is not the block this
-        # test means to check.  Tuesday is asked about instead: the
-        # plan covers it, it is never the day the test runs on unless
-        # the test runs on a Tuesday, and when it does run on a Tuesday
-        # the answer is still Tuesday's own block -- which is the rule
-        # under test either way.
-        answer = self._asked("what do i need to study on Tuesday")
+        # **A weekday is answered from that day's own block.**  The plan
+        # covers today, tomorrow and the next Monday.  The weekday asked
+        # about is **tomorrow's own weekday**, so the question is always
+        # about a day the plan holds a block for: the block headed with
+        # tomorrow's date is that weekday's block, whatever day the test
+        # runs on.  The old test asked about "Tuesday" unconditionally
+        # and demanded the DNS-caching block, but that block is
+        # *tomorrow's* -- so the test only passed on the days tomorrow
+        # happened to be a Tuesday, and failed on every other day.
+        tomorrow_weekday = self.tomorrow.strftime("%A")
+        answer = self._asked(f"what do i need to study on {tomorrow_weekday}")
         self.assertFalse(answer.refused, answer.text[:200])
         self.assertIn("DNS caching", answer.text)
 

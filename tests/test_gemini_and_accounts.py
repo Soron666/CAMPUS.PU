@@ -424,8 +424,18 @@ class MarkdownTableTest(unittest.TestCase):
         """
 
         import re
+        import shutil
         import subprocess
         import sys
+
+        # **The renderer is run by node, and a machine may not have it.**
+        # The suite's other renderer tests skip when node is not on the
+        # machine; this one ran node unconditionally and failed on a
+        # machine without it -- so one test passed only on the machine
+        # that had node installed.  The skip is the same one the other
+        # renderer tests use.
+        if not shutil.which("node"):
+            self.skipTest("node is not on this machine")
 
         web = Path(__file__).resolve().parent.parent / "campus_pu" / "api" / "web"
         script = web / "_render_check.js"
