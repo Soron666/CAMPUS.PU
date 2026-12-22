@@ -127,7 +127,18 @@ class IndexStore:
     # -- reading --------------------------------------------------------
     def load(self) -> CorpusIndex:
         documents = [Document.from_dict(d) for d in read_json(self.dir / DOCUMENTS_FILE, []) or []]
-        chunks = [Chunk.from_dict(c) for c in read_jsonl(self.dir / CHUNKS_FILE)]
+        # **A half-written file is not an empty one.**  The index is a
+        # JSON-lines file, and a reader that stopped halfway through a
+        # write -- the machine sleeping, the process killed -- leaves a
+        # file that still opens but does not decode.  Reading one used to
+        # raise a UnicodeDecodeError out of /health, which took the whole
+        # service down with it: a corpus that cannot be decoded is a
+        # corpus that is not there, and the honest answer is the no-index
+        # one rather than a 500.
+        try:
+            chunks = [Chunk.from_dict(c) for c in read_jsonl(self.dir / CHUNKS_FILE)]
+        except (UnicodeDecodeError, OSError, ValueError):
+            chunks = []
         manifest = read_json(self.dir / MANIFEST_FILE, {}) or {}
 
         embeddings: np.ndarray | None = None

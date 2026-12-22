@@ -1731,17 +1731,37 @@ class PersonalResolver:
         give the same answer.  A panel that says "connected" while the
         answer says "not connected" leaves the student with two truths
         and no way of telling which one is real.
+
+        **Every Google account of this student is looked at.**  A student
+        can connect two of them -- the course Gmail of their own and the
+        Gmail of a group they sit in -- and each one is stored under its
+        own slot.  The state used to be read from the first slot alone,
+        so a student who had connected a second Google account was told
+        "Google Classroom is not connected" while the classroom sat there
+        readable.  The best state of any slot is the state of the account:
+        the strongest one that says it is usable wins.
         """
 
-        if self._google_tokens():
-            return "oauth"
-        data = self._google_blob()
-        if data.get("cookies"):
-            session = google_session_api.GoogleSession.from_dict(data)
-            if session.signed_in:
-                return "session"
-        if self.store.connector_for(self.user, "google"):
-            return "linked"
+        states: list[str] = []
+        for slot in self.store.connector_slots(self.user, "google"):
+            data = self.store.connector_for(self.user, slot)
+            if not data:
+                continue
+            if self._google_tokens(slot):
+                states.append("oauth")
+                continue
+            blob = self._google_blob(slot)
+            if blob.get("cookies"):
+                session = google_session_api.GoogleSession.from_dict(blob)
+                if session.signed_in:
+                    states.append("session")
+                    continue
+            states.append("linked")
+        if not states:
+            return "none"
+        for wanted in ("oauth", "session", "linked"):
+            if wanted in states:
+                return wanted
         return "none"
 
     def _google_access_token(self, slot: str = "google") -> str:

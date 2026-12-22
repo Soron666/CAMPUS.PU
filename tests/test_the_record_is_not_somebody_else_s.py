@@ -33,16 +33,16 @@ from campus_pu.retrieval.hybrid import HybridRetriever
 
 THE_FOREIGN_MARKSHEET = (
     "Scan of a transcript -- semester marks and CGPA\n"
-    "Id: 241000777\n"
-    "Name: Md. Abu Sad Faysal\n"
+    "Id: 241000001\n"
+    "Name: Rumana Haque\n"
     "CGPA 3.65 on a scale of 4.00\n"
-    "CSE403-17  241000777  Md. Abu Sad Faysal  3.70"
+    "CSE403-17  241000001  Rumana Haque  3.70"
 )
 
 THE_OWN_MARKSHEET = (
     "Scan of a transcript -- semester marks and CGPA\n"
-    "Id: 241337037\n"
-    "Name: Md. Ragib Shahriyar Soron\n"
+    "Id: 241000002\n"
+    "Name: Md. Imran Hossain\n"
     "CGPA 3.85 on a scale of 4.00"
 )
 
@@ -231,7 +231,7 @@ class TestTheRecordIsNotSomebodyElseS(unittest.TestCase):
         assistant = self._assistant(provider)
         answer = assistant.ask(
             "what is my CGPA",
-            personal=self._a_student(signed_out=False, student_id="241337037"),
+            personal=self._a_student(signed_out=False, student_id="241000002"),
         )
         self.assertFalse(answer.refused, f"{answer.refusal_reason}: {answer.text}")
         self.assertIn("3.85", answer.text)

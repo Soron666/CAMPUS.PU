@@ -2385,6 +2385,19 @@ behaviour, update the docstring -- these are quoted in the report.
      knows.  The half-written row is removed, the removal is reported
      in the warnings, and the row is never finished by guessing: a
      guessed cell is a wrong number that looks right.
+231. **A connector's state is the best of every account of it.**  A
+     student connects more than one Google account -- their own course
+     Gmail and the Gmail of a group they sit in -- and each one is
+     stored under its own slot.  The note that decides "connected or
+     not" used to read only the first slot, so a second account with a
+     working session read as "not connected".  The state is now the
+     strongest of every slot: token beats session beats linked beats
+     none.
+232. **A half-written file is not an empty one.**  The index is a
+     JSON-lines file, and a reader that stopped halfway through a
+     write leaves a file that opens but does not decode.  The reading
+     of it used to raise out of /health and take the whole service
+     down; it now falls back to "no index" instead of a 500.
 ## Things that are known to be awkward
 
 * **The local model is gone.** Gemini is the only real backend, and there is
