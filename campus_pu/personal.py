@@ -690,6 +690,87 @@ def _one_character_out(wanted: str, available: str) -> bool:
     return differing[0].isalpha()
 
 
+#: The columns a result row is broken into, in the order the student
+#: reads them: the term it was got in, the course, its title, the
+#: section, the credit and the grade.  A row that carries no value for
+#: a column says "not given" rather than leaving the cell empty -- the
+#: house rule for a table, and a cell that is blank reads as a mistake.
+_RESULT_COLUMNS = (
+    ("term", ("Term",)),
+    ("code", ("Course", "Code")),
+    ("title", ("Title", "Course Title")),
+    ("section", ("Section",)),
+    ("credit", ("Credit",)),
+    ("grade", ("Grade",)),
+)
+
+
+def _result_row_cells(label: str) -> list[str]:
+    """One result row, broken into the columns a table wants.
+
+    The SIMS row is "Spring-24 -- Course: CSE107; Title: Introduction
+    to Computer Science; Section: 15; Credit: 3.00; Grade: A".  The
+    term is written before the first colon and the rest are labelled
+    values.  The row is broken into cells so that the passage can be a
+    table: forty-four rows of "Course: ...; Grade: ..." arrived as one
+    passage and the model crammed them into a single sentence, and a
+    table with the record's own columns is what the record actually is.
+    """
+
+    cells = ["not given"] * len(_RESULT_COLUMNS)
+    text = str(label or "").strip()
+    if not text:
+        return cells
+    # The term, when the row carries one: the part before the first
+    # " -- " or before the first colon, when it is not a labelled value.
+    term = ""
+    head = text.split(" -- ", 1)[0] if " -- " in text else ""
+    if head and ":" not in head:
+        term = head.strip()
+    else:
+        first, _, rest = text.partition(":")
+        if ":" in text and first.strip() and len(first.strip()) < 30:
+            term = first.strip()
+    if term:
+        cells[0] = term
+    # The labelled values, each written as "Label: value".
+    for part in text.split(";"):
+        part = part.strip()
+        if ":" not in part:
+            continue
+        name, _, value = part.partition(":")
+        name = name.strip().lower()
+        value = value.strip()
+        if not value:
+            continue
+        for index, (key, aliases) in enumerate(_RESULT_COLUMNS):
+            if any(name == alias.lower() for alias in aliases):
+                cells[index] = value
+                break
+    return cells
+
+
+def _result_table(rows: list[list[str]]) -> str:
+    """Result rows as a markdown table, one row per course.
+
+    A table is the shape the record actually is, and the model copies
+    the shape it is given: a passage of plain lines was crammed into a
+    single sentence, while a table with the record's own columns comes
+    back as a table.  A row that holds nothing is not in the table.
+    """
+
+    headers = ["Term", "Course", "Title", "Section", "Credit", "Grade"]
+    lines = [
+        "| " + " | ".join(headers) + " |",
+        "| " + " | ".join(["---"] * len(headers)) + " |",
+    ]
+    for row in rows:
+        if not any(cell != "not given" for cell in row):
+            continue
+        lines.append("| " + " | ".join(row) + " |")
+    return "\n".join(lines)
+
+
 def _bare_course_numbers(question: str) -> set[str]:
     """The course numbers a question writes without their letters."""
 
@@ -1892,13 +1973,14 @@ class PersonalResolver:
 
         lines = ["Your SIMS record -- results"]
         shown = 0
+        rows: list[list[str]] = []
         for fact in facts:
             label = str(getattr(fact, "label", "") or "")
             if not label:
                 continue
             if not any(code in label.upper() for code in wanted):
                 continue
-            lines.append(label)
+            rows.append(_result_row_cells(label))
             shown += 1
         if not shown:
             # The code the student wrote is not the code the record
@@ -1920,9 +2002,18 @@ class PersonalResolver:
                     continue
                 if not any(code in label.upper() for code in near):
                     continue
-                lines.append(label)
+                rows.append(_result_row_cells(label))
                 shown += 1
-        if not shown:
+        if shown:
+            # **The rows are a table, and a table is the shape the
+            # student reads.**  Forty-four rows of "Course: CSE107;
+            # Title: ...; Grade: A" arrived as one passage, and the
+            # model crammed them into a single sentence -- the student
+            # saw a wall of text with no breaks.  A table with the real
+            # column headings the record uses is what the record
+            # actually is, and the model copies the shape it is given.
+            lines.append(_result_table(rows))
+        else:
             # The course the student wrote may be **on the register**
             # and hold no result: a course of the running semester has
             # no grade yet, and the student asking "my CSE403 result"

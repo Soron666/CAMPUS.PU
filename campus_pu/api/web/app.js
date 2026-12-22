@@ -2107,7 +2107,13 @@
     var para = [];
 
     function flushPara() {
-      if (para.length) { out.push("<p>" + para.join(" ") + "</p>"); para = []; }
+      // **One line per line the model wrote.**  A paragraph's lines are
+      // joined with a break, not a space, so a list the model wrote --
+      // one result per line, one class per line -- stays one item per
+      // line instead of being crammed into a single sentence.  A
+      // transcript that arrived as a wall of "Course: ...; Grade: ..."
+      // was unreadable; one course per line is a transcript.
+      if (para.length) { out.push("<p>" + para.join("<br>") + "</p>"); para = []; }
     }
     function closeList() {
       if (list) { out.push("</" + list + ">"); list = null; }
