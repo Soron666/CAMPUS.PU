@@ -53,6 +53,7 @@
     composer: document.getElementById("composer"),
     input: document.getElementById("input"),
     send: document.getElementById("send"),
+    jump: document.getElementById("jumpPill"),
     micBtn: document.getElementById("micBtn"),
     speakBtn: document.getElementById("speakBtn"),
     langBtn: document.getElementById("langBtn"),
@@ -146,8 +147,32 @@
     return node;
   }
 
-  function scrollToEnd() {
+  // The thread is pinned to the bottom only while the student is
+  // already there. A reader who has scrolled up to re-read an earlier
+  // answer is not yanked back down every 60 ms by the token arriving
+  // under them -- that is the difference between a transcript you can
+  // read and one that fights you. The jump pill says where the new
+  // text is and takes you there in one click.
+  function nearBottom() {
+    var node = el.thread;
+    return node.scrollHeight - node.scrollTop - node.clientHeight < 80;
+  }
+
+  function scrollToEnd(force) {
+    if (!force && !nearBottom()) {
+      showJumpPill();
+      return;
+    }
     el.thread.scrollTop = el.thread.scrollHeight;
+    hideJumpPill();
+  }
+
+  function showJumpPill() {
+    if (el.jump && el.jump.parentNode) el.jump.hidden = false;
+  }
+
+  function hideJumpPill() {
+    if (el.jump && el.jump.parentNode) el.jump.hidden = true;
   }
 
   // ── PUPA ───────────────────────────────────────────────────
@@ -2100,8 +2125,13 @@
     src = src.replace(/`([^`\n]+)`/g, function (m, code) {
       return keep("<code>" + code + "</code>");
     });
-    src = src.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, function (m, label, href) {
-      return keep('<a href="' + href + '" target="_blank" rel="noopener noreferrer">' + label + "</a>");
+    // An absolute address opens in a new tab; a relative one ("/handbook")
+    // is the same page, so it stays in this tab. Requiring "https?://" left
+    // "[Handbook](/handbook)" on the screen as raw text.
+    src = src.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]+)\)/g, function (m, label, href) {
+      var sameTab = href.charAt(0) === "/";
+      var attrs = sameTab ? "" : ' target="_blank" rel="noopener noreferrer"';
+      return keep('<a href="' + href + '"' + attrs + ">" + label + "</a>");
     });
 
     var lines = src.split("\n");
@@ -2321,12 +2351,18 @@
     el.drawerBody.innerHTML = html;
     el.drawer.classList.add("open");
     el.scrim.classList.add("on");
+    // The drawer is open and reachable, so it must stop saying it is
+    // hidden, and the focus has to move into it -- a keyboard user who
+    // opens a citation with the keyboard has to land inside it.
+    el.drawer.setAttribute("aria-hidden", "false");
+    if (el.drawerClose) { try { el.drawerClose.focus(); } catch (e) { /* no focus */ } }
   }
 
   function closeDrawer() {
     stopThePanelRefresh();
     el.drawer.classList.remove("open");
     el.scrim.classList.remove("on");
+    el.drawer.setAttribute("aria-hidden", "true");
   }
 
   // ── messages ─────────────────────────────────────
@@ -3116,6 +3152,10 @@
 
     var controller = new AbortController();
     state.abort = controller;
+    // The answer can be stopped by the student, and the half of it
+    // that has arrived is kept rather than thrown away -- a long
+    // answer that is cut short is still worth reading.
+    setStopping(true);
     // Which chat the answer on its way belongs to.  The student can
     // open another chat while this one is still being written, and the
     // answer must only be stopped for the chat it belongs to.
@@ -3217,19 +3257,37 @@
       // fine, the answer was called off.  The half-written answer goes,
       // and the chat stays gone.
       if (error && error.name === "AbortError") {
-        if (body.parentNode) { body.parentNode.removeChild(body.parentNode); }
+        // **The half that arrived is kept.** Stopping an answer is not
+        // throwing it away: whatever was written is left on the page
+        // and marked as stopped, so a student who cut a long answer
+        // short can still read the part that came through.
+        if (!rendered.trim()) {
+          body.innerHTML =
+            '<div class="notice notice-warn">You stopped the answer before ' +
+            "any of it arrived.</div>";
+        }
+        body.insertAdjacentHTML(
+          "beforeend",
+          '<div class="notice notice-quiet">Stopped by you — the answer ' +
+            "above is what arrived before you stopped it.</div>"
+        );
         bot.tag.textContent = "stopped";
         pupa.setState("idle");
+        setStopping(false);
         return;
       }
       // The service is not answering.  Say what to do about it, because
       // "Failed to fetch" tells the student nothing they can act on.
-      body.innerHTML =
+      // The answer already streamed is kept above the notice rather
+      // than replaced by it.
+      body.insertAdjacentHTML(
+        "afterbegin",
         '<div class="notice notice-warn">' +
         '<span class="notice-label">The service is not running</span>' +
         "CAMPUS.PU could not be reached, so there was no answer to give.<br>" +
         "Start it with <code>run_campus_pu.bat</code> and try again." +
-        "</div>";
+        "</div>"
+      );
       var again = elFrom("button", "mini-btn", "Try again");
       again.addEventListener("click", function () {
         body.parentNode.removeChild(body.parentNode);
@@ -3244,6 +3302,7 @@
       state.abort = null;
       state.abortSession = "";
       el.send.disabled = !el.input.value.trim();
+      setStopping(false);
       restoreMode();
     });
 
@@ -5898,6 +5957,28 @@
     });
   }
 
+  // ── stopping an answer ───────────────────────────────────
+  //
+  // A long answer is not a thing you have to sit through.  While the
+  // assistant is writing, the send button becomes Stop: pressing it
+  // ends the stream and keeps whatever has arrived, so a student who
+  // has read enough can say so without losing the answer.
+  function setStopping(stopping) {
+    if (!el.send) return;
+    el.send.classList.toggle("is-stop", !!stopping);
+    el.send.setAttribute("aria-label", stopping ? "Stop generating" : "Send");
+    el.send.title = stopping ? "Stop generating" : "Send";
+    var label = el.send.querySelector(".send-label");
+    if (label) label.textContent = stopping ? "Stop" : "Send";
+  }
+
+  function stopAnswer() {
+    if (!state.abort) return;
+    try { state.abort.abort(); } catch (e) { /* the stream is already over */ }
+    state.abort = null;
+    state.abortSession = "";
+  }
+
   // ── wiring ───────────────────────────────────────────────
   function autoSize() {
     el.input.style.height = "auto";
@@ -5917,12 +5998,30 @@
     }
   });
 
+  if (el.jump) {
+    el.jump.addEventListener("click", function () {
+      el.thread.scrollTo({ top: el.thread.scrollHeight, behavior: "smooth" });
+      hideJumpPill();
+    });
+  }
+
+  el.send.addEventListener("click", function () {
+    // The same button is Send and Stop, which is what a student
+    // expects: one place to act, and it changes with what is happening.
+    if (state.busy) { stopAnswer(); return; }
+    var question = el.input.value.trim();
+    if (!question) return;
+    send(question, false);
+  });
+
   el.composer.addEventListener("submit", function (event) {
     event.preventDefault();
     var question = el.input.value.trim();
     if (!question) return;
-    el.input.value = "";
-    autoSize();
+    // The draft is handed to send() and only cleared by send() itself,
+    // so a question typed while an answer is still streaming is not
+    // emptied into nothing. send() bails while busy, and clearing here
+    // first lost the text for no reason.
     send(question, false);
   });
 

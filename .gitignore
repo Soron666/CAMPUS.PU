@@ -9,6 +9,7 @@ data/
 # megabytes that no one needs in git history.
 .cache/
 .venv/
+.venv-*/
 venv/
 env/
 
