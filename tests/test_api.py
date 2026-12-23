@@ -200,6 +200,50 @@ class TestChatEndpoint(unittest.TestCase):
         self.assertEqual(len(turns), 2)
         self.assertEqual(turns[0]["question"], "How many credit hours does the CSE programme have?")
 
+    def test_a_direct_follow_up_restores_a_persisted_thread(self):
+        from campus_pu.api.app import create_app
+
+        email = "thread@example.com"
+        session_id = "restored-thread"
+        with self.client as first:
+            signup = first.post(
+                "/signup",
+                json={"name": "Student", "email": email, "password": "hunter2hunter2"},
+            )
+            self.assertLess(signup.status_code, 400, signup.text)
+            initial = first.post(
+                "/chat",
+                json={
+                    "question": "How many credit hours does the CSE programme have?",
+                    "session_id": session_id,
+                },
+            )
+            self.assertEqual(initial.status_code, 200, initial.text)
+
+        # A new service has an empty in-memory store.  No history request is
+        # made before the follow-up; /chat itself must restore the account's
+        # saved turns before building context.
+        with TestClient(create_app(self.settings), base_url="http://localhost") as second:
+            login = second.post(
+                "/login",
+                json={"email": email, "password": "hunter2hunter2"},
+            )
+            self.assertLess(login.status_code, 400, login.text)
+            follow_up = second.post(
+                "/chat",
+                json={"question": "What about the tuition fee?", "session_id": session_id},
+            )
+            self.assertEqual(follow_up.status_code, 200, follow_up.text)
+            turns = second.get(
+                "/chat/history", params={"session_id": session_id}
+            ).json()["turns"]
+
+        self.assertEqual(len(turns), 2)
+        self.assertEqual(
+            turns[0]["question"],
+            "How many credit hours does the CSE programme have?",
+        )
+
     def test_replace_drops_the_last_turn_instead_of_repeating_it(self):
         self._events(question="How many credit hours does the CSE programme have?")
         self._events(question="What about the tuition fee?", replace=True)
@@ -227,6 +271,66 @@ class TestChatEndpoint(unittest.TestCase):
 
         self.assertTrue(answer["refused"])
         self.assertIn("I could not find", answer["answer"])
+
+
+class TestLiveStatus(unittest.TestCase):
+    def test_each_source_uses_its_own_interval_and_modes_are_passed_through(self):
+        from campus_pu.api.app import _live_status
+
+        now = 1000.0
+        modes = {"sims": "poll + on-demand", "whatsapp": "webhook/local bridge"}
+        status = _live_status(
+            {
+                "interval": {"sims": 5, "whatsapp": 60},
+                "modes": modes,
+                "sources": {
+                    "sims": {"read_at": now - 20},
+                    "whatsapp": {"read_at": now - 20},
+                },
+            },
+            10,
+            now,
+        )
+
+        self.assertFalse(status["sources"]["sims"]["live"])
+        self.assertTrue(status["sources"]["whatsapp"]["live"])
+        self.assertEqual(status["sources"]["sims"]["interval_seconds"], 5)
+        self.assertEqual(status["sources"]["whatsapp"]["interval_seconds"], 60)
+        self.assertTrue(status["live"])  # At least one source is within its own window.
+        self.assertEqual(status["modes"], modes)
+
+    def test_unknown_source_interval_falls_back_to_the_numeric_interval(self):
+        from campus_pu.api.app import _live_status
+
+        now = 1000.0
+        status = _live_status(
+            {
+                "interval": {"fast": 5},
+                "sources": {
+                    "fast": {"read_at": now - 20},
+                    "legacy": {"read_at": now - 20},
+                },
+            },
+            10,
+            now,
+        )
+
+        self.assertFalse(status["sources"]["fast"]["live"])
+        self.assertTrue(status["sources"]["legacy"]["live"])
+        self.assertEqual(status["sources"]["legacy"]["interval_seconds"], 10)
+
+    def test_a_numeric_snapshot_interval_remains_supported(self):
+        from campus_pu.api.app import _live_status
+
+        now = 1000.0
+        status = _live_status(
+            {"interval": 5, "sources": {"sims": {"read_at": now - 20}}},
+            10,
+            now,
+        )
+
+        self.assertFalse(status["sources"]["sims"]["live"])
+        self.assertEqual(status["interval"], 5)
 
 
 class TestPortResolution(unittest.TestCase):
@@ -287,10 +391,10 @@ class TestPortResolution(unittest.TestCase):
         try:
             import time
 
-            for _ in range(50):
-                if server.started:
-                    break
+            deadline = time.monotonic() + 30.0
+            while not server.started and time.monotonic() < deadline:
                 time.sleep(0.1)
+            self.assertTrue(server.started, "CAMPUS.PU did not finish starting")
 
             resolved, already = _resolve_port("127.0.0.1", port)
 

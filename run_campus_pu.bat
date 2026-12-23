@@ -25,6 +25,10 @@ rem    run_campus_pu.bat serve      start the local HTTP API on :8077
 rem    run_campus_pu.bat test       run the test suite
 rem    run_campus_pu.bat eval       run the 160-question benchmark
 rem
+rem  Sign in startup (current user, no admin):
+rem    powershell -NoProfile -ExecutionPolicy Bypass -File setup_campus_pu_startup.ps1
+rem    add -Remove to that command to disable it.
+rem
 rem  On macOS or Linux, use run_campus_pu.sh instead.
 rem ---------------------------------------------------------------------------
 
@@ -74,20 +78,39 @@ if not defined PY (
 )
 
 rem --- 1c. the dependencies -----------------------------------------------------
-"%PY%" -c "import fastapi, numpy, fastembed, pdfplumber, pypdfium2, uvicorn" >nul 2>&1
-if not errorlevel 1 goto :deps_ok
-
-echo [*] installing what is missing ...
-"%PY%" -m pip install --upgrade pip >nul
-"%PY%" -m pip install -r "%~dp0requirements.txt"
+rem Let pip check the pinned environment every time the launcher runs.  Its
+rem interpreter is always .venv, so missing declared packages (including the
+rem optional upload readers, browser driver and test runner) are repaired there.
+"%PY%" -m pip install --disable-pip-version-check -r "%~dp0requirements.lock"
 if errorlevel 1 (
     echo [X] the dependencies could not be installed.  Check the network and retry.
     pause
     exit /b 1
 )
-:deps_ok
 
-rem --- 1c. an optional .env file (a Gemini API key goes here) ---------------
+rem --- 1d. the optional WhatsApp bridge ---------------------------------------
+rem Repair its project-local npm packages whenever the existing Node/npm
+rem toolchain is available. This also prepares a first phone pairing.
+rem Never install Node.js system-wide from this launcher.
+where node >nul 2>&1
+if errorlevel 1 goto :bridge_deps_skip
+where npm >nul 2>&1
+if errorlevel 1 goto :bridge_deps_skip
+pushd "%~dp0campus_pu\whatsapp_bridge"
+if errorlevel 1 goto :bridge_deps_skip
+call npm ls --depth=0 >nul 2>&1
+if errorlevel 1 (
+    echo [*] installing WhatsApp bridge dependencies in the project ...
+    call npm ci --no-audit --no-fund
+    if errorlevel 1 echo [!] bridge dependency repair failed; WhatsApp may be unavailable.
+)
+popd
+goto :bridge_deps_done
+:bridge_deps_skip
+echo [!] Node.js/npm is unavailable; WhatsApp bridge packages were not installed.
+:bridge_deps_done
+
+rem --- 1e. an optional .env file (a Gemini API key goes here) ---------------
 if exist "%~dp0.env" (
     for /f "usebackq eol=# tokens=1,* delims==" %%a in ("%~dp0.env") do (
         if not "%%b"=="" set "%%a=%%b"
@@ -151,6 +174,13 @@ goto :done
 goto :done
 
 :serve
+rem The lifecycle pid belongs to this project.  Reuse it before starting
+rem another service, even while the existing health endpoint is warming up.
+"%PY%" -c "from campus_pu.config import Settings; from campus_pu.lifecycle import running_pid; import sys; sys.exit(0 if running_pid(Settings.from_env()) else 1)" >nul 2>&1
+if not errorlevel 1 (
+    echo CAMPUS.PU is already running for this installation.
+    goto :done
+)
 echo.
 echo CAMPUS.PU is serving on http://127.0.0.1:8077
 echo   POST /ask  {"question": "..."}

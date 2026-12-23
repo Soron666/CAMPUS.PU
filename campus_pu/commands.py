@@ -132,6 +132,11 @@ class Records:
     schedule: list[dict[str, Any]] = field(default_factory=list)
     #: The results they have: the course, the term and the grade.
     results: list[dict[str, Any]] = field(default_factory=list)
+    #: How the current Classroom read ended, as determined from this
+    #: signed-in account's Google slots rather than from an empty list.
+    classroom_status: str = ""
+    classroom_reason: str = ""
+    classroom_notice: str = ""
 
 
 @dataclass
@@ -517,9 +522,52 @@ def _is_given(work: dict[str, Any]) -> bool:
     return is_given(work)
 
 
+def _classroom_status_notice(records: Records) -> str:
+    """Say what the signed-in account says about an unavailable Classroom."""
+
+    status = records.classroom_status
+    if status == "needs_sign_in":
+        return (
+            "Google Classroom is connected, but its saved Google session is "
+            "not signed in. Sign in again on the Google card; adding another "
+            "account is not needed."
+        )
+    if status == "read_failed":
+        reason = f" Reason: {records.classroom_reason}" if records.classroom_reason else ""
+        return (
+            "Google Classroom is connected, but the latest read failed."
+            + reason
+            + " Try again; reconnecting is not needed."
+        )
+    if status == "empty":
+        return (
+            "Google Classroom is connected, but the latest read returned no "
+            "course data. This may mean the account has no classrooms or the "
+            "read was incomplete; it does not mean the account is disconnected."
+        )
+    if status == "stale":
+        return records.classroom_notice or (
+            "Google Classroom could not be read just now; this answer uses an "
+            "older reading."
+        )
+    if status == "available":
+        return ""
+    if status not in ("", "not_connected"):
+        return ""
+    if "Google Classroom" in records.unread_sources:
+        return (
+            "Google Classroom is not connected for this account, so this list "
+            "is empty because it could not be read -- not because there is "
+            "nothing. Connect Google Classroom and ask again."
+        )
+    return ""
+
+
 def _not_connected(records: Records, source: str) -> str:
     """The sentence a command says when its source could not be read."""
 
+    if source == "Google Classroom":
+        return _classroom_status_notice(records)
     if source in records.unread_sources:
         return (
             f"{source} is not connected for this account, so this list is "
@@ -2678,6 +2726,29 @@ COMMANDS: tuple[Command, ...] = (
         run=_important_full,
     ),
 )
+
+def _with_classroom_status(run: Callable[..., CommandResult]) -> Callable[..., CommandResult]:
+    """Carry an unavailable/stale Classroom status into every command answer."""
+
+    def wrapped(records: Records, *args: Any, **kwargs: Any) -> CommandResult:
+        result = run(records, *args, **kwargs)
+        if "Google Classroom" in result.source:
+            notice = _classroom_status_notice(records)
+            if notice:
+                if notice not in result.text:
+                    result.text = result.text.rstrip() + "\n\n" + notice
+                if notice not in result.notes:
+                    result.notes.append(notice)
+        return result
+
+    return wrapped
+
+
+for _command in COMMANDS:
+    _command.run = _with_classroom_status(_command.run)
+    if _command.full is not None:
+        _command.full = _with_classroom_status(_command.full)
+
 
 BY_NAME = {command.name: command for command in COMMANDS}
 

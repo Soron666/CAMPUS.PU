@@ -74,22 +74,31 @@ FACEBOOK_KEY = "facebook"
 #: them.  The window is now wide enough to hold the history.
 WHATSAPP_MESSAGE_LIMIT = 5000
 
-#: The polling interval for each connected source, in seconds.
-#:
-#: Every source is checked on the same ten-second schedule. This is the
-#: assistant's polling cadence; it cannot guarantee that a remote service
-#: publishes new data, responds within ten seconds, or permits that rate.
-#: Connector failures are recorded independently, and the live status
-#: endpoint reports the last successful reads instead of claiming data is
-#: current when a source has not answered.
+#: Background fallback cadence by source, in seconds. WhatsApp has a direct
+#: webhook path plus a cheap local bridge check. The other sources do not
+#: currently have a push subscription configured for this local-only app;
+#: they are polled more slowly, and a question pulls its named source when
+#: the cached read is older than the question-time refresh budget. These
+#: are attempt intervals, never guarantees about remote publication or uptime.
 SOURCE_INTERVALS: dict[str, float] = {
-    "whatsapp": 10.0,
-    "sims": 10.0,
-    "website": 10.0,
-    "classroom": 10.0,
-    "calendar": 10.0,
-    "zoom": 10.0,
-    "facebook": 10.0,
+    "whatsapp": 1.0,
+    "sims": 300.0,
+    "website": 60.0,
+    "classroom": 60.0,
+    "calendar": 60.0,
+    "zoom": 60.0,
+    "facebook": 60.0,
+}
+
+#: What kind of update path is actually wired up for each source.
+SOURCE_MODES: dict[str, str] = {
+    "whatsapp": "webhook + local bridge check",
+    "sims": "background poll + question-time refresh",
+    "website": "background poll + question-time refresh",
+    "classroom": "background poll + question-time refresh",
+    "calendar": "background poll + question-time refresh",
+    "zoom": "background poll + question-time refresh",
+    "facebook": "background poll + question-time refresh",
 }
 
 class RefreshError(Exception):
@@ -130,10 +139,12 @@ class Refresher:
         #: arrives between refreshes is answered from the record rather
         #: than waited on.
         self._last: dict[int, float] = {}
-        #: When each *source* of each account was last read.  A source
-        #: has its own clock because a source has its own cost: WhatsApp
-        #: is a local file and SIMS is a sign-in.
+        #: The last successful read of each source, used for freshness
+        #: reporting independently from retry throttling.
         self._last_source: dict[tuple[int, str], float] = {}
+        #: The most recent attempt, successful or not, so a remote failure
+        #: is not retried on every lightweight account scan.
+        self._last_attempt: dict[tuple[int, str], float] = {}
         #: A source can be reached by the phone watcher, a question, and
         #: the background pass at once. One lock per account/source keeps
         #: those readers from launching duplicate requests.
@@ -150,25 +161,37 @@ class Refresher:
         self._passes: int = 0
 
     def _source_due(self, user: Any, name: str, max_wait: float | None = None) -> bool:
-        """Whether this source's ten-second poll is due.
+        """Whether this source's configured background refresh is due.
 
-        A question may shorten the interval with ``max_wait``, but no
-        background source is silently moved to a slower clock.
+        Questions can use a shorter freshness budget than the background
+        cadence, so the cached record can be refreshed before an answer.
         """
 
         key = (getattr(user, "id", 0), name)
-        interval = SOURCE_INTERVALS.get(name, 10.0)
+        interval = SOURCE_INTERVALS.get(name, 60.0)
         if max_wait is not None:
             interval = min(interval, float(max_wait))
         with self._lock:
-            last = self._last_source.get(key)
+            last = self._last_attempt.get(key)
+            if last is None:
+                last = self._last_source.get(key)
         return last is None or (time.time() - last) >= interval
 
     def _mark_source(self, user: Any, name: str) -> None:
-        """Record when this source was last read successfully."""
+        """Record a successful read and its attempt time."""
 
+        key = (getattr(user, "id", 0), name)
+        now = time.time()
         with self._lock:
-            self._last_source[(getattr(user, "id", 0), name)] = time.time()
+            self._last_source[key] = now
+            self._last_attempt[key] = now
+
+    def _mark_attempt(self, user: Any, name: str) -> None:
+        """Record an attempt even when the source fails or returns no data."""
+
+        key = (getattr(user, "id", 0), name)
+        with self._lock:
+            self._last_attempt[key] = time.time()
 
     def _source_lock(self, user: Any, name: str) -> threading.Lock:
         key = (getattr(user, "id", 0), name)
@@ -188,15 +211,17 @@ class Refresher:
         reader: Callable[[Any, Any], Any],
         resolver: Any,
         timeout: float | None = None,
+        max_age: float | None = None,
     ) -> Any:
-        """Read, store and timestamp one source without duplicate work."""
+        """Read and timestamp one source, using a shorter question-time age when set."""
 
         def read_once(_user: Any, _resolver: Any) -> Any:
             with self._source_lock(user, name):
                 # Check again inside the lock: another reader may have
                 # completed while this one was waiting for its turn.
-                if not self._source_due(user, name):
+                if not self._source_due(user, name, max_wait=max_age):
                     return None
+                self._mark_attempt(user, name)
                 payload = reader(user, resolver)
                 if payload is not None:
                     self.store.set_record(user, payload["key"], payload["payload"])
@@ -209,6 +234,26 @@ class Refresher:
         if timeout is None:
             return read_once(user, resolver)
         return self._read_within(read_once, user, resolver, timeout)
+
+    def _cached_record_is_stale(self, user: Any, name: str, max_age: float) -> bool:
+        """Whether a stored fallback is older than the requested freshness budget."""
+
+        get_record = getattr(self.store, "get_record", None)
+        if not callable(get_record):
+            return False
+        try:
+            record = get_record(user, name)
+        except Exception:  # noqa: BLE001 - no readable fallback to age-check
+            return False
+        if not isinstance(record, dict) or not record:
+            return False
+        try:
+            fetched_at = float(record.get("_fetched_at"))
+        except (TypeError, ValueError):
+            return True
+        if fetched_at != fetched_at or fetched_at in (float("inf"), float("-inf")):
+            return True
+        return time.time() - fetched_at > float(max_age)
 
     @property
     def store(self) -> Any:
@@ -223,7 +268,7 @@ class Refresher:
 
         They are read for the account the phone was linked to, and for
         no other account.  This is the fast path: the phone is read
-        every few seconds while the service is up, because a message
+        about once a second while the service is up, because a message
         that arrives in a group chat is a question that is being asked
         now, not in five minutes.
         """
@@ -330,20 +375,27 @@ class Refresher:
 
         readers = {
             "sims": self._refresh_sims,
-            "classroom": self._refresh_classroom,
+            "classroom": self._refresh_classroom_for_question,
             "calendar": self._refresh_calendar,
             "zoom": self._refresh_zoom,
             "website": self._refresh_website,
             "facebook": self._refresh_facebook,
             "whatsapp": self._refresh_whatsapp_link,
         }
-        due = [n for n in wanted if n in readers and self._source_due(user, n)]
+        freshness_budget = max(1.0, float(timeout))
+        stale_candidates = [name for name in wanted if name in readers]
+        due = [
+            n
+            for n in wanted
+            if n in readers and self._source_due(user, n, max_wait=freshness_budget)
+        ]
 
         # Nobody named a source: the website is only being checked for new
         # notices.  Read it behind the answer instead of in front of it.
         if due == ["website"] and not self._names_website(question):
             self._read_behind(user, resolver)
             due = []
+            stale_candidates = []
 
         # Separate services are read at the same time, so the wait is the
         # slowest one rather than the sum.  The Google sources share a
@@ -359,7 +411,12 @@ class Refresher:
             for name in names:
                 try:
                     payload = self._read_source(
-                        user, name, readers[name], resolver, timeout
+                        user,
+                        name,
+                        readers[name],
+                        resolver,
+                        timeout,
+                        max_age=freshness_budget,
                     )
                     outcomes[name] = (payload, None)
                 except Exception as error:  # noqa: BLE001 - one source failing is not a failure of the rest
@@ -382,6 +439,12 @@ class Refresher:
                 continue
             if payload is not None:
                 report["refreshed"].append(name)
+
+        for name in stale_candidates:
+            if name in report["refreshed"] or name in report["stale"]:
+                continue
+            if self._cached_record_is_stale(user, name, freshness_budget):
+                report["stale"].append(name)
 
         self._last[user.id] = time.time()
         return report
@@ -907,10 +970,9 @@ class Refresher:
 
         token = resolver._google_access_token()
         if not token:
-            # A password session is read in a browser, which the
-            # answering path does when the student asks.  The refresher
-            # does not start a browser every cycle for a record that
-            # may not be wanted.
+            # Background passes do not start a browser every cycle for a
+            # record that may not be wanted. Question-time refresh has a
+            # separate browser-backed fallback below.
             return None
         courses: list[dict[str, Any]] = []
         failures: list[str] = []
@@ -943,6 +1005,22 @@ class Refresher:
             "_fetched_at": time.time(),
         }
         return {"key": CLASSROOM_KEY, "payload": payload}
+
+    def _refresh_classroom_for_question(
+        self, user: Any, resolver: Any
+    ) -> dict[str, Any] | None:
+        """Use a page-backed Classroom read on demand for password sessions."""
+
+        payload = self._refresh_classroom(user, resolver)
+        if payload is not None:
+            return payload
+        fetch = getattr(resolver, "_fetch_classroom_record", None)
+        if not callable(fetch):
+            return None
+        record = fetch()
+        if not isinstance(record, dict):
+            return None
+        return {"key": CLASSROOM_KEY, "payload": record}
 
     def _refresh_calendar(self, user: Any, resolver: Any) -> dict[str, Any] | None:
         """Read the upcoming calendar events."""
@@ -1085,6 +1163,9 @@ class Refresher:
             WHATSAPP_KEY,
             {"messages": messages, "_fetched_at": time.time()},
         )
+        # A delivered webhook is an immediate update, not something the
+        # next polling pass needs to rediscover.
+        self._mark_source(user, "whatsapp")
         return True
 
     def whatsapp_messages(self, user: Any) -> list[dict[str, Any]]:
@@ -1131,6 +1212,7 @@ class Refresher:
                     }
         return {
             "interval": SOURCE_INTERVALS,
+            "modes": SOURCE_MODES,
             "sources": sources,
             "last_report": self._last_report,
         }
@@ -1164,15 +1246,13 @@ class Refresher:
 
 
 class PhoneWatcher:
-    """The thread that keeps the linked phone's messages current.
+    """Keep the linked phone's messages current on a fast local path.
 
-    The other sources are somebody else's servers: SIMS has to be signed
-    into, Google has to be asked politely, and a student's own record
-    does not change minute by minute -- so they are read every five
-    minutes.  A phone is different.  Messages arrive in it at any
-    moment, and the whole point of linking a phone is that PUPA hears
-    about them while the conversation is going on, so the phone has its
-    own thread and its own clock.
+    Remote sources have no push subscription configured in this local app
+    and use source-specific polling plus question-time reads. The phone's
+    local bridge is different: new messages can arrive at any moment, so
+    its own watcher checks frequently, while Cloud API webhook deliveries
+    are stored immediately.
 
     The bridge is watched as well.  It is a child process, and child
     processes die for reasons that have nothing to do with the service:
@@ -1183,9 +1263,9 @@ class PhoneWatcher:
     anybody scanning anything.
     """
 
-    def __init__(self, refresher: Refresher, interval: float = 8.0) -> None:
+    def __init__(self, refresher: Refresher, interval: float = 1.0) -> None:
         self.refresher = refresher
-        self.interval = max(2.0, float(interval))
+        self.interval = max(0.25, float(interval))
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         #: How many times the bridge has been started again.  It is here
@@ -1252,21 +1332,19 @@ class PhoneWatcher:
 
 
 class BackgroundRefresher:
-    """The thread that keeps the records fresh while the service is up.
+    """Check connected accounts for sources due on their own schedules.
 
-    It checks each connected source on the configured schedule. The
-    default is ten seconds; individual failures are reported separately,
-    and remote services can still be slow, unavailable, or rate-limited.
+    The account scan is lightweight; each source has a separate background
+    cadence, while the linked phone uses its faster local watcher and
+    question-time reads refresh named sources when their cache is old.
+    Remote services can still be slow, unavailable, or rate-limited.
     """
 
     def __init__(self, refresher: Refresher, interval: float = 10.0) -> None:
         self.refresher = refresher
-        #: The floor is ten seconds and not thirty.  A thirty-second floor
-        #: quietly overrode any shorter setting, so a student who asked for
-        #: the record every ten seconds was silently given thirty -- and the
-        #: promise the assistant makes is ten.  Two seconds is enough to
-        #: keep a busy machine from spinning, and anything below it is a
-        #: setting that would not be honoured rather than one that is.
+        #: This is only the account-scan cadence; per-source remote fetch
+        #: intervals are defined separately, and the local phone watcher has
+        #: its own faster cadence. Keep a small floor to avoid a busy loop.
         self.interval = max(2.0, float(interval))
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None

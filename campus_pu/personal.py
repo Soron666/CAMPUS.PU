@@ -1595,6 +1595,9 @@ class PersonalResolver:
         #: Google is asked once each -- not once for the matching and
         #: again for the reading.
         self._live: dict[str, dict[str, Any] | None] = {}
+        #: Sources whose question-time refresh already failed or was
+        #: throttled; do not make an independent second request below.
+        self._skip_live_refresh: set[str] = set()
         #: The question being answered, so that a reading can be
         #: narrowed by it.
         self._question = ""
@@ -1847,7 +1850,13 @@ class PersonalResolver:
 
     # -- collection ------------------------------------------------------
 
-    def collect(self, question: str, history: list[str] | None = None) -> PersonalContext:
+    def collect(
+        self,
+        question: str,
+        history: list[str] | None = None,
+        *,
+        skip_live_refresh: set[str] | None = None,
+    ) -> PersonalContext:
         """The personal evidence for a question.
 
         ``history`` is the student's earlier questions in this chat.  A
@@ -1858,6 +1867,7 @@ class PersonalResolver:
         context = PersonalContext()
         if self.user is None:
             return context
+        self._skip_live_refresh = set(skip_live_refresh or ())
         # The question itself is kept, because a reading may be narrowed
         # by it: a question that names a course is answered out of that
         # course, and a reading of every course of the student is a
@@ -2620,33 +2630,32 @@ class PersonalResolver:
     # -- the live readings -----------------------------------------------
 
     def _live_record(self, key: str) -> dict[str, Any] | None:
-        """Read one of the student's own sources **now**.
+        """Resolve one of the student's own sources with its freshness policy.
 
-        Every pull is live.  A student's classroom, calendar, phone and
-        record are moving things: a teacher posts a notice, a deadline
-        moves, a message arrives, a mark is written.  An answer read
-        from a copy of one of them is an answer about the past, and the
-        student cannot tell the difference -- which is how "CSE437 final
-        exam syllabus" was answered with last term's exam schedule
-        while the teacher's own post about it sat unread in the
-        classroom.
+        The source-specific background worker may have read the source
+        recently. A saved SIMS, Classroom or Calendar reading within that
+        source's own freshness window is reused, avoiding a second sign-in
+        and fetch for the same data. When the reading is too old, the
+        question-time refresh can fetch it before the answer; if a read
+        fails, the saved copy remains a fallback and is identified as old.
+        The linked phone also has a fast local bridge path and webhook writes
+        are recorded when delivered.
 
-        So the source is read again, every time it is asked for.  The
-        stored copy is not thrown away: it is what the answer falls
-        back to when the reading fails, and the student is then told
-        that the answer is an older reading.
-
-        **One read per source per request.**  A question that needs the
-        classroom and the calendar is one answer, and Google is asked
-        once each -- not once to decide what to read and again to read
-        it.  The reading is also what the **matching** is done against,
-        so a post that arrived five minutes ago is matched and not
-        missed.
+        **One read per source per request.** A question that needs Classroom
+        and Calendar is one answer, and each Google source is resolved once.
+        The same resolved reading is used for matching and answering, so a
+        newly read post is not missed between those steps.
         """
 
         if key in self._live:
             return self._live[key]
         self._live[key] = None
+        if key in self._skip_live_refresh:
+            # The question-time refresh already tried or deliberately
+            # skipped this source. Reuse its saved fallback rather than
+            # bypassing the retry cadence with a second sign-in here.
+            self._live[key] = self._cached_record(key, max_age=None)
+            return self._live[key]
         # A record that was read **a moment ago** is not signed in for
         # again.  SIMS is a sign-in and seven page fetches, and a
         # question took twenty seconds to answer because the refresher
@@ -2865,23 +2874,16 @@ class PersonalResolver:
         return self._cached_record(key, max_age=max_age), True
 
     def _collect_classroom(self, context: PersonalContext, add: Callable[..., None]) -> None:
-        """The coursework and the posts, read **live** from the classroom.
+        """Collect coursework and posts under Classroom's freshness policy.
 
-        Every pull is live.  A student's classroom is a moving thing -- a
-        teacher posts a notice, a deadline moves, a mark is written -- and
-        an answer read from a copy of it is an answer about the past.  So
-        the classroom is read now, and the stored copy is only what is
-        there when the reading fails: a student is better served by a
-        slightly old answer than by none, as long as it is said to be
-        old.
-
-        **The posts are read as well as the coursework.**  The coursework
-        is the list of assignments; the stream is what the teacher
-        wrote, and a course's exam syllabus and its suggested topics are
-        in the stream and nowhere else.  "CSE437 final exam syllabus"
-        was answered with last term's exam schedule because the stream
-        was never read -- the question was about a post, and the reading
-        was about a list.
+        A recent successful reading can be reused within its source window;
+        an older one is fetched again when possible. If the fetch fails, the
+        saved copy remains available and the answer is marked as older. The
+        coursework is the list of assignments; the stream is what the teacher
+        wrote, and a course's exam syllabus and suggested topics are in the
+        stream and nowhere else. "CSE437 final exam syllabus" was answered
+        with last term's exam schedule because the stream was never read --
+        the question was about a post, and the reading was about a list.
         """
 
         record, older = self._live_or_stored("classroom", max_age=None)

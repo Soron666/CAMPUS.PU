@@ -518,11 +518,14 @@ chat, the styles and the scripts are all in this folder.
   opens beside the conversation, with its section, its locator and the
   URL it came from. A citation that does not support the sentence is
   marked, and the passage still opens — you can see for yourself.
-* **The assistant polls every connected source on a ten-second schedule.**
-  This is its polling target, not a guarantee that a remote service will
-  respond or publish new data within ten seconds. The live bar reports the
-  time of the last successful read, so stale or unavailable sources are not
-  presented as current.
+* **Updates use the fastest path each source supports.** WhatsApp webhook
+  deliveries are stored as they arrive, and the local phone bridge is checked
+  once a second. SIMS, Classroom, Calendar, Zoom, the university website and
+  Facebook use source-specific background polling; a question refreshes the
+  named source when its last successful read is older than the bounded
+  question-time freshness budget. Remote services can still be slow,
+  unavailable, or rate-limited, so no universal instant-update guarantee is
+  made. The live bar reports source freshness rather than assuming success.
 * **The bar in the top bar says whether it is working**, with the
   clock on it -- **live 4s ago**, or the truth when it is not.  A
   working assistant and a dead one answer the same way, so the page
@@ -938,48 +941,34 @@ the day before it — the deadline, read out of the record, rather than a
 time invented for you. A reminder about anything that is *not* in your
 record is still refused, and you are asked when.
 
-### The data is pulled fresh, not cached
+### Source-specific freshness, not a universal live feed
 
-Your record changes without notice: a result is entered in the office, a
-teacher posts a syllabus, a deadline moves, a message arrives in a group,
-a notice appears on the university website. So the assistant does not
-answer from a copy of your record taken hours ago.
+Your record can change without notice: a result is entered in the office, a
+teacher posts a syllabus, a deadline moves, or a message arrives. CAMPUS.PU
+uses a recent successful reading when it is within that source's freshness
+window; a question can request a fresh read of a named source when its saved
+reading is older than the bounded question-time budget. If that read fails,
+the older saved reading remains available and is labelled as stale.
 
-**Every pull is live.** A question reads the source it needs, now, and
-the answer is made from what came back. Ask "what is my CGPA" and SIMS
-is read first; ask what the teacher posted about an exam and the
-classroom is read first — its coursework *and* the stream of the course,
-which is where a syllabus and its suggested topics actually live. Only
-the sources the question names are pulled, and a question that names a
-course reads that course and not the others.
+**The sources do not all update in real time.** The linked phone's local
+bridge is checked about once a second, and WhatsApp webhook deliveries are
+stored immediately. SIMS uses a 300-second background cadence. The website,
+Google Classroom, Google Calendar, Zoom and Facebook use 60-second background
+cadences. These are read-attempt intervals, not promises: a remote service may
+publish later, respond slowly, be unavailable or rate-limit reads, and these
+connectors do not all provide push subscriptions to this local app.
 
-Three rules keep this from making the assistant slow or wrong:
+A question only refreshes sources it needs, and independent services can be
+read in parallel; Google's Classroom and Calendar reads still share a login.
+The status view reports each source's age and update path. Its "some sources
+live" label means at least one source has a successful read no older than
+three times its source-specific background interval — it does not mean every
+source is current or that every update arrived instantly.
 
-- **The kept copy is the fallback, and it says so.** A source that
-  cannot be read leaves the record it had, and the answer is made from
-  it with a note that it is an older reading. A week-old answer that
-  says it is a week old beats no answer — and an answer that pretends
-  to be live when it is not is worse than both.
-- **A failure is a failure, not an empty record.** A source that fails
-  never empties the record it had, so a question is never answered from
-  a record that a timeout cleared.
-- **A reading waits for the content, not for the clock.** Google's pages
-  draw themselves after the page has loaded, so the reader waits for the
-  thing it is going to read — the course card, the list of assignments,
-  the post itself — and reads it as soon as it is there. A live reading
-  of a whole classroom went from 76 seconds to 37, and a reading of the
-  one course a question names is a third of that again.
-
-**Each source has its own clock in the background.** WhatsApp messages
-are collected every minute — it is a local file. SIMS, the classroom and
-the calendar are read every five minutes in the background and again on
-demand by a question. The live reading of the phone does not take the
-messages away from the collector: it reads the file from the beginning
-and leaves the collector's position where it was, so a question and the
-background pass can both see the same messages.
-
-Turn the background pass off with `CAMPUS_PU_ON_DEMAND_REFRESH=0`, and
-change the intervals with `CAMPUS_PU_CONNECTOR_REFRESH_SECONDS`.
+The background worker checks accounts every two seconds by default; that is
+only the account-scan cadence. Turn question-time refresh off with
+`CAMPUS_PU_ON_DEMAND_REFRESH=0`. The source-specific background intervals
+are defined in `campus_pu/refresh.py` as `SOURCE_INTERVALS`.
 
 ### The connectors
 

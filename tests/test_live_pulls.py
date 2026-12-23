@@ -1,9 +1,8 @@
-"""The live pulls, and what the classroom's posts are worth.
+"""Source freshness rules, and what the classroom's posts are worth.
 
-Every pull is live: the classroom, the calendar, the phone and the
-student's own record are read again for every question, and the kept
-copy is only the fallback.  These are the tests for that rule and for
-the two things it was asked for:
+A recent source reading may be reused within its freshness window; an older
+Classroom reading is fetched again when possible. The kept copy is only the
+fallback after a failed read. These tests also protect two distinctions:
 
 * a question about a **post** -- "CSE437 final exam syllabus" -- is
   answered from the post and not from the exam schedule;

@@ -1,16 +1,11 @@
-"""Every connected source is polled on a ten-second schedule.
+"""The sources behind an answer use the update paths they actually support.
 
-The promise this assistant makes to a student is that whatever arrives
-at the university, at the student's own services, or in their linked
-phone is in the database within ten seconds, and that the answer they
-get describes what is true **now** and not what was true when the
-service was started.
-
-A promise is only a promise if something proves it. These tests check the
-fixed ten-second polling schedule, the live status endpoint, and the
-date-and-time stamps on conversation messages. The schedule describes the
-assistant's polling attempts; remote services may still be unavailable,
-slow, or rate-limited.
+WhatsApp webhook deliveries are stored immediately, and the linked phone
+bridge is checked frequently. Other connectors use source-specific
+background polling, while a question can request its named source again
+when the cached record is older than its bounded freshness budget. These
+tests check those cadences, the live status endpoint and timestamps without
+claiming that any remote service is always available or instant.
 """
 
 from __future__ import annotations
@@ -21,6 +16,7 @@ import unittest
 from campus_pu.api.app import _live_status
 from campus_pu.refresh import (
     SOURCE_INTERVALS,
+    SOURCE_MODES,
     BackgroundRefresher,
     Refresher,
 )
@@ -84,6 +80,21 @@ class TestLinkedPhoneRefresh(unittest.TestCase):
         self.assertEqual(store.get_record(user, "whatsapp"), payload["payload"])
         self.assertIn((user.id, "whatsapp"), refresher._last_source)
 
+    def test_webhook_write_is_recorded_as_an_immediate_source_update(self):
+        user = _User()
+        store = _PhoneStore(user)
+        refresher = Refresher(
+            store_factory=lambda: store,
+            resolver_factory=lambda who: object(),
+        )
+
+        self.assertTrue(refresher.store_whatsapp_message(user, {"text": "arrived"}))
+
+        self.assertEqual(store.get_record(user, "whatsapp")["messages"], [{"text": "arrived"}])
+        snap = refresher.snapshot()
+        self.assertIn("whatsapp", snap["sources"])
+        self.assertGreater(snap["sources"]["whatsapp"]["read_at"], 0)
+
     def test_phone_and_background_paths_do_not_fetch_the_same_source_twice(self):
         import threading
 
@@ -124,32 +135,28 @@ class TestLinkedPhoneRefresh(unittest.TestCase):
         self.assertEqual(store.get_record(user, "whatsapp"), payload["payload"])
 
 
-class TestTheTenSecondClock(unittest.TestCase):
-    """Every source is read on the same clock, and it is ten seconds."""
+class TestSourceSpecificRefreshCadence(unittest.TestCase):
+    def test_every_source_has_its_own_fallback_interval(self):
+        self.assertEqual(
+            SOURCE_INTERVALS,
+            {
+                "whatsapp": 1.0,
+                "sims": 300.0,
+                "website": 60.0,
+                "classroom": 60.0,
+                "calendar": 60.0,
+                "zoom": 60.0,
+                "facebook": 60.0,
+            },
+        )
 
-    def test_every_source_is_on_the_ten_second_clock(self):
-        for name in (
-            "whatsapp",
-            "sims",
-            "website",
-            "classroom",
-            "calendar",
-            "zoom",
-            "facebook",
-        ):
-            self.assertIn(name, SOURCE_INTERVALS)
-            self.assertEqual(SOURCE_INTERVALS[name], 10.0, name)
-
-    def test_no_source_is_slower_than_ten_seconds(self):
-        # A source on a longer clock is a source a student is made to
-        # wait on, whatever the rest of them promise.
-        slowest = max(SOURCE_INTERVALS.values())
-        self.assertLessEqual(slowest, 10.0)
+    def test_snapshot_explains_the_update_modes(self):
+        snap = _refresher().snapshot()
+        self.assertEqual(snap["modes"], SOURCE_MODES)
+        self.assertIn("webhook", snap["modes"]["whatsapp"])
+        self.assertIn("question-time refresh", snap["modes"]["classroom"])
 
     def test_the_background_thread_honours_a_ten_second_setting(self):
-        # The thread used to clamp every interval to thirty seconds, so a
-        # student who asked for ten was silently given thirty and the
-        # promise was broken by a number nobody had chosen.
         refresher = BackgroundRefresher(_refresher(), interval=10.0)
         self.assertEqual(refresher.interval, 10.0)
 
@@ -158,17 +165,19 @@ class TestTheTenSecondClock(unittest.TestCase):
         self.assertEqual(refresher.interval, 5.0)
 
 
-class TestTheTenSecondSchedule(unittest.TestCase):
-    """Every source is due on the same fixed ten-second schedule."""
+class TestSourceSpecificSchedule(unittest.TestCase):
+    """Sources use their own background cadence; questions can refresh sooner."""
 
-    def test_a_source_is_due_at_ten_seconds_not_sixty(self):
+    def test_sims_uses_its_background_interval(self):
         refresher = _refresher()
         user = _User()
         refresher._mark_source(user, "sims")
         self.assertFalse(refresher._source_due(user, "sims"))
-        refresher._last_source[(user.id, "sims")] = time.time() - 9.5
+        refresher._last_source[(user.id, "sims")] = time.time() - 299.5
+        refresher._last_attempt[(user.id, "sims")] = time.time() - 299.5
         self.assertFalse(refresher._source_due(user, "sims"))
-        refresher._last_source[(user.id, "sims")] = time.time() - 10.1
+        refresher._last_source[(user.id, "sims")] = time.time() - 300.1
+        refresher._last_attempt[(user.id, "sims")] = time.time() - 300.1
         self.assertTrue(refresher._source_due(user, "sims"))
 
     def test_on_demand_may_shorten_the_wait(self):
@@ -176,6 +185,7 @@ class TestTheTenSecondSchedule(unittest.TestCase):
         user = _User()
         refresher._mark_source(user, "website")
         refresher._last_source[(user.id, "website")] = time.time() - 4.0
+        refresher._last_attempt[(user.id, "website")] = time.time() - 4.0
         self.assertFalse(refresher._source_due(user, "website"))
         self.assertTrue(refresher._source_due(user, "website", max_wait=3.0))
 
@@ -200,6 +210,7 @@ class TestTheSnapshot(unittest.TestCase):
         refresher = _refresher()
         snap = refresher.snapshot()
         self.assertEqual(snap["interval"], SOURCE_INTERVALS)
+        self.assertEqual(snap["modes"], SOURCE_MODES)
 
 
 class TestLiveStatusSemantics(unittest.TestCase):

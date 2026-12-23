@@ -32,6 +32,7 @@ import threading
 import time
 import urllib.parse
 from pathlib import Path
+from collections.abc import Mapping
 from typing import Any, Iterator
 
 from fastapi import FastAPI, HTTPException, Request
@@ -290,12 +291,49 @@ def _sse(event: str, payload: dict[str, Any]) -> str:
 
 
 def _live_status(
-    snapshot: dict[str, Any], interval: float, now: float | None = None
+    snapshot: dict[str, Any],
+    interval: float | Mapping[str, Any],
+    now: float | None = None,
+    *,
+    fallback_interval: float | None = None,
 ) -> dict[str, Any]:
-    """Separate successful source freshness from background-worker liveness."""
+    """Report per-source freshness separately from worker liveness.
+
+    ``live`` means at least one source is within its own freshness window;
+    it does not mean every source is current or delivered in real time.
+    """
 
     current = time.time() if now is None else float(now)
-    interval = float(interval)
+
+    def positive_seconds(value: Any) -> float | None:
+        if isinstance(value, bool):
+            return None
+        try:
+            seconds = float(value)
+        except (TypeError, ValueError):
+            return None
+        return seconds if 0 < seconds < float("inf") else None
+
+    snapshot_intervals = snapshot.get("interval")
+    if isinstance(snapshot_intervals, Mapping):
+        source_intervals = snapshot_intervals
+    elif isinstance(interval, Mapping):
+        source_intervals = interval
+    else:
+        source_intervals = {}
+    numeric_interval = (
+        None if isinstance(interval, Mapping) else positive_seconds(interval)
+    )
+    if isinstance(snapshot_intervals, Mapping):
+        global_interval = positive_seconds(fallback_interval) or numeric_interval or 10.0
+    else:
+        global_interval = (
+            positive_seconds(snapshot_intervals)
+            or numeric_interval
+            or positive_seconds(fallback_interval)
+            or 10.0
+        )
+
     report = snapshot.get("last_report") or {}
     pass_at = float(report["at"]) if report.get("at") else None
     pass_age = max(0.0, current - pass_at) if pass_at is not None else None
@@ -307,20 +345,22 @@ def _live_status(
     ]
     read_at = max(reads) if reads else None
     read_age = max(0.0, current - read_at) if read_at is not None else None
-    fresh = read_age is not None and read_age <= interval * 3
-    worker_live = pass_age is not None and pass_age <= interval * 3
+    worker_live = pass_age is not None and pass_age <= global_interval * 3
     source_status = {}
     for name, info in sources.items():
         stamp = float(info["read_at"]) if info.get("read_at") else None
         age = max(0.0, current - stamp) if stamp is not None else None
+        source_interval = positive_seconds(source_intervals.get(name)) or global_interval
         source_status[name] = {
             "seconds_ago": round(age, 1) if age is not None else None,
-            "live": age is not None and age <= interval * 3,
+            "interval_seconds": source_interval,
+            "live": age is not None and age <= source_interval * 3,
             "idle": bool(info.get("idle", False)),
         }
-    return {
+    fresh = any(info["live"] for info in source_status.values())
+    result = {
         "live": fresh,
-        "interval": interval,
+        "interval": global_interval,
         "last_pass_at": pass_at,
         "last_pass_seconds_ago": round(pass_age, 1) if pass_age is not None else None,
         "worker_live": worker_live,
@@ -331,6 +371,10 @@ def _live_status(
         "accounts": report.get("accounts", 0),
         "sources": source_status,
     }
+    modes = snapshot.get("modes")
+    if isinstance(modes, Mapping):
+        result["modes"] = dict(modes)
+    return result
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -917,7 +961,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     stale = list(report.get("stale") or [])
                 except Exception:  # noqa: BLE001 - the cached record still answers
                     pass
-            context = accounts.resolver(user).collect(question, history)
+            resolver = accounts.resolver(user)
+            if stale:
+                context = resolver.collect(
+                    question, history, skip_live_refresh=set(stale)
+                )
+                # A timed-out read can finish after its report was made.
+                # Check the saved timestamp after collection so an update
+                # that did complete is not described as stale.
+                is_stale = getattr(
+                    accounts.refresher, "_cached_record_is_stale", None
+                )
+                if callable(is_stale):
+                    budget = max(
+                        1.0, float(settings.on_demand_refresh_timeout)
+                    )
+                    stale = [
+                        name for name in stale if is_stale(user, name, budget)
+                    ]
+            else:
+                context = resolver.collect(question, history)
             if stale:
                 # The student is told, because an answer from a record
                 # that could not be re-read is an answer that might be
@@ -945,6 +1008,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # ------------------------------------------------------------------
     # the chat surface
     # ------------------------------------------------------------------
+
+    def _conversation_for(user: Any, session_id: str) -> Conversation:
+        """Return the in-memory thread, restoring a signed-in one if absent."""
+
+        key = accounts.conversation_key(user, session_id)
+        conversation = state["sessions"].get(key)
+        if user is None or conversation.turns:
+            return conversation
+        stored = accounts.store.get_conversation(user, session_id)
+        if stored:
+            return state["sessions"].put(key, Conversation.from_dict(stored))
+        return conversation
 
     def _remember_conversation(
         user: Any, session_id: str, conversation: Conversation
@@ -1205,7 +1280,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # The session id the browser sends is only used when nobody is
         # signed in.
         key = accounts.conversation_key(user, payload.session_id)
-        conversation = sessions.get(key)
+        conversation = _conversation_for(user, payload.session_id)
 
         if payload.replace and conversation.turns:
             # "Ask again" replaces the last turn rather than adding a
@@ -1462,14 +1537,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """
 
         user = accounts.current_user(request)
-        key = accounts.conversation_key(user, session_id)
-        conversation = state["sessions"].get(key)
-        if user is not None and not conversation.turns:
-            stored = accounts.store.get_conversation(user, session_id)
-            if stored:
-                conversation = state["sessions"].put(
-                    key, Conversation.from_dict(stored)
-                )
+        conversation = _conversation_for(user, session_id)
         return {"turns": [turn.to_dict() for turn in conversation.turns]}
 
     @app.delete("/chat/history")
@@ -2988,8 +3056,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         and no I/O, so it can be asked every few seconds without being a
         cost of its own.
 
-        A record read seconds ago is a record that is current, and the page
-        is entitled to say so rather than leaving the student to assume it.
+        Each source is judged against its own freshness interval.  One
+        fresh source does not make every other source current, and this
+        status is not a promise of real-time delivery.
         """
 
         import time as _time
@@ -3003,7 +3072,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return {"live": False, "reason": str(error)[:200]}
 
         interval = float(getattr(settings, "connector_refresh_seconds", 10) or 10)
-        return _live_status(snap, interval)
+        snapshot_interval = snap.get("interval", interval)
+        return _live_status(
+            snap, snapshot_interval, fallback_interval=interval
+        )
 
     @app.get("/corpus")
     def corpus() -> dict[str, Any]:

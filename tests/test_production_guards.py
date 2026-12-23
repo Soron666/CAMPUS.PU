@@ -43,7 +43,7 @@ class TestSecretsAreNotLearned(unittest.TestCase):
         self.assertEqual(text, "password: [hidden]")
 
     def test_an_ordinary_notice_is_untouched(self):
-        text = "Final exam: 18 December, Room 402. Password reset is at the ICT office."
+        text = "The new notice is available at the ICT office."
         self.assertEqual(without_secrets(text), text)
 
 

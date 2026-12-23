@@ -11,6 +11,7 @@ class Fake(Refresher):
         self._lock = threading.RLock()
         self._last = {}
         self._last_source = {}
+        self._last_attempt = {}
         self._source_locks = {}
         self._store_factory = lambda: SimpleNamespace(set_record=lambda *a: None)
         self.resolver_factory = lambda user: None

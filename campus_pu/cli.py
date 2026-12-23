@@ -268,7 +268,6 @@ def _port_is_free(host: str, port: int) -> bool:
     import socket
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             probe.bind((host, port))
         except OSError:
@@ -284,7 +283,7 @@ def _campus_is_there(host: str, port: int) -> bool:
     import urllib.request
 
     try:
-        with urllib.request.urlopen(f"http://{host}:{port}/health", timeout=3) as response:
+        with urllib.request.urlopen(f"http://{host}:{port}/health", timeout=10) as response:
             payload = json.loads(response.read().decode("utf-8"))
     except (urllib.error.URLError, OSError, ValueError):
         return False

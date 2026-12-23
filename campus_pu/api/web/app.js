@@ -3870,10 +3870,9 @@
   // on /api/live: what it read, when it read it, and how many passes it
   // has made.  The bar says what it hears, in words, with the clock.
   //
-  // It is polled on the same clock the service reads on, so the answer
-  // is never older than the thing it describes -- and it stops when the
-  // page is hidden, because a pulse nobody is looking at is paint spent
-  // on nothing.
+  // It reports per-source freshness and update paths; polling the status
+  // does not make remote sources real-time. It stops when the page is
+  // hidden, because a pulse nobody is looking at is paint spent on nothing.
   var liveTimer = null;
 
   function agoLabel(seconds) {
@@ -3902,11 +3901,20 @@
           "background worker not recently active";
         if (live) {
           var age = agoLabel(data.last_read_seconds_ago);
-          el.liveText.textContent = age ? "live " + age : "live";
+          el.liveText.textContent = age ? "some sources live " + age : "some sources live";
+          var modes = data.modes || {};
+          var sourceStatus = data.sources || {};
+          var updatePaths = Object.keys(modes).map(function (name) {
+            var info = sourceStatus[name] || {};
+            var cadence = Number(info.interval_seconds || 0);
+            return name + ": " + modes[name] +
+              (cadence > 0 ? " (background " + Math.round(cadence) + "s)" : "");
+          }).join("; ");
           el.liveBar.title =
             "At least one source was successfully read " + (age || "just now") +
             ". The background worker is " + (data.worker_live ? "running" : "not recently active") +
-            "; the polling target is every " + Math.round(data.interval || 10) + "s.";
+            ". This does not mean every source is current. Update paths: " +
+            (updatePaths || "source-specific polling and question-time refresh") + ".";
         } else {
           var why = data.reason || (data.last_read_seconds_ago !== null &&
             data.last_read_seconds_ago !== undefined

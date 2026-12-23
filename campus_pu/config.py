@@ -273,36 +273,15 @@ class Settings:
     chunk_min_chars: int = 80
 
     # --- personal connectors ------------------------------------------------
-    # How often the linked phone is read while the service is up.  A
-    # phone is not like the other sources: a message in a group chat is
-    # a question being asked now, and the point of linking a phone is
-    # that PUPA hears about it while the conversation is going on.
-    #: The phone is read on the same clock as everything else.  It
-    #: was eight seconds beside a sixty-second WhatsApp clock, and two
-    #: clocks for one source is two clocks that can disagree about when a
-    #: message arrived.  Ten seconds is the promise, so the phone keeps it.
-    phone_poll_seconds: int = 10
-    # How often the background refresher re-reads a signed-in student's
-    # own record (SIMS, Classroom, Calendar, WhatsApp).  The student's
-    # record changes without notice -- a mark is entered in the office, an
-    # assignment is posted -- so a record that was read once and never
-    # again is a record that goes stale.  The refresher keeps it current
-    # while the student is using the assistant, and the answer never
-    # waits on a fetch it did not ask for.
-    #
-    # It was fifteen minutes.  That is long enough for a student to be
-    # told their CGPA is the one it was before the office entered their
-    # next result, and the whole point of the assistant is that it knows
-    # the student's record rather than a copy of it.  A minute is short
-    # enough to be "current" and long enough not to hammer somebody
-    # else's server: the fetch is skipped when the data is already fresh.
-    #: Ten seconds, and the reason is the promise.  A student who
-    #: asks "is my mark in yet" is asking about the last minute, so the
-    #: record has to be re-read on a clock faster than a minute or the
-    #: answer describes a record that is already a minute old.  Every
-    #: source shares this one clock; what keeps the cost honest is the
-    #: idle backoff in :mod:`campus_pu.refresh`, not a longer interval.
-    connector_refresh_seconds: int = 10
+    # The phone bridge is a local file-backed feed. Check it once a second
+    # to observe bridge writes; external WhatsApp webhook deliveries are
+    # stored immediately by the HTTP handler.
+    phone_poll_seconds: int = 1
+    # How often the background worker checks whether an account has any
+    # source due for a read. Each connector has its own slower/specialised
+    # cadence in refresh.SOURCE_INTERVALS; a question may refresh a named
+    # source sooner than that cadence, within the bounded timeout below.
+    connector_refresh_seconds: int = 2
     # Whether a question pulls the data it needs before it is answered.
     #
     # On by default, because a student asking about their record wants

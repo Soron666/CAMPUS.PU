@@ -387,17 +387,14 @@ class TestThePhoneIsReadOften(unittest.TestCase):
         settings = S.from_env()
         self.assertLessEqual(settings.phone_poll_seconds, 30)
 
-    def test_the_phone_is_read_on_the_ten_second_clock(self):
+    def test_the_local_phone_is_checked_once_a_second(self):
         from campus_pu.config import Settings as S
 
-        # The phone used to be read every eight seconds beside a
-        # sixty-second record clock, and two clocks for one source are
-        # two clocks that can disagree about when a message arrived.
-        # The phone now keeps the same promise the rest of the record
-        # keeps: ten seconds, and never longer than that.
+        # The local file-backed bridge is checked frequently, while the
+        # remote sources use their own background cadence. Cloud webhook
+        # deliveries are stored immediately rather than waiting on this check.
         settings = S.from_env()
-        self.assertLessEqual(settings.phone_poll_seconds, 10)
-        self.assertGreater(settings.phone_poll_seconds, 0)
+        self.assertEqual(settings.phone_poll_seconds, 1)
 
 
 if __name__ == "__main__":

@@ -127,6 +127,56 @@ class ZoomRequest(BaseModel):
     agenda: str = Field(default="")
 
 
+class _AccountPersonalResolver(PersonalResolver):
+    """Keep command status tied to the signed-in user's Google slots."""
+
+    def command_records(self) -> Any:
+        # The base command collector only has an empty/not-empty view of
+        # Classroom.  Keep the same user's old courses before it attempts
+        # a live read, then restore them explicitly as stale if that read
+        # returns no usable courses.
+        kept = self._cached_record("classroom", max_age=None) or {}
+        kept_courses = list(kept.get("courses") or [])
+        note_start = len(self._notes)
+        records = super().command_records()
+        if "Google Classroom" not in records.unread_sources:
+            records.classroom_status = "available"
+            return records
+
+        state = self._google_state()
+        classroom_notes = [
+            str(note)
+            for note in self._notes[note_start:]
+            if "classroom" in str(note).lower() or "coursework" in str(note).lower()
+        ]
+        records.classroom_reason = " ".join(classroom_notes)
+
+        if state == "none":
+            records.classroom_status = "not_connected"
+        elif kept_courses:
+            records.courses = kept_courses
+            records.unread_sources.remove("Google Classroom")
+            records.classroom_status = "stale"
+            if state == "linked":
+                cause = "the saved Google session needs to be signed in again"
+            elif classroom_notes:
+                cause = "the latest read failed: " + " ".join(classroom_notes)
+            else:
+                cause = "the latest read returned no course data"
+            records.classroom_notice = (
+                "Google Classroom is connected, but "
+                + cause
+                + "; this answer uses an older saved reading."
+            )
+        elif state == "linked":
+            records.classroom_status = "needs_sign_in"
+        elif classroom_notes:
+            records.classroom_status = "read_failed"
+        else:
+            records.classroom_status = "empty"
+        return records
+
+
 # ----------------------------------------------------------------------
 # the router
 # ----------------------------------------------------------------------
@@ -283,7 +333,7 @@ class Accounts:
     def resolver(self, user: User) -> PersonalResolver:
         """The personal-context resolver for one student."""
 
-        return PersonalResolver(
+        return _AccountPersonalResolver(
             account_store=self.store,
             user=user,
             settings=self.settings,

@@ -217,14 +217,7 @@ python scripts/rescore_eval.py reports/eval.json   # re-score without re-running
   remembered page is somebody else's words whoever read it. The answer
   says the page was read before, because a page read last week is not a
   page read today. See `campus_pu/web_memory.py`.
-* **Every pull is live.** The classroom, the calendar, the phone and the
-  student's own SIMS record are read again for every question that
-  needs them, and the answer is made from what came back. The kept copy
-  is the **fallback** — used when the reading fails, and then said to be
-  an older reading. An answer that is stale must never look live.
-  There is no time-based cache in the answering path; the reading is
-  memoised for the request only, so a question signs in once and the
-  next question reads again. See `PersonalResolver._live_record`.
+* **Each source has its own freshness and delivery limits.** The linked phone is checked through its local bridge about once a second, and webhook writes are stored immediately. Other sources use the background intervals in `SOURCE_INTERVALS`; a question may refresh a named source when its saved reading exceeds the bounded question-time freshness budget. Remote services can delay, fail or rate-limit, so this is not universal real-time delivery. If a read fails, an older saved reading may be used only with a stale warning. See `SOURCE_INTERVALS`, `Refresher.refresh_for_question` and `PersonalResolver._live_record`.
 * **A live reading of the phone does not consume it.** `new_messages()`
   moves the reading position forward, so a live reading that used it
   would take the messages away from the collector and the record would
@@ -711,12 +704,7 @@ behaviour, update the docstring -- these are quoted in the report.
     A message that cannot be matched to an account is not shown to
     anybody -- showing it to the wrong student would be worse than not
     showing it at all.
-42. **The student's own record is refreshed on a schedule, not on
-    demand.** `refresh.py` re-reads it every `connector_refresh_seconds`
-    (900 by default) in the background, and the answering path reads
-    what the refresher stored. A question that arrives between passes is
-    answered from the record rather than waiting for three other servers
-    to answer three questions of their own first.
+42. **The student's own record uses source-specific background polls and question-time refresh.** `connector_refresh_seconds` controls how often the worker checks accounts (2 seconds by default), not how often every remote service is fetched. `SOURCE_INTERVALS` sets the background cadence: WhatsApp's local bridge is checked about once a second; SIMS is checked every 300 seconds; website, Classroom, Calendar, Zoom and Facebook every 60 seconds. A question may refresh a named source sooner when its saved reading exceeds the bounded question-time freshness budget. These are attempt intervals, not guarantees of remote updates or availability.
 43. **A greeting is not a question, so it is never refused.** "Hi" would
     otherwise fall through the grounding gate and come back as "I could
     not find that in the Presidency University documents I have", which
@@ -945,12 +933,7 @@ behaviour, update the docstring -- these are quoted in the report.
     * **A failure is a failure, not an empty record.** A source that
       fails leaves the record it had, so a question is never answered
       from a record that a timeout wiped.
-    Each source has its **own clock** (`SOURCE_INTERVALS`): WhatsApp is a
-    local file and is read every minute; SIMS is a sign-in and several
-    page fetches and is read every five minutes by the background pass
-    and on demand by a question. The background interval was fifteen
-    minutes, which is long enough for a student to be told a CGPA that
-    was already out of date.
+    Each source has its **own clock** (`SOURCE_INTERVALS`): the local WhatsApp bridge is checked about once a second and external webhook writes are stored immediately; SIMS has a 300-second background cadence; Classroom, Calendar, Zoom, Facebook and the website have 60-second background cadences. Questions can request a named source sooner when its saved read exceeds the bounded question-time freshness budget. These are background attempt intervals, not real-time delivery guarantees.
 62. **A timeout is not a refusal.** The coverage harness retries a
     question that failed to run. The first run refused four questions
     that the assistant answers in five seconds; the reason was a slow
