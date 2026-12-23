@@ -492,5 +492,70 @@ class TestTheStudentsOwnRowsComeFirst(unittest.TestCase):
         self.assertNotIn("EEE311", quoted)
 
 
+class TestTheOtherInstitutionRefusal(unittest.TestCase):
+    """A question that names another institution is answered honestly.
+
+    "How does the grading system work at MIT?" was answered with the
+    student's own CSE401 document quoted back at them: the question's
+    few content words matched the document's rows by chance, and the
+    extractive fallback quoted the document at it.  The honest answer
+    says what this assistant is for.
+    """
+
+    def _assistant(self) -> GroundedAssistant:
+        settings = Settings.from_env()
+        settings.refuse_threshold = 0.99
+        settings.refuse_min_lexical = 0.0
+        retriever = HybridRetriever(_index(), settings)
+        return GroundedAssistant(retriever, DecliningProvider(), settings)
+
+    def test_another_institution_is_named_and_ours_is_not(self):
+        from campus_pu import scope
+
+        self.assertTrue(
+            scope.names_another_institution(
+                "how does the grading system work at MIT"
+            )
+        )
+        self.assertTrue(
+            scope.names_another_institution(
+                "What does Harvard University charge for tuition?"
+            )
+        )
+        self.assertFalse(
+            scope.names_another_institution(
+                "what is the tuition fee for the BSc in CSE programme"
+            )
+        )
+        self.assertFalse(scope.names_another_institution("my exam routine"))
+        self.assertFalse(
+            scope.names_another_institution(
+                "Presidency University admission requirements"
+            )
+        )
+
+    def test_the_refusal_says_what_this_assistant_is_for(self):
+        assistant = self._assistant()
+        prepared = assistant._prepare(
+            "how does the grading system work at MIT"
+        )
+        self.assertTrue(prepared.other_institution)
+        answer = assistant._refusal(prepared)
+        self.assertTrue(answer.refused)
+        self.assertIn("another institution", answer.text)
+        self.assertEqual(answer.sources, [])
+
+    def test_the_supplied_fallback_does_not_quote_for_it(self):
+        settings = Settings.from_env()
+        settings.refuse_threshold = 0.0
+        settings.refuse_min_lexical = 0.0
+        retriever = HybridRetriever(_index(), settings)
+        assistant = GroundedAssistant(retriever, DecliningProvider(), settings)
+        prepared = assistant._prepare(
+            "how does the grading system work at MIT"
+        )
+        self.assertIsNone(assistant._supplied_fallback(prepared))
+
+
 if __name__ == "__main__":
     unittest.main()

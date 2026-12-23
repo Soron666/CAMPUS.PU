@@ -229,6 +229,53 @@ def asks_for_a_fact(question: str) -> bool:
     return bool(_FACT_QUESTION.search((question or "").lower()))
 
 
+#: The name of an institution that is not this one, as the student
+#: writes it: "Harvard University", "the London College".  The words
+#: are the student's own capitalised words followed by a generic one.
+_OTHER_INSTITUTION = re.compile(
+    r"\b(?:[A-Z][A-Za-z]*\s+){0,2}"
+    r"(?:University|College|Institute|School)\b"
+)
+
+#: The best-known institutions written without any generic word.
+#: A short floor, not a ceiling: the sentence above already reads the
+#: generic words the student writes.
+_BARE_OTHER_INSTITUTIONS = frozenset({
+    "mit", "harvard", "stanford", "oxford", "cambridge", "yale",
+    "princeton", "columbia", "cornell", "duke", "berkeley", "chicago",
+    "london", "manchester", "toronto", "melbourne", "sydney",
+})
+
+
+def names_another_institution(question: str) -> bool:
+    """Does the question name a university that is not Presidency's?
+
+    "How does the grading system work at MIT?" names another
+    institution, and the honest answer is that this assistant is not
+    the authority on it.  The check is narrow on purpose: the generic
+    words a student writes (university, college, institute, school),
+    and the best-known names written without any of them.  This
+    university's own name never counts -- "Presidency University"
+    matches the generic word and is skipped.
+
+    Bangla is left alone: this function reads English only, and saying
+    "another institution" about a question it cannot read is how a
+    refusal in the wrong language happens.
+    """
+
+    folded = (question or "").strip()
+    if not folded or _BANGLA.search(folded):
+        return False
+    for match in _OTHER_INSTITUTION.finditer(folded):
+        # "Presidency University" is this university, so its own words
+        # do not make the question about another one.
+        if match.group(0).lower().startswith("presidency"):
+            continue
+        return True
+    words = {word.strip(".,?!").lower() for word in _words(folded)}
+    return bool(words & _BARE_OTHER_INSTITUTIONS)
+
+
 def is_off_topic(question: str) -> bool:
     """Is this question about neither the university, nor the student, nor the world?
 

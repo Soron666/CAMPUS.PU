@@ -143,6 +143,44 @@ class MediaMemoryTest(unittest.TestCase):
             media_memory.remember_arrived(self.settings, self.root / "nothing"), []
         )
 
+    def test_two_files_that_share_a_stem_get_two_documents(self):
+        """BSS.Bkash and BSS.Steadfast are two files, not one.
+
+        Both used to ask for ``whatsapp-media-BSS.md`` -- the stem was
+        the whole name -- so each pass found the other one missing from
+        the document, read it again and rebuilt the index over and
+        over, forever.  The student's chat sat under that rebuild.
+        """
+        from campus_pu import media_memory
+
+        (self.media / "BSS.Bkash").write_text(
+            "The bKash statement shows the fee due.", encoding="utf-8"
+        )
+        (self.media / "BSS.Steadfast").write_text(
+            "The Steadfast sheet holds the class routine.", encoding="utf-8"
+        )
+        results = media_memory.remember_arrived(self.settings, self.media)
+        self.assertEqual(len(results), 2)
+
+        documents = self._documents()
+        self.assertEqual(len(documents), 2, "one document per file, not per stem")
+        names = sorted(document.name for document in documents)
+        self.assertEqual(
+            names,
+            [
+                "whatsapp-media-BSS.Bkash.md",
+                "whatsapp-media-BSS.Steadfast.md",
+            ],
+        )
+        bodies = "\n".join(document.read_text(encoding="utf-8") for document in documents)
+        self.assertIn("bKash statement", bodies)
+        self.assertIn("Steadfast sheet", bodies)
+
+        # And the second pass remembers both: no file is read twice,
+        # and no rebuild is asked for by either of them.
+        second = media_memory.remember_arrived(self.settings, self.media)
+        self.assertEqual(second, [], "a file already remembered was read again")
+
 
 class TheDeliveryKeepsItsFileTest(unittest.TestCase):
     """A delivery that carries a file is not thrown away."""

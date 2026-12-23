@@ -45,7 +45,9 @@ from ..llm.prompts import (
     OFF_TOPIC_TEXT,
     COUNTER_REFUSAL_TEXT,
     BANGLA_REFUSAL_TEXT,
+    BANGLA_OTHER_UNIVERSITY_REFUSAL_TEXT,
     BANGLA_SIGNED_OUT_REFUSAL_TEXT,
+    OTHER_UNIVERSITY_REFUSAL_TEXT,
     PERSONAL_REFUSAL_TEXT,
     RECORD_UNREADABLE_TEXT,
     REFUSAL_TEXT,
@@ -975,6 +977,11 @@ class PreparedAnswer:
     #: answered with a redirect that says what this assistant is for,
     #: and the open web is not asked for it.
     off_topic: bool = False
+    #: True when the question names another institution -- "MIT",
+    #: "Harvard University" -- and so is not answered with this
+    #: university's own documents: the refusal says what this
+    #: assistant is for, in the question's own language.
+    other_institution: bool = False
     #: True when the question was about the **contents** of one of the
     #: student's own services -- their WhatsApp, their Classroom, their
     #: calendar.  The university's printed documents do not hold those
@@ -1625,6 +1632,17 @@ class GroundedAssistant:
         # says nothing at all on its own and is about whatever the
         # student was just shown.
         off_topic = scope.is_off_topic(question) and not personal_question and not kind
+        # **A question that names another institution is not answered
+        # with this university's own documents.**  "How does the
+        # grading system work at MIT?" was answered with the
+        # student's CSE401 document quoted back at them, because its
+        # content words matched the document's rows by chance.  The
+        # refusal says what this assistant is for; the documents are
+        # still retrieved, so the model can answer when the question
+        # is about this university after all.
+        other_institution = scope.names_another_institution(
+            question
+        ) and not personal_question
         signed_out = bool(getattr(personal, "signed_out", False))
         personal_record_question = bool(
             getattr(personal, "personal_record_question", False)
@@ -2181,6 +2199,7 @@ class GroundedAssistant:
             signed_out=signed_out,
             personal_record_question=personal_record_question,
             off_topic=off_topic,
+            other_institution=other_institution,
             multi_part=multi_part,
             kind=kind,
             language=language,
@@ -2343,6 +2362,16 @@ class GroundedAssistant:
         """
 
         bangla = self._answer_in_bangla(prepared)
+        if getattr(prepared, "other_institution", False):
+            # **A question that names another institution is not
+            # answered with this university's own documents.**  The
+            # refusal says what this assistant is for, in the
+            # language the question was asked in.
+            return (
+                BANGLA_OTHER_UNIVERSITY_REFUSAL_TEXT
+                if bangla
+                else OTHER_UNIVERSITY_REFUSAL_TEXT
+            )
         if getattr(prepared, "off_topic", False):
             # Neither of the other two refusals fits: nothing was looked
             # up and nothing was missing.  This one says what the
@@ -4071,6 +4100,13 @@ class GroundedAssistant:
         """
 
         if prepared.signed_out:
+            return None
+
+        # **A question about another institution is not answered with
+        # this university's own documents.**  Quoting the student's
+        # own CSE401 document at "how does the grading system work at
+        # MIT" is a wrong answer that looks right.
+        if getattr(prepared, "other_institution", False):
             return None
 
         found = self._supplied_passage(prepared)

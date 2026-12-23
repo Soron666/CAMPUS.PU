@@ -281,6 +281,23 @@ SIGNED_OUT_REFUSAL_TEXT = (
     "Sign in and ask again, and the answer will come from your record."
 )
 
+#: The refusal for a question that names another institution.
+#:
+#: "How does the grading system work at MIT?" was answered with the
+#: student's own CSE401 document quoted back at them, because the
+#: question's content words matched the document's rows by chance.  A
+#: question about another institution is not answered with this
+#: university's own documents: the honest answer says what this
+#: assistant is for.
+OTHER_UNIVERSITY_REFUSAL_TEXT = (
+    "That is a question about another institution, and this assistant "
+    "answers for Presidency University.\n\n"
+    "I will not answer a question about another university with this "
+    "university's own documents. If the answer matters for something "
+    "you have to do, ask that institution directly -- their own office "
+    "is the source that owns the answer."
+)
+
 # -- the same refusals, in Bangla ------------------------------------------
 #
 # A student who asked in Bangla is answered in Bangla, and that includes
@@ -306,6 +323,12 @@ BANGLA_PERSONAL_REFUSAL_TEXT = (
     "কোন পেজে এবং কেন সমস্যা হয়েছে তা বলা হয়েছে — SIMS-এ সেই পেজটি দেখে নেওয়া ভালো "
     "হবে, আর তখনও সেখানে না থাকলে যে অফিস সেই রেকর্ড রাখে তার সাথে যোগাযোগ করতে "
     "পারেন।"
+)
+
+#: The refusal for a question that names another institution, in Bangla.
+BANGLA_OTHER_UNIVERSITY_REFUSAL_TEXT = (
+    "এটি অন্য একটি প্রতিষ্ঠান সম্পর্কিত প্রশ্ন, আর এই সহায়ক প্রেসিডেন্সি বিশ্ববিদ্যালয়ের হয়ে উত্তর দেয়।\n\n"
+    "অন্য বিশ্ববিদ্যালয়ের প্রশ্নের উত্তর এই বিশ্ববিদ্যালয়ের নিজস্ব নথি থেকে আমি দেব না। কোনো গুরুত্বপূর্ণ কাজে দরকার থাকলে সেই প্রতিষ্ঠানকে সরাসরি জিজ্ঞাসা করুন -- তাদের নিজস্ব অফিসই সেই তথ্যের সঠিক উৎস।"
 )
 
 BANGLA_SIGNED_OUT_REFUSAL_TEXT = (

@@ -2398,6 +2398,21 @@ behaviour, update the docstring -- these are quoted in the report.
      write leaves a file that opens but does not decode.  The reading
      of it used to raise out of /health and take the whole service
      down; it now falls back to "no index" instead of a 500.
+233. **A file is remembered by its name, not by its stem.**  Two files
+     of the same group used to collide when their stems were equal:
+     ``BSS.Bkash`` and ``BSS.Steadfast`` both asked for
+     ``whatsapp-media-BSS.md``, so every pass found the other one
+     missing, read it again, overwrote the document and rebuilt the
+     whole index -- forever.  The document name now carries the
+     file's whole name, and "remembered" checks the name as well as
+     the size.
+234. **A question that names another university is not answered by
+     this university's own documents.**  "how does the grading system
+     work at MIT" was answered with the student's CSE401 document --
+     the question's few content words matched its rows by chance.
+     A question that names another institution gets an honest "this
+     is about Presidency University" answer, not somebody else's
+     grading system dressed as their own.
 ## Things that are known to be awkward
 
 * **The local model is gone.** Gemini is the only real backend, and there is

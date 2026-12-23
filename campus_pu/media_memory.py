@@ -45,11 +45,26 @@ RECORD_EXCERPT = 1200
 
 
 def document_name(name: str) -> str:
-    """The name of the corpus document for a file that arrived."""
+    """The name of the corpus document for a file that arrived.
 
-    safe = media_api.media_file_name(name)
-    stem = Path(safe).stem or "file"
-    return f"{DOCUMENT_PREFIX}{stem}.md"
+    **The file's own name goes into the document name, extension and
+    all.**  The name used to be the file's *stem* only, and that made
+    every file whose stem collided share one document: the group sent
+    ``BSS.Bkash`` and ``BSS.Steadfast``, and both asked for
+    ``whatsapp-media-BSS.md``.  Each pass then found the other file
+    missing from the document's metadata, read it again, saved it over
+    the first one, and rebuilt the whole index -- and the next pass
+    did the same, forever.  The student's chat sat under that rebuild
+    and answered in forty seconds instead of two.  The whole name
+    (sanitised) keeps one document per file, whatever the group
+    names its files.
+    """
+
+    import re
+
+    safe = re.sub(r"[^A-Za-z0-9._-]+", "_", str(name or "").strip())
+    safe = safe.strip("._-") or "file"
+    return f"{DOCUMENT_PREFIX}{safe[:90]}.md"
 
 
 def _meta_path(path: Path) -> Path:
@@ -101,6 +116,12 @@ def already_remembered(settings: Any, name: str, size: int) -> bool:
         import json
 
         payload = json.loads(meta.read_text(encoding="utf-8"))
+        # **The name is remembered too.**  Two files of one size and the
+        # old check read "remembered" for the wrong file -- so a group
+        # that sent two sheets of the same byte count had the second
+        # one silently treated as the first.
+        if str(payload.get("source_file") or "") != str(name):
+            return False
         return int(payload.get("source_size") or 0) == int(size or 0)
     except Exception:  # noqa: BLE001 - a file that cannot be checked is not remembered
         return False
