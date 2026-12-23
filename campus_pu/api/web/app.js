@@ -4238,6 +4238,26 @@
           // The cookie that said this browser was let in has run out,
           // or the password was changed while it was open.  Either way
           // the gate comes back, and the reason is said.
+          //
+          // **Which gate.**  The service has two answers for a 401.  A
+          // service that is behind an access password says so in its
+          // own words; a student whose *session* has expired gets a
+          // different one -- "that email address and password do not
+          // match an account" -- and showing the access-password gate
+          // for that made the student think the service wanted a
+          // password they had never set.  The account gate is the one
+          // that asks for their own address and password, so it is
+          // what a session that ran out comes back to.
+          var detail401 = data && data.detail ? String(data.detail) : "";
+          if (detail401.indexOf("password") !== -1 || detail401.indexOf("account") !== -1) {
+            // The student's session ran out, not the service's door:
+            // the sign-in gate is what comes back, with the reason.
+            state.user = null;
+            paintAccount();
+            openTheGate();
+            pupa.say("Your session has run out -- sign in again and I will read your record again.", 6000);
+            throw new Error("Your session has run out. Sign in again.");
+          }
           showTheAccessGate("This service is behind a password.");
           throw new Error("This service is behind a password.");
         }
