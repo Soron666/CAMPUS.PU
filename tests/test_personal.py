@@ -484,7 +484,7 @@ class TestTheHttpSurface(unittest.TestCase):
         folder = Path(tempfile.mkdtemp())
         settings.accounts_db = folder / "accounts.db"
         settings.accounts_key = folder / "master.key"
-        self.client = TestClient(create_app(settings))
+        self.client = TestClient(create_app(settings), base_url="http://localhost")
 
     def test_the_sign_up_and_login_round_trip(self):
         response = self.client.post(

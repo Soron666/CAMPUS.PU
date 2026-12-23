@@ -50,12 +50,19 @@ class _Resolver:
 
 
 class TestTheFreshnessClock(unittest.TestCase):
-    def test_a_source_has_its_own_interval(self):
-        # WhatsApp is a local file and is cheap to read; SIMS is a
-        # sign-in and several page fetches.  They are not the same
-        # cost and must not share a clock.
-        self.assertLess(SOURCE_INTERVALS["whatsapp"], SOURCE_INTERVALS["sims"])
-        self.assertLess(SOURCE_INTERVALS["sims"], SOURCE_INTERVALS["facebook"])
+    def test_every_source_runs_on_the_ten_second_clock(self):
+        # The promise is ten seconds, and a promise that holds for some
+        # sources and not others is not a promise.  WhatsApp used to be
+        # read every minute and Facebook every ten, so a student asking
+        # "what did the group say" waited up to a minute for an answer
+        # about the last minute.  Every source now shares one clock, and
+        # every source is actually polled on this schedule; remote services
+        # may still be slow or rate-limited.
+        for name in ("whatsapp", "sims", "website", "classroom",
+                     "calendar", "zoom", "facebook"):
+            self.assertEqual(
+                SOURCE_INTERVALS[name], 10.0, name + " is not on the ten-second clock"
+            )
 
     def test_a_source_read_recently_is_not_read_again(self):
         refresher = Refresher(

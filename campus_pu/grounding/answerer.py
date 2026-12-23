@@ -38,6 +38,7 @@ from ..crosscheck import register_codes
 from ..crosscheck import rows_from_chunks
 from ..greetings import Greeting, detect_greeting, greeting_reply
 from ..integrations import websearch
+from ..integrations.websearch import asks_about_another_university, other_university_reply
 from ..integrations.google_pages import SIGN_IN_AGAIN
 from ..kinds import FINAL, LAB, contradicts, loose_kind, question_kind
 from ..llm.prompts import (
@@ -317,7 +318,34 @@ def _today_line() -> str:
     which one of them is still to come.
     """
 
-    return " ".join(datetime.now().strftime("%A %d %B %Y").split())
+    return " ".join(datetime.now().strftime("%A %d %B %Y, %I:%M %p").split())
+
+
+_CLOCK_RE = re.compile(
+    r"^(?:(?:what|tell me)(?:'s| is)? )?(?:the )?(?:"
+    r"(?:current|today'?s) (?:date|time|day)(?: and time)?"
+    r"|(?:date|time|day)(?: and time)? (?:is it|now|today|is today|is it now|is it today)"
+    r")[ ?.!]*$"
+    r"|^(?:আজ(?:কে)? কত তারিখ|এখন (?:কয়টা|কটা) বাজে)[ ?।]*$",
+    re.IGNORECASE,
+)
+
+
+def _clock_answer(question: str) -> "Answer | None":
+    """The date and time, when that is the whole question."""
+
+    if not _CLOCK_RE.match(question.replace("’", "'")):
+        return None
+    lead = "এখন" if re.search(r"[\u0980-\u09FF]", question) else "It is"
+    return Answer(
+        question=question,
+        text=f"{lead} {_today_line()}.",
+        refused=False,
+        refusal_reason="",
+        confidence=1.0,
+        provider="builtin",
+        model="",
+    )
 
 
 def _asks_when(question: str) -> bool:
@@ -1113,11 +1141,25 @@ class GroundedAssistant:
         # Presidency University documents I have" is a wrong answer to
         # "hi".  The reply carries no facts about the university, so there
         # is nothing in it to ground.
+        clock = _clock_answer(question)
+        if clock is not None:
+            return clock
+
         greeting = detect_greeting(question)
         if greeting is not None:
             answer = self._greeting_answer(question, greeting)
             answer.elapsed_ms = (time.perf_counter() - started) * 1000
             return answer
+
+        if asks_about_another_university(question):
+            return Answer(
+                question=question,
+                text=other_university_reply(question),
+                refused=True,
+                refusal_reason="about another university",
+                provider="builtin",
+                model="",
+            )
 
         prepared = self._prepare(
             question,
@@ -1248,10 +1290,27 @@ class GroundedAssistant:
 
         # The same greeting shortcut as the single-turn path, so the
         # browser gets "hi" answered as one event instead of a refusal.
+        clock = _clock_answer(question)
+        if clock is not None:
+            yield {"type": "done", "answer": clock.to_dict()}
+            return
+
         greeting = detect_greeting(question)
         if greeting is not None:
             answer = self._greeting_answer(question, greeting)
             answer.elapsed_ms = (time.perf_counter() - started) * 1000
+            yield {"type": "done", "answer": answer.to_dict()}
+            return
+
+        if asks_about_another_university(question):
+            answer = Answer(
+                question=question,
+                text=other_university_reply(question),
+                refused=True,
+                refusal_reason="about another university",
+                provider="builtin",
+                model="",
+            )
             yield {"type": "done", "answer": answer.to_dict()}
             return
 
@@ -2167,7 +2226,7 @@ class GroundedAssistant:
 
         multi_part = question_has_parts(question)
         # The day it is, when the question asks about *when*.
-        today = _today_line() if _asks_when(question) else ""
+        today = _today_line()
         prompt = build_grounded_prompt(
             model_question,
             labelled,
@@ -2788,6 +2847,18 @@ class GroundedAssistant:
             for position, hit in enumerate(prepared.hits)
             if (hit.chunk.authority or "").strip().lower() in SUPPLIED_AUTHORITIES
         ]
+        # A question that names a year is answered only by a document that
+        # speaks of that year.  "Mid exam 2027" is not answered by a mark
+        # sheet whose column happens to be headed "Mid Exam".
+        years = re.findall(r"\b20[2-9]\d\b", prepared.question)
+        if years:
+            supplied = [
+                (position, hit)
+                for position, hit in supplied
+                if any(
+                    year in f"{hit.chunk.title}\n{hit.chunk.text}" for year in years
+                )
+            ]
         if not supplied:
             return None
 

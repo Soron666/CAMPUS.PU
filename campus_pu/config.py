@@ -277,7 +277,11 @@ class Settings:
     # phone is not like the other sources: a message in a group chat is
     # a question being asked now, and the point of linking a phone is
     # that PUPA hears about it while the conversation is going on.
-    phone_poll_seconds: int = 8
+    #: The phone is read on the same clock as everything else.  It
+    #: was eight seconds beside a sixty-second WhatsApp clock, and two
+    #: clocks for one source is two clocks that can disagree about when a
+    #: message arrived.  Ten seconds is the promise, so the phone keeps it.
+    phone_poll_seconds: int = 10
     # How often the background refresher re-reads a signed-in student's
     # own record (SIMS, Classroom, Calendar, WhatsApp).  The student's
     # record changes without notice -- a mark is entered in the office, an
@@ -292,7 +296,13 @@ class Settings:
     # the student's record rather than a copy of it.  A minute is short
     # enough to be "current" and long enough not to hammer somebody
     # else's server: the fetch is skipped when the data is already fresh.
-    connector_refresh_seconds: int = 60
+    #: Ten seconds, and the reason is the promise.  A student who
+    #: asks "is my mark in yet" is asking about the last minute, so the
+    #: record has to be re-read on a clock faster than a minute or the
+    #: answer describes a record that is already a minute old.  Every
+    #: source shares this one clock; what keeps the cost honest is the
+    #: idle backoff in :mod:`campus_pu.refresh`, not a longer interval.
+    connector_refresh_seconds: int = 10
     # Whether a question pulls the data it needs before it is answered.
     #
     # On by default, because a student asking about their record wants
@@ -405,6 +415,19 @@ class Settings:
     verbose: bool = False
 
     # ------------------------------------------------------------------
+    @property
+    def data_dir(self) -> Path:
+        """Where the student's own files live.
+
+        ``CAMPUS_PU_DATA_DIR`` moves it for the installed project only, so
+        the test suite cannot write into a real student's folder.
+        """
+
+        override = os.environ.get("CAMPUS_PU_DATA_DIR")
+        if override and Path(self.root) == PROJECT_ROOT:
+            return Path(override)
+        return Path(self.root) / "data"
+
     def ensure_dirs(self) -> None:
         for path in (
             self.corpus_dir,

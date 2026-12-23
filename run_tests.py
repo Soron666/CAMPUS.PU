@@ -35,6 +35,8 @@ os.environ["CAMPUS_PU_WEB_SEARCH"] = "0"
 _TEST_ACCOUNTS = Path(tempfile.mkdtemp(prefix="campus-pu-test-accounts-"))
 os.environ["CAMPUS_PU_ACCOUNTS_DIR"] = str(_TEST_ACCOUNTS)
 
+os.environ["CAMPUS_PU_DATA_DIR"] = tempfile.mkdtemp(prefix="campus-pu-test-data-")
+
 from campus_pu.util import ensure_ascii_stream  # noqa: E402
 
 

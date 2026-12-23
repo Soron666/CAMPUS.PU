@@ -45,7 +45,7 @@ class TestTheNewSurface(unittest.TestCase):
         build_corpus(self.settings)
         from campus_pu.api.app import create_app
 
-        self.client = TestClient(create_app(self.settings))
+        self.client = TestClient(create_app(self.settings), base_url="http://localhost")
 
     def tearDown(self):
         # The client is closed first: the service holds the account
@@ -138,6 +138,13 @@ class TestTheNewSurface(unittest.TestCase):
         alternatives = response.json()["alternatives"]
         self.assertTrue(alternatives)
         self.assertEqual(alternatives[0]["name"], "cgpa")
+
+    def test_live_suggestions_fall_back_when_no_model_is_configured(self):
+        response = self.client.post(
+            "/api/suggest", json={"text": "what is my cgp", "live": True}
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["alternatives"][0]["name"], "cgpa")
 
     def test_a_question_that_is_not_a_command_gets_no_suggestion(self):
         response = self.client.post(

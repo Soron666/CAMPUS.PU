@@ -239,7 +239,7 @@ class TestTheInterface(unittest.TestCase):
 
         self._tmp = TemporaryDirectory()
         self.root = Path(self._tmp.name)
-        self.client = TestClient(create_app(_settings(self.root)))
+        self.client = TestClient(create_app(_settings(self.root)), base_url="http://localhost")
 
     def tearDown(self):
         self._tmp.cleanup()

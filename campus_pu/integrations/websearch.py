@@ -383,7 +383,7 @@ def question_is_external(
     # web is not asked about them either: another university's fees are
     # not this university's fees, and a search result that says
     # otherwise is somebody else's guess about somebody else.
-    if any(marker in text for marker in _OTHER_INSTITUTION_MARKERS):
+    if names_another_institution(text):
         return False
 
     # The weather has a service of its own -- wttr.in -- and it answers
@@ -446,8 +446,56 @@ def _mentions_university_subject(lowered: str) -> bool:
 #: and leaves the student with nothing, which is not.
 UNIVERSITY_NAME = "Presidency University"
 
+#: Another university called by its name or short name.
+_OTHER_NAMES_RE = re.compile(
+    r"\b(?:brac|nsu|north\s+south|aiub|ewu|east\s+west|daffodil|diu|iub|ulab|uiu|"
+    r"united\s+international|aust|ahsanullah|bubt|southeast\s+university|stamford|"
+    r"green\s+university|buet|cuet|kuet|ruet|sust|iut|dhaka\s+university|"
+    r"university\s+of\s+[a-z]+|jahangirnagar|jagannath|rajshahi\s+university|"
+    r"chittagong\s+university|harvard|yale|stanford|oxford|cambridge)\b"
+    r"|ব্র্যাক|নর্থ\s*সাউথ|ঢাকা\s*বিশ্ববিদ্যালয়|ড্যাফোডিল|বুয়েট|জাহাঙ্গীরনগর",
+    re.IGNORECASE,
+)
+
+
+def names_another_institution(text: str) -> bool:
+    """Is this about a university other than this one?
+
+    A transfer question is the exception: "can I transfer credits from
+    BRAC" is about what this university accepts.
+    """
+
+    lowered = (text or "").lower()
+    if any(marker in lowered for marker in _OTHER_INSTITUTION_MARKERS):
+        return True
+    if "transfer" in lowered or "ট্রান্সফার" in lowered:
+        return False
+    return bool(_OTHER_NAMES_RE.search(lowered))
+
 #: The words that already say which university the query is about.
 _NAME_MARKERS = ("presidency university", "pu.edu.bd", "presidency college")
+
+
+def asks_about_another_university(question: str) -> bool:
+    """A question only about a named other university.
+
+    Stricter than :func:`names_another_institution`: it refuses the
+    question, so it needs a name, a university subject, and no mention
+    of this university.
+    """
+
+    lowered = (question or "").lower()
+    if any(marker in lowered for marker in ("presidency", "প্রেসিডেন্সি", "transfer", "ট্রান্সফার")):
+        return False
+    if re.search(r"\bpu\b|\bcompar", lowered) or not _OTHER_NAMES_RE.search(lowered):
+        return False
+    return bool(re.search(r"fee|tuition|admi|credit|waiver|scholarship|deadline|exam|ফি|ভর্তি", lowered))
+
+
+def other_university_reply(question: str) -> str:
+    if re.search(r"[\u0980-\u09FF]", question or ""):
+        return "আমি শুধু প্রেসিডেন্সি বিশ্ববিদ্যালয়ের বিষয়ে উত্তর দিই। অন্য বিশ্ববিদ্যালয়ের তথ্যের জন্য তাদের ওয়েবসাইট দেখুন।"
+    return "I only answer about Presidency University. For another university, please check its own website."
 
 
 def search_query_for(question: str, reading: str = "") -> str:
@@ -480,7 +528,7 @@ def search_query_for(question: str, reading: str = "") -> str:
     # must not carry it.  Adding "Presidency University" to a question
     # about the world's universities narrows the search to the one the
     # student was not asking about.
-    if any(marker in judged for marker in _OTHER_INSTITUTION_MARKERS):
+    if names_another_institution(judged):
         return text
     if not _mentions_university_subject(judged):
         return text

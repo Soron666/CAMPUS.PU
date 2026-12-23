@@ -42,7 +42,7 @@ class TestApi(unittest.TestCase):
 
         from campus_pu.api.app import create_app
 
-        self.client = TestClient(create_app(self.settings))
+        self.client = TestClient(create_app(self.settings), base_url="http://localhost")
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -142,7 +142,7 @@ class TestChatEndpoint(unittest.TestCase):
 
         from campus_pu.api.app import create_app
 
-        self.client = TestClient(create_app(self.settings))
+        self.client = TestClient(create_app(self.settings), base_url="http://localhost")
 
     def tearDown(self):
         self._tmp.cleanup()

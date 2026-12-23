@@ -898,3 +898,12 @@ group?" is answered by the messages whether or not they repeat the
 question's words. The passage's own scaffolding -- the header and the
 "Message from ..." prefix -- does not count toward the two: only what
 the students actually wrote is matched.
+
+## Before release
+* A request from another website, or through a rebound domain name, is refused.
+* Passwords and keys in files arriving on the phone are blanked before they are learned.
+* Three Bangla words were listed twice, and the second entry hid the first meaning.
+
+* Questions about a named other university are no longer renamed or searched.
+* The tests keep their own data folder and do not touch data/.
+* The two phone-status tests no longer need the bridge installed.

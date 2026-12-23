@@ -74,7 +74,7 @@ class TestTheMachineHasOneStudent(unittest.TestCase):
 
         from campus_pu.api.app import create_app
 
-        self.client = TestClient(create_app(settings_for(self.root)))
+        self.client = TestClient(create_app(settings_for(self.root)), base_url="http://localhost")
 
     def _sign_in(self) -> None:
         response = self.client.post(
@@ -182,7 +182,7 @@ class TestThePanelShowsEveryGoogleAccount(unittest.TestCase):
 
         from campus_pu.api.app import create_app
 
-        self.client = TestClient(create_app(settings_for(self.root)))
+        self.client = TestClient(create_app(settings_for(self.root)), base_url="http://localhost")
         self.store = AccountStore(
             settings_for(self.root).accounts_db,
             master_key=settings_for(self.root).accounts_key,

@@ -45,7 +45,7 @@ def _client(password: str = "") -> TestClient:
     settings = Settings.from_env()
     settings.access_password = password
     settings.warmup = False
-    return TestClient(create_app(settings))
+    return TestClient(create_app(settings), base_url="http://localhost")
 
 
 class TestTheServiceWithNoPassword(unittest.TestCase):

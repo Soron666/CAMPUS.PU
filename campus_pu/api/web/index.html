@@ -73,6 +73,7 @@
         <span id="modeLabel">local corpus &middot; Gemini</span>
       </div>
       <div class="topbar-right">
+        <span class="pill" id="clock" title="Current date and time"></span>
         <button class="theme-btn" id="themeBtn" title="Switch the theme" aria-label="Switch between light and dark mode">
           <svg id="themeIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
         </button>
@@ -81,6 +82,15 @@
         <button class="mini-btn" id="teachBtn" title="Everything you have taught it">What I taught it</button>
         <button class="mini-btn" id="pupaBtn" title="What PUPA knows about you, your reminders and what matters">PUPA</button>
         <button class="mini-btn primary" id="accountBtn" title="Your account and your connections">Sign in</button>
+        <!-- The live bar.  A student cannot tell a working assistant from a
+             dead one by reading answers: both look finished.  This says what
+             the assistant is doing right now, with the clock on it, so "it is
+             reading" is something you can see rather than something you
+             assume. -->
+        <span class="live-bar" id="liveBar" role="status" aria-live="polite" hidden>
+          <span class="live-dot" id="liveDot" aria-hidden="true"></span>
+          <span class="live-text" id="liveText">live</span>
+        </span>
         <span class="pill" id="statusPill" hidden></span>
       </div>
     </header>

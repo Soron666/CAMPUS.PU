@@ -150,7 +150,7 @@ class TestTheVoiceEndpoints(unittest.TestCase):
         self._tmp = TemporaryDirectory()
         self.root = Path(self._tmp.name)
         self.settings = Settings.from_env(root=self.root)
-        self.client = TestClient(create_app(self.settings))
+        self.client = TestClient(create_app(self.settings), base_url="http://localhost")
 
     def tearDown(self):
         self._tmp.cleanup()

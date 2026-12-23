@@ -56,7 +56,9 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 from typing import Iterable
+from urllib.parse import urlsplit
 
 #: The header the password may be carried in.
 HEADER = "X-Campus-PU-Password"
@@ -93,6 +95,47 @@ def is_open_path(path: str) -> bool:
     if path in OPEN_PATHS:
         return True
     return path.startswith("/static/")
+
+
+#: Methods that change nothing, so another site asking is harmless.
+SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
+
+def why_the_browser_request_is_refused(request, password: str) -> str:
+    """Why a request made through a browser must be refused, or "".
+
+    Listening on the loopback address does not stop a web page the
+    student has open from posting to it.  Two checks close that:
+
+    * with no password, the ``Host`` must be ``localhost`` (or a
+      reserved ``.localhost`` name) or a loopback IP. Arbitrary
+      single-label names and non-loopback IPs are not trusted: DNS can
+      re-point them at this machine.
+    * a request that changes something must not come from another
+      origin.  Scripts and ``curl`` send no ``Origin`` and are unaffected.
+    """
+
+    path = request.url.path
+    if path == "/whatsapp/webhook":
+        return ""
+    host = request.headers.get("host", "")
+    if not password:
+        try:
+            name = (urlsplit("//" + host).hostname or "").rstrip(".").lower()
+        except ValueError:
+            name = ""
+        is_localhost = name == "localhost" or name.endswith(".localhost")
+        try:
+            is_loopback_ip = ipaddress.ip_address(name).is_loopback
+        except ValueError:
+            is_loopback_ip = False
+        if not (is_localhost or is_loopback_ip):
+            return "This service only answers to its own address."
+    origin = request.headers.get("origin")
+    if origin and request.method not in SAFE_METHODS:
+        if urlsplit(origin).netloc.lower() != host.lower():
+            return "A request from another website was refused."
+    return ""
 
 
 def password_is_right(given: str, expected: str) -> bool:

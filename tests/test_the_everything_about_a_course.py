@@ -411,7 +411,7 @@ class TestTheEndpointRunsIt(unittest.TestCase):
         settings = Settings.from_env(root=root)
         settings.accounts_db = root / "data" / "accounts.db"
         settings.accounts_key = root / "data" / "master.key"
-        self.client = TestClient(create_app(settings))
+        self.client = TestClient(create_app(settings), base_url="http://localhost")
         self.client.post(
             "/signup",
             json={

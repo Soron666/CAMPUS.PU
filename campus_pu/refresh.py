@@ -74,29 +74,23 @@ FACEBOOK_KEY = "facebook"
 #: them.  The window is now wide enough to hold the history.
 WHATSAPP_MESSAGE_LIMIT = 5000
 
-#: How often each source is re-read by the background pass, in seconds.
+#: The polling interval for each connected source, in seconds.
 #:
-#: They are not all the same, because they are not all the same kind of
-#: thing.  WhatsApp is a local file the bridge writes into and it is
-#: cheap to read, so it is read often.  SIMS is somebody else's server
-#: and a read of it is a sign-in and several page fetches; reading it
-#: every minute for as long as the service is up would be rude and slow,
-#: so the background pass reads it every five minutes and a **question**
-#: reads it on demand.
-#:
-#: The website is where new notices appear, and a notice that is days
-#: old is a notice that is not there, so it is read every five minutes
-#: too.
+#: Every source is checked on the same ten-second schedule. This is the
+#: assistant's polling cadence; it cannot guarantee that a remote service
+#: publishes new data, responds within ten seconds, or permits that rate.
+#: Connector failures are recorded independently, and the live status
+#: endpoint reports the last successful reads instead of claiming data is
+#: current when a source has not answered.
 SOURCE_INTERVALS: dict[str, float] = {
-    "whatsapp": 60.0,
-    "sims": 300.0,
-    "website": 300.0,
-    "classroom": 300.0,
-    "calendar": 300.0,
-    "zoom": 300.0,
-    "facebook": 600.0,
+    "whatsapp": 10.0,
+    "sims": 10.0,
+    "website": 10.0,
+    "classroom": 10.0,
+    "calendar": 10.0,
+    "zoom": 10.0,
+    "facebook": 10.0,
 }
-
 
 class RefreshError(Exception):
     """One source could not be read.  The others are still worth reading."""
@@ -140,33 +134,81 @@ class Refresher:
         #: has its own clock because a source has its own cost: WhatsApp
         #: is a local file and SIMS is a sign-in.
         self._last_source: dict[tuple[int, str], float] = {}
+        #: A source can be reached by the phone watcher, a question, and
+        #: the background pass at once. One lock per account/source keeps
+        #: those readers from launching duplicate requests.
+        self._source_locks: dict[tuple[int, str], threading.Lock] = {}
+        #: The last report of the background pass, so the interface can
+        #: say what the assistant last read and when rather than leaving
+        #: the student to guess whether it is working.
+        self._last_report: dict[str, Any] = {}
+        #: How many background passes have run since the service started.
+        #: A count that only ever rises is the cheapest possible proof of
+        #: life: a page that asks twice can tell whether the second answer
+        #: moved, and a student is never told the assistant is working on
+        #: the strength of a number that never changes.',
+        self._passes: int = 0
 
     def _source_due(self, user: Any, name: str, max_wait: float | None = None) -> bool:
-        """Is this source due to be read again?
+        """Whether this source's ten-second poll is due.
 
-        The interval is the source's own.  When a question has just read
-        a source, the background pass does not read it again.
-
-        ``max_wait`` shortens the interval for the on-demand path: a
-        question wants the record as it is *now*, so it will not wait
-        five minutes for a source that was read four minutes ago -- but
-        it will not sign in to SIMS three times in three seconds either.
+        A question may shorten the interval with ``max_wait``, but no
+        background source is silently moved to a slower clock.
         """
 
-        interval = SOURCE_INTERVALS.get(name, 300.0)
+        key = (getattr(user, "id", 0), name)
+        interval = SOURCE_INTERVALS.get(name, 10.0)
         if max_wait is not None:
             interval = min(interval, float(max_wait))
         with self._lock:
-            last = self._last_source.get((getattr(user, "id", 0), name))
-        if last is None:
-            return True
-        return (time.time() - last) >= interval
+            last = self._last_source.get(key)
+        return last is None or (time.time() - last) >= interval
 
     def _mark_source(self, user: Any, name: str) -> None:
-        """Record that this source has just been read."""
+        """Record when this source was last read successfully."""
 
         with self._lock:
             self._last_source[(getattr(user, "id", 0), name)] = time.time()
+
+    def _source_lock(self, user: Any, name: str) -> threading.Lock:
+        key = (getattr(user, "id", 0), name)
+        with self._lock:
+            return self._source_locks.setdefault(key, threading.Lock())
+
+    def _owns_linked_phone(self, user: Any) -> bool:
+        if self.whatsapp_link is None:
+            return False
+        owner = self.store.phone_owner()
+        return owner is not None and owner.id == getattr(user, "id", None)
+
+    def _read_source(
+        self,
+        user: Any,
+        name: str,
+        reader: Callable[[Any, Any], Any],
+        resolver: Any,
+        timeout: float | None = None,
+    ) -> Any:
+        """Read, store and timestamp one source without duplicate work."""
+
+        def read_once(_user: Any, _resolver: Any) -> Any:
+            with self._source_lock(user, name):
+                # Check again inside the lock: another reader may have
+                # completed while this one was waiting for its turn.
+                if not self._source_due(user, name):
+                    return None
+                payload = reader(user, resolver)
+                if payload is not None:
+                    self.store.set_record(user, payload["key"], payload["payload"])
+                    self._mark_source(user, name)
+                elif name == "whatsapp" and self._owns_linked_phone(user):
+                    # A successful empty poll is still a successful read.
+                    self._mark_source(user, name)
+                return payload
+
+        if timeout is None:
+            return read_once(user, resolver)
+        return self._read_within(read_once, user, resolver, timeout)
 
     @property
     def store(self) -> Any:
@@ -192,7 +234,9 @@ class Refresher:
         owner = self.store.phone_owner()
         if owner is None:
             return None
-        return self._refresh_whatsapp_link(owner, self.resolver_factory(owner))
+        return self._read_source(
+            owner, "whatsapp", self._refresh_whatsapp_link, self.resolver_factory(owner)
+        )
 
     def refresh_user(self, user: Any) -> dict[str, Any]:
         """Re-read every connected source of one account.
@@ -219,18 +263,13 @@ class Refresher:
             # moments ago -- by a question, or by the last pass -- is
             # skipped: reading SIMS again straight after it was read is
             # a sign-in for nothing.
-            if not self._source_due(user, name):
-                continue
             try:
-                payload = reader(user, resolver)
+                payload = self._read_source(user, name, reader, resolver)
             except Exception as error:  # noqa: BLE001 - one source failing is not a failure of the rest
                 report["errors"][name] = str(error)[:200]
                 continue
-            if payload is None:
-                continue
-            self.store.set_record(user, payload["key"], payload["payload"])
-            self._mark_source(user, name)
-            report["refreshed"].append(name)
+            if payload is not None:
+                report["refreshed"].append(name)
 
         self._last[user.id] = time.time()
 
@@ -298,34 +337,79 @@ class Refresher:
             "facebook": self._refresh_facebook,
             "whatsapp": self._refresh_whatsapp_link,
         }
-        for name in wanted:
-            reader = readers.get(name)
-            if reader is None:
-                continue
-            # The source's own clock applies here too, and it is the
-            # **same** clock the answering path reads by: a record read
-            # within its interval is not read again by the question that
-            # follows it, because the keeping is what the reading is
-            # for.  Shortening it here read the record twice -- once by
-            # this pull and once by the collection that follows it --
-            # and a personal question took thirty seconds of sign-ins
-            # for one set of pages.
-            if not self._source_due(user, name):
-                continue
-            try:
-                payload = self._read_within(reader, user, resolver, timeout)
-            except Exception as error:  # noqa: BLE001 - one source failing is not a failure of the rest
+        due = [n for n in wanted if n in readers and self._source_due(user, n)]
+
+        # Nobody named a source: the website is only being checked for new
+        # notices.  Read it behind the answer instead of in front of it.
+        if due == ["website"] and not self._names_website(question):
+            self._read_behind(user, resolver)
+            due = []
+
+        # Separate services are read at the same time, so the wait is the
+        # slowest one rather than the sum.  The Google sources share a
+        # sign-in, so they still take turns.
+        groups: dict[str, list[str]] = {}
+        for name in due:
+            key = "google" if name in ("classroom", "calendar") else name
+            groups.setdefault(key, []).append(name)
+
+        outcomes: dict[str, tuple[Any, Exception | None]] = {}
+
+        def read(names: list[str]) -> None:
+            for name in names:
+                try:
+                    payload = self._read_source(
+                        user, name, readers[name], resolver, timeout
+                    )
+                    outcomes[name] = (payload, None)
+                except Exception as error:  # noqa: BLE001 - one source failing is not a failure of the rest
+                    outcomes[name] = (None, error)
+
+        jobs = list(groups.values())
+        threads = [threading.Thread(target=read, args=(j,), daemon=True) for j in jobs[1:]]
+        for thread in threads:
+            thread.start()
+        if jobs:
+            read(jobs[0])
+        for thread in threads:
+            thread.join()
+
+        for name in due:
+            payload, error = outcomes[name]
+            if error is not None:
                 report["errors"][name] = str(error)[:200]
                 report["stale"].append(name)
                 continue
-            if payload is None:
-                continue
-            self.store.set_record(user, payload["key"], payload["payload"])
-            self._mark_source(user, name)
-            report["refreshed"].append(name)
+            if payload is not None:
+                report["refreshed"].append(name)
 
         self._last[user.id] = time.time()
         return report
+
+    def _names_website(self, question: str) -> bool:
+        lowered = (question or "").lower()
+        return any(w in lowered for w in ("website", "notice", "circular", "page", "site"))
+
+    def _read_behind(self, user: Any, resolver: Any) -> None:
+        """Read the website on its own thread, one read per student at a time."""
+
+        key = getattr(user, "id", 0)
+        with self._lock:
+            busy = self.__dict__.setdefault("_behind", set())
+            if key in busy:
+                return
+            busy.add(key)
+
+        def run() -> None:
+            try:
+                self._read_source(user, "website", self._refresh_website, resolver)
+            except Exception:  # noqa: BLE001 - the copy already held still answers
+                pass
+            finally:
+                with self._lock:
+                    busy.discard(key)
+
+        threading.Thread(target=run, name="campus-pu-website", daemon=True).start()
 
     def _read_within(
         self, reader: Callable[..., Any], user: Any, resolver: Any, timeout: float
@@ -439,10 +523,7 @@ class Refresher:
         owner = self.store.phone_owner()
         if owner is None or owner.id != getattr(user, "id", None):
             return None
-        try:
-            messages = link.new_messages()
-        except Exception:  # noqa: BLE001 - the phone is optional
-            messages = []
+        messages = link.new_messages()
         # The files that came with the messages are read and remembered
         # whichever way they arrived: the ones the linked phone dropped
         # in its folder, and the ones Meta's webhook delivered.
@@ -1023,6 +1104,37 @@ class Refresher:
             return True
         return (time.time() - last) >= interval
 
+    def snapshot(self) -> dict[str, Any]:
+        """What the assistant knows about its own reading, right now.
+
+        This is the difference between an assistant that says it is
+        working and one that is.  A student looking at a chat page
+        cannot tell a live assistant from a dead one by reading the
+        answers -- both look finished -- so the page asks this and shows
+        the answer: which sources have been read, when the last one was
+        read, and how long ago that was.  A record that was read two
+        seconds ago is a record that is current, and the page can say
+        so instead of leaving the student to believe it.
+
+        """
+
+        with self._lock:
+            sources: dict[str, dict[str, Any]] = {}
+            for (user_id, name), read_at in self._last_source.items():
+                # The most recent read of a source is the one the student
+                # is told about: a source is read the same way for every
+                # account, so the newest clock is the honest one.
+                seen = sources.get(name)
+                if seen is None or read_at > seen["read_at"]:
+                    sources[name] = {
+                        "read_at": read_at,
+                    }
+        return {
+            "interval": SOURCE_INTERVALS,
+            "sources": sources,
+            "last_report": self._last_report,
+        }
+
     def refresh_due_accounts(self, interval: float) -> list[dict[str, Any]]:
         """Refresh every account that has connectors and is due."""
 
@@ -1038,6 +1150,16 @@ class Refresher:
                 reports.append({"user_id": user.id, "error": str(error)[:200]})
                 continue
             reports.append({"user_id": user.id, **report})
+        # The last pass is kept with its own time, because the page asks
+        # whether the assistant is alive and "it answered three times and
+        # the third was two seconds ago" is an answer a student can act on.
+        with self._lock:
+            self._last_report = {
+                "at": time.time(),
+                "passes": self._passes + 1,
+                "accounts": len(reports),
+            }
+            self._passes += 1
         return reports
 
 
@@ -1097,13 +1219,17 @@ class PhoneWatcher:
 
     def _run(self) -> None:
         while not self._stop.is_set():
+            started = time.monotonic()
             try:
                 self._pass()
             except Exception:  # noqa: BLE001 - the thread must survive a bad pass
                 pass
-            # Waiting on the event rather than on sleep means a stop is
-            # immediate instead of up to a full interval away.
-            self._stop.wait(self.interval)
+            # Keep the configured interval start-to-start; waiting a full
+            # interval after a slow pass would silently make the cadence
+            # longer than the setting. If a pass overruns, start the next
+            # one immediately, while the stop event remains responsive.
+            remaining = max(0.0, self.interval - (time.monotonic() - started))
+            self._stop.wait(remaining)
 
     def _pass(self) -> None:
         """One turn: keep the bridge alive, then read what came in."""
@@ -1128,16 +1254,20 @@ class PhoneWatcher:
 class BackgroundRefresher:
     """The thread that keeps the records fresh while the service is up.
 
-    It sleeps between passes rather than spinning: the sources are
-    somebody else's servers, and asking SIMS or Google for the same
-    record every few seconds would be rude and slow.  The interval is
-    the one in the settings, and it is long by default -- a student's
-    own record does not change minute by minute.
+    It checks each connected source on the configured schedule. The
+    default is ten seconds; individual failures are reported separately,
+    and remote services can still be slow, unavailable, or rate-limited.
     """
 
-    def __init__(self, refresher: Refresher, interval: float = 900.0) -> None:
+    def __init__(self, refresher: Refresher, interval: float = 10.0) -> None:
         self.refresher = refresher
-        self.interval = max(30.0, float(interval))
+        #: The floor is ten seconds and not thirty.  A thirty-second floor
+        #: quietly overrode any shorter setting, so a student who asked for
+        #: the record every ten seconds was silently given thirty -- and the
+        #: promise the assistant makes is ten.  Two seconds is enough to
+        #: keep a busy machine from spinning, and anything below it is a
+        #: setting that would not be honoured rather than one that is.
+        self.interval = max(2.0, float(interval))
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
@@ -1168,13 +1298,16 @@ class BackgroundRefresher:
 
     def _run(self) -> None:
         while not self._stop.is_set():
+            started = time.monotonic()
             try:
                 self.refresher.refresh_due_accounts(self.interval)
             except Exception:  # noqa: BLE001 - the thread must survive a bad pass
                 pass
-            # Waiting on the event rather than on sleep means a stop is
-            # immediate instead of up to a full interval away.
-            self._stop.wait(self.interval)
+            # Keep the configured interval start-to-start. A slow pass
+            # consumes its own time instead of adding a second full wait.
+            # If it overruns, the next pass starts immediately.
+            remaining = max(0.0, self.interval - (time.monotonic() - started))
+            self._stop.wait(remaining)
 
 
 def match_webhook_owner(

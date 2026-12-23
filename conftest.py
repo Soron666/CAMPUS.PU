@@ -27,6 +27,9 @@ from pathlib import Path
 # The open-web search is off for the test run, whatever the entry point.
 os.environ.setdefault("CAMPUS_PU_WEB_SEARCH", "0")
 
+# The student's own files (memory, profile, reminders) are kept away too.
+os.environ["CAMPUS_PU_DATA_DIR"] = tempfile.mkdtemp(prefix="campus-pu-test-data-")
+
 # The suite gets its own accounts, in a temporary directory, before any
 # settings are built: the default is worked out when the settings are
 # first built, so this has to happen before the first import of

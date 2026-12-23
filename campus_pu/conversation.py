@@ -37,6 +37,7 @@ refusal threshold.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from typing import Any, Iterable
 
 import re
@@ -81,6 +82,11 @@ class Turn:
     answer: str = ""
     refused: bool = False
     sources: list[dict[str, Any]] = field(default_factory=list)
+    created_at: str = field(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat(timespec="seconds")
+    )
+    question_at: str = ""
+    answer_at: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -88,15 +94,23 @@ class Turn:
             "answer": self.answer,
             "refused": self.refused,
             "sources": self.sources,
+            "created_at": self.created_at,
+            "question_at": self.question_at,
+            "answer_at": self.answer_at,
         }
 
     @classmethod
     def from_dict(cls, payload: dict[str, Any]) -> "Turn":
+        created_at = str(payload.get("created_at") or "")
+        answer_at = str(payload.get("answer_at") or created_at)
         return cls(
             question=str(payload.get("question", "")),
             answer=str(payload.get("answer", "")),
             refused=bool(payload.get("refused", False)),
             sources=list(payload.get("sources") or []),
+            created_at=created_at or answer_at,
+            question_at=str(payload.get("question_at") or ""),
+            answer_at=answer_at,
         )
 
 
@@ -258,12 +272,18 @@ class Conversation:
         answer: str = "",
         refused: bool = False,
         sources: list[dict[str, Any]] | None = None,
+        question_at: str | None = None,
+        answer_at: str | None = None,
     ) -> Turn:
+        answered_at = answer_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
         turn = Turn(
             question=(question or "").strip(),
             answer=(answer or "").strip(),
             refused=bool(refused),
             sources=list(sources or []),
+            created_at=answered_at,
+            question_at=question_at or answered_at,
+            answer_at=answered_at,
         )
         self.turns.append(turn)
         if len(self.turns) > self.max_turns:

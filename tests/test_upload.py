@@ -219,7 +219,7 @@ class TestUploadEndpoint(UploadTestCase):
         super().setUp()
         from campus_pu.api.app import create_app
 
-        self.client = TestClient(create_app(self.settings))
+        self.client = TestClient(create_app(self.settings), base_url="http://localhost")
 
     def test_a_file_uploaded_through_the_api_is_saved_and_reported(self):
         payload = b"The CSE 322 lab is in room 441 every Tuesday at ten."

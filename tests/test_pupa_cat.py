@@ -238,7 +238,7 @@ class StoredThingsTest(PupaCatTest):
                 )
                 settings = self._settings(tmp)
                 store, user = self._store(tmp)
-                path = memory_path(settings.root / "data", str(user.id))
+                path = memory_path(settings.data_dir, str(user.id))
                 memory = TalkingMemory(path)
                 memory.remember("hw", "homework")
                 memory.remember("asg", "assignment")
@@ -352,7 +352,7 @@ def _client(tmp: str, settings=None):
             accounts_db=data / "accounts.db",
             accounts_key=data / "master.key",
         )
-    return TestClient(create_app(settings))
+    return TestClient(create_app(settings), base_url="http://localhost")
 
 
 class Sandbox(PupaCatTest):

@@ -71,7 +71,7 @@ class TestThePhoneCardAndTheListAgree(unittest.TestCase):
 
         from campus_pu.api.app import create_app
 
-        client = TestClient(create_app(settings_for(self.root)))
+        client = TestClient(create_app(settings_for(self.root)), base_url="http://localhost")
         response = client.post(
             "/signup",
             json={

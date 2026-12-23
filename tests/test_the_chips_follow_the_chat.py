@@ -130,7 +130,7 @@ class TestTheChipsAreAskedForWithTheChat(unittest.TestCase):
 
         from campus_pu.api.app import create_app
 
-        self.client = TestClient(create_app(self.settings))
+        self.client = TestClient(create_app(self.settings), base_url="http://localhost")
         self.client.post(
             "/signup",
             json={

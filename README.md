@@ -518,6 +518,18 @@ chat, the styles and the scripts are all in this folder.
   opens beside the conversation, with its section, its locator and the
   URL it came from. A citation that does not support the sentence is
   marked, and the passage still opens — you can see for yourself.
+* **The assistant polls every connected source on a ten-second schedule.**
+  This is its polling target, not a guarantee that a remote service will
+  respond or publish new data within ten seconds. The live bar reports the
+  time of the last successful read, so stale or unavailable sources are not
+  presented as current.
+* **The bar in the top bar says whether it is working**, with the
+  clock on it -- **live 4s ago**, or the truth when it is not.  A
+  working assistant and a dead one answer the same way, so the page
+  tells you which one you are talking to.
+* **Every message carries the time and the date it was asked at**, on
+  the face of it and in full in the tooltip, so a thread reads like a
+  record and not like a list.
 * **It holds the thread.** "What about the fees?" means the fees for
   whatever you were just discussing, and the conversation is carried into
   the answer.

@@ -125,6 +125,11 @@ def migrate_accounts(
 
     moved = {"users": 0, "connectors": 0, "conversations": 0, "records": 0, "sessions": 0}
     legacy_db = Path(legacy_db)
+    # With the data folder moved (the test suite), the project's own old
+    # accounts are a real student's and are left unread.
+    installed = Path(__file__).resolve().parent.parent / "data"
+    if os.environ.get("CAMPUS_PU_DATA_DIR") and legacy_db.resolve().parent == installed:
+        return moved
     if not legacy_db.exists():
         return moved
     try:

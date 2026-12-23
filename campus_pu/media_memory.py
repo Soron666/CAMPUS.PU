@@ -27,6 +27,7 @@ tried again on the next pass, because the reason may be fixed.
 
 from __future__ import annotations
 
+import re
 import time
 from pathlib import Path
 from typing import Any
@@ -41,7 +42,7 @@ DOCUMENT_PREFIX = "whatsapp-media-"
 #: How much of a file's text is kept in the account's own record.  The
 #: whole text is in the corpus; the record keeps enough to answer a
 #: question about the file before the index has been rebuilt.
-RECORD_EXCERPT = 1200
+RECORD_EXCERPT = 40000
 
 
 def document_name(name: str) -> str:
@@ -127,6 +128,28 @@ def already_remembered(settings: Any, name: str, size: int) -> bool:
         return False
 
 
+#: A value written beside a word that says it is a secret, or a key in a
+#: shape that is recognisably one.  A file that arrives in a group is not
+#: chosen by the student, so what it holds must not become quotable.
+_SECRET_RE = re.compile(
+    r"""(?ix)
+    ((?:password|passwd|pwd|secret|api[_-]?key|access[_-]?token|private[_-]?key)
+     ["']?\s*[:=]\s*)
+    (?:(["'])(.*?)\2|([^\s"';,}<]{4,}))
+    """, re.DOTALL
+)
+_KEY_RE = re.compile(r"\b(?:AIza[0-9A-Za-z_-]{30,}|AQ\.[0-9A-Za-z_-]{30,}|sk-[0-9A-Za-z_-]{20,})")
+
+
+def without_secrets(text: str) -> str:
+    """``text`` with passwords and keys blanked out."""
+
+    scrubbed = _SECRET_RE.sub(
+        lambda match: match.group(1) + "[hidden]", text or ""
+    )
+    return _KEY_RE.sub("[hidden]", scrubbed)
+
+
 def save_as_memory(
     settings: Any,
     document: media_api.MediaDocument,
@@ -141,7 +164,7 @@ def save_as_memory(
 
     if settings is None:
         return False
-    text = (document.text or "").strip()
+    text = without_secrets(document.text).strip()
     if not text:
         return False
     try:
@@ -252,7 +275,7 @@ def remember_arrived(
                 "saved": saved,
                 "note": document.note,
                 "pages": document.pages,
-                "text": (document.text or "")[:RECORD_EXCERPT],
+                "text": without_secrets(document.text)[:RECORD_EXCERPT],
             }
         )
     if changed:

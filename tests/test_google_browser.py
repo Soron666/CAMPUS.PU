@@ -365,7 +365,7 @@ class TestThePanelSeesTheSignIn(unittest.TestCase):
         self.settings.embedding_backend = "hash"
         self.settings.llm_provider = "extractive"
         build_corpus(self.settings)
-        self.client = TestClient(create_app(self.settings))
+        self.client = TestClient(create_app(self.settings), base_url="http://localhost")
 
     def tearDown(self) -> None:
         try:

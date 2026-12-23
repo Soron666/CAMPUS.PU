@@ -42,7 +42,7 @@ class TestWhichCopyThisIs(unittest.TestCase):
         # The client is entered, so that the service's shutdown runs: the
         # account database is closed with the service, and a file that is
         # still open cannot be removed on Windows.
-        self.client = TestClient(create_app(self.settings))
+        self.client = TestClient(create_app(self.settings), base_url="http://localhost")
         self.client.__enter__()
 
     def tearDown(self):

@@ -289,6 +289,50 @@ def _sse(event: str, payload: dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
 
+def _live_status(
+    snapshot: dict[str, Any], interval: float, now: float | None = None
+) -> dict[str, Any]:
+    """Separate successful source freshness from background-worker liveness."""
+
+    current = time.time() if now is None else float(now)
+    interval = float(interval)
+    report = snapshot.get("last_report") or {}
+    pass_at = float(report["at"]) if report.get("at") else None
+    pass_age = max(0.0, current - pass_at) if pass_at is not None else None
+    sources = snapshot.get("sources") or {}
+    reads = [
+        float(info["read_at"])
+        for info in sources.values()
+        if isinstance(info, dict) and info.get("read_at")
+    ]
+    read_at = max(reads) if reads else None
+    read_age = max(0.0, current - read_at) if read_at is not None else None
+    fresh = read_age is not None and read_age <= interval * 3
+    worker_live = pass_age is not None and pass_age <= interval * 3
+    source_status = {}
+    for name, info in sources.items():
+        stamp = float(info["read_at"]) if info.get("read_at") else None
+        age = max(0.0, current - stamp) if stamp is not None else None
+        source_status[name] = {
+            "seconds_ago": round(age, 1) if age is not None else None,
+            "live": age is not None and age <= interval * 3,
+            "idle": bool(info.get("idle", False)),
+        }
+    return {
+        "live": fresh,
+        "interval": interval,
+        "last_pass_at": pass_at,
+        "last_pass_seconds_ago": round(pass_age, 1) if pass_age is not None else None,
+        "worker_live": worker_live,
+        "worker_seconds_ago": round(pass_age, 1) if pass_age is not None else None,
+        "last_read_at": read_at,
+        "last_read_seconds_ago": round(read_age, 1) if read_age is not None else None,
+        "passes": report.get("passes", 0),
+        "accounts": report.get("accounts", 0),
+        "sources": source_status,
+    }
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Build the FastAPI application."""
 
@@ -476,7 +520,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         from ..memory import TalkingMemory, memory_path
 
         try:
-            path = memory_path(settings.root / "data", str(user.id))
+            path = memory_path(settings.data_dir, str(user.id))
             return TalkingMemory(path)
         except Exception:  # noqa: BLE001 - a memory that cannot be read is not a failure
             return None
@@ -502,7 +546,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         from ..profile import Profile, profile_path
 
         try:
-            return Profile(profile_path(settings.root / "data", str(user.id)))
+            return Profile(profile_path(settings.data_dir, str(user.id)))
         except Exception:  # noqa: BLE001 - a profile that cannot be read is empty
             return None
 
@@ -514,7 +558,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         from ..reminders import ReminderStore, reminders_path
 
         try:
-            return ReminderStore(reminders_path(settings.root / "data", str(user.id)))
+            return ReminderStore(reminders_path(settings.data_dir, str(user.id)))
         except Exception:  # noqa: BLE001 - no reminders if the file cannot be read
             return None
 
@@ -1005,6 +1049,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         from . import access
 
+        refused = access.why_the_browser_request_is_refused(request, settings.access_password)
+        if refused:
+            return JSONResponse({"detail": refused}, status_code=403)
+
         if not access.the_request_is_allowed(request, settings.access_password):
             return JSONResponse(
                 {
@@ -1242,6 +1290,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         surprise_asked = bool(_SURPRISE_RE.match(question or ""))
 
         def events() -> Iterator[str]:
+            question_at = datetime.datetime.now(datetime.timezone.utc).isoformat(
+                timespec="seconds"
+            )
             # A fact about the student comes before a word lesson,
             # because "forget my name" is about the student and "forget
             # hw" is about a word, and the two are told apart by what
@@ -1305,7 +1356,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                             "refused": False,
                             "personal": True,
                         }
-                        conversation.add(spoken, result.text, False, sources)
+                        conversation.add(spoken, result.text, False, sources, question_at=question_at)
                         _remember_conversation(user, payload.session_id, conversation)
                         yield _sse("meta", {"sources": sources})
                         yield _sse("done", {"answer": answer})
@@ -1370,6 +1421,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         str(answer.get("answer", "")),
                         bool(answer.get("refused", False)),
                         list(answer.get("sources") or []),
+                        question_at=question_at,
                     )
                     # A signed-in student's chat is written to their
                     # account as it happens, so the thread is there when
@@ -1934,6 +1986,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # The line the student typed is handed to the command: a command
         # that is asked about something -- "everything about CSE401" --
         # finds the subject of the request in it.
+        question_at = datetime.datetime.now(datetime.timezone.utc).isoformat(
+            timespec="seconds"
+        )
         result = command.run(records, (payload.text or payload.question or "").strip())
 
         # The command is part of the conversation too: the student asked
@@ -1955,6 +2010,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "authority": "personal",
                 }
             ],
+            question_at=question_at,
         )
         _remember_conversation(user, payload.session_id, conversation)
 
@@ -2658,7 +2714,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # word is not a question to be tailored.
         if payload.live and len(text) < tailor.LIVE_MINIMUM:
             model = None
-        elif payload.live:
+        elif payload.live and model is not None:
             model.timeout = tailor.LIVE_TIMEOUT_SECONDS
 
         written = tailor.offers(model, text, context)
@@ -2920,6 +2976,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "provider": provider,
             "model": model,
         }
+
+    @app.get("/api/live")
+    def live() -> dict[str, Any]:
+        """Is the assistant reading right now, and what did it last read?
+
+        A student cannot tell a live assistant from a dead one by reading
+        its answers: both look finished and both are plausible.  So the
+        page asks this instead and says what it hears -- **live**, with the
+        clock -- or the truth when it is not.  It costs one dictionary read
+        and no I/O, so it can be asked every few seconds without being a
+        cost of its own.
+
+        A record read seconds ago is a record that is current, and the page
+        is entitled to say so rather than leaving the student to assume it.
+        """
+
+        import time as _time
+
+        refresher = getattr(accounts, "refresher", None)
+        if refresher is None:
+            return {"live": False, "reason": "the refresher has not been built"}
+        try:
+            snap = refresher.snapshot()
+        except Exception as error:  # noqa: BLE001 - a fault is reported, not hidden
+            return {"live": False, "reason": str(error)[:200]}
+
+        interval = float(getattr(settings, "connector_refresh_seconds", 10) or 10)
+        return _live_status(snap, interval)
 
     @app.get("/corpus")
     def corpus() -> dict[str, Any]:

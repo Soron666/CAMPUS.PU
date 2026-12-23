@@ -51,7 +51,7 @@ def pid_path(settings: Any) -> Path:
     copies sharing one pid file would stop each other's service.
     """
 
-    return Path(settings.root) / "data" / "server.pid"
+    return settings.data_dir / "server.pid"
 
 
 def write_pid(settings: Any) -> None:

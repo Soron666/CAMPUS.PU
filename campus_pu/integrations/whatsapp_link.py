@@ -200,7 +200,7 @@ class WhatsAppLink:
     def _master_key(self) -> bytes | None:
         try:
             return secret_box.load_or_create_master_key(
-                Path(self.settings.root) / "data" / "master.key"
+                self.settings.data_dir / "master.key"
             )
         except Exception:  # noqa: BLE001 - the link is optional
             return None

@@ -14,7 +14,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from campus_pu.config import Settings
-from campus_pu.conversation import Conversation, is_follow_up
+from campus_pu.conversation import Conversation, Turn, is_follow_up
 from campus_pu.corpus.pipeline import build_corpus
 from campus_pu.grounding.answerer import build_assistant
 from campus_pu.llm.prompts import build_grounded_prompt
@@ -83,6 +83,47 @@ class TestConversation(unittest.TestCase):
 
         self.assertEqual(len(store.session_ids()), 2)
         self.assertNotIn("a", store.session_ids())
+
+
+class TestConversationTimestamps(unittest.TestCase):
+    def test_new_turn_has_an_iso_timestamp(self):
+        from datetime import datetime
+
+        turn = Conversation().add("Question?")
+        stamp = turn.to_dict()["created_at"]
+        self.assertTrue(stamp)
+        self.assertIsNotNone(datetime.fromisoformat(stamp).tzinfo)
+
+    def test_history_round_trip_keeps_the_original_timestamp(self):
+        turn = Conversation().add("Question?", "Answer.")
+        restored = Turn.from_dict(turn.to_dict())
+        self.assertEqual(restored.created_at, turn.created_at)
+
+    def test_question_and_answer_times_round_trip_separately(self):
+        question_at = "2026-12-23T14:00:00+00:00"
+        answer_at = "2026-12-23T14:00:08+00:00"
+        turn = Conversation().add(
+            "Question?", "Answer.", question_at=question_at, answer_at=answer_at
+        )
+        restored = Turn.from_dict(turn.to_dict())
+        self.assertEqual(restored.question_at, question_at)
+        self.assertEqual(restored.answer_at, answer_at)
+        self.assertEqual(restored.created_at, answer_at)
+
+    def test_legacy_history_does_not_fabricate_a_timestamp(self):
+        turn = Turn.from_dict({"question": "Older question?", "answer": "Older answer."})
+        self.assertEqual(turn.created_at, "")
+        self.assertEqual(turn.question_at, "")
+        self.assertEqual(turn.answer_at, "")
+
+    def test_legacy_single_timestamp_is_only_used_for_the_answer(self):
+        turn = Turn.from_dict({
+            "question": "Older question?",
+            "answer": "Older answer.",
+            "created_at": "2026-12-23T14:00:08+00:00",
+        })
+        self.assertEqual(turn.question_at, "")
+        self.assertEqual(turn.answer_at, "2026-12-23T14:00:08+00:00")
 
 
 class TestPromptWithConversation(unittest.TestCase):

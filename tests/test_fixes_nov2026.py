@@ -242,7 +242,7 @@ class DeleteChatTest(unittest.TestCase):
             # deleted, and the scratch directory could not be cleaned up
             # afterwards -- which looked like a failure of the test
             # rather than of the cleanup.
-            with TestClient(app) as client:
+            with TestClient(app, base_url="http://localhost") as client:
                 client.post(
                     "/signup",
                     json={"name": "A", "email": "a@example.com", "password": "correct horse 1"},
@@ -348,7 +348,7 @@ class PasteKeyInUiTest(unittest.TestCase):
         os.environ["CAMPUS_PU_WARMUP"] = "0"
         with tempfile.TemporaryDirectory() as tmp:
             settings = Settings.from_env(root=Path(tmp), llm_provider="extractive")
-            client = TestClient(create_app(settings))
+            client = TestClient(create_app(settings), base_url="http://localhost")
 
             bad = LLMResult(ok=False, error="HTTP 400: API key not valid")
             good = LLMResult(ok=True, text="ok")

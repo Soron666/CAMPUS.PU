@@ -59,6 +59,9 @@
     newChat: document.getElementById("newChat"),
     history: document.getElementById("history"),
     corpusStat: document.getElementById("corpusStat"),
+    liveBar: document.getElementById("liveBar"),
+    liveDot: document.getElementById("liveDot"),
+    liveText: document.getElementById("liveText"),
     statusPill: document.getElementById("statusPill"),
     drawer: document.getElementById("drawer"),
     drawerTitle: document.getElementById("drawerTitle"),
@@ -2326,21 +2329,75 @@
     el.scrim.classList.remove("on");
   }
 
-  // ── messages ─────────────────────────────────────────────
-  function addUserMessage(text) {
+  // ── messages ─────────────────────────────────────
+
+  // A time and a date on every message, because "what did I ask about
+  // the exam on Tuesday" needs the asking to be dated.  The stamp is
+  // written once, when the message is made, so a scroll back through an
+  // hour of conversation reads like a record and not like a list.
+  //
+  // The short time is on the face of it and the full moment is in the
+  // tooltip: a thread of one hour does not want the date sixty times,
+  // and a thread of three days does not want to lose it.
+  function timeOfDay(when) {
+    var d = when ? new Date(when) : new Date();
+    try {
+      return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    } catch (e) {
+      return d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes();
+    }
+  }
+
+  // The same moment written out in full, for the tooltip.
+  function fullMoment(when) {
+    var d = when ? new Date(when) : new Date();
+    var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday",
+                "Friday", "Saturday"];
+    var months = ["January", "February", "March", "April", "May", "June",
+                  "July", "August", "September", "October", "November",
+                  "December"];
+    return days[d.getDay()] + ", " + d.getDate() + " " + months[d.getMonth()] +
+      " " + d.getFullYear() + ", " + timeOfDay(d);
+  }
+
+  // A stamp carries its own moment to the browser as a machine-readable
+  // datetime, so the time a student sees is also the time a script can
+  // read.  The element is the caller's: the caller decides where it sits.
+  function stamp(node, when, notRecorded) {
+    if (notRecorded) {
+      node.textContent = "time not saved";
+      node.title = "This conversation was saved before message timestamps were recorded.";
+      return node;
+    }
+    var d = when ? new Date(when) : new Date();
+    // The clock is written into the node as well as into its title:
+    // a stamp whose text is empty is a gap in the thread, and the
+    // student reads the words before they read the tooltip.
+    node.textContent = timeOfDay(d);
+    node.title = fullMoment(d);
+    node.setAttribute("datetime", d.toISOString());
+    return node;
+  }
+  // ── messages ─────────────────────────────────────
+  function addUserMessage(text, when, restored) {
     var wrap = elFrom("div", "msg msg-user");
+    var head = elFrom("div", "user-head");
+    head.appendChild(elFrom("div", "user-name", "You"));
+    head.appendChild(stamp(elFrom("div", "msg-time"), when || Date.now(), !!restored && !when));
+    wrap.appendChild(head);
     wrap.appendChild(elFrom("div", "bubble", escapeHtml(text)));
     el.thread.appendChild(wrap);
     scrollToEnd();
   }
 
-  function addBotMessage() {
+  function addBotMessage(when, restored) {
     var wrap = elFrom("div", "msg msg-bot");
     var head = elFrom("div", "bot-head");
     head.appendChild(elFrom("div", "bot-mark", "C"));
     head.appendChild(elFrom("div", "bot-name", "CAMPUS.PU"));
     var tag = elFrom("div", "bot-tag", "reading the corpus");
     head.appendChild(tag);
+    head.appendChild(stamp(elFrom("div", "msg-time"), when || Date.now(), !!restored && !when));
     wrap.appendChild(head);
 
     var body = elFrom("div", "answer");
@@ -3671,8 +3728,8 @@
       .then(function (r) { return r.json(); })
       .then(function (data) {
         (data.turns || []).forEach(function (turn) {
-          addUserMessage(turn.question);
-          var bot = addBotMessage();
+          addUserMessage(turn.question, turn.question_at, true);
+          var bot = addBotMessage(turn.answer_at, true);
           bot.body.innerHTML = renderAnswer(turn.answer || "");
           bot.tag.textContent = turn.refused ? "not in the corpus" : "answered";
           if (turn.sources && turn.sources.length) {
@@ -3806,6 +3863,81 @@
     openPupaPanel();
   });
 
+  // -- is it working? ----------------------------------------
+  //
+  // The question a student has while an assistant is quiet is not "is it
+  // answering well" but "is it still there".  The service answers that
+  // on /api/live: what it read, when it read it, and how many passes it
+  // has made.  The bar says what it hears, in words, with the clock.
+  //
+  // It is polled on the same clock the service reads on, so the answer
+  // is never older than the thing it describes -- and it stops when the
+  // page is hidden, because a pulse nobody is looking at is paint spent
+  // on nothing.
+  var liveTimer = null;
+
+  function agoLabel(seconds) {
+    if (seconds === null || seconds === undefined) return "";
+    if (seconds < 60) return Math.max(0, Math.round(seconds)) + "s ago";
+    var minutes = Math.round(seconds / 60);
+    if (minutes < 60) return minutes + "m ago";
+    var hours = Math.round(minutes / 60);
+    if (hours < 24) return hours + "h ago";
+    return Math.round(hours / 24) + "d ago";
+  }
+
+  function pollLive() {
+    if (document.hidden) return;
+    if (!el.liveBar) return;
+    fetch("/api/live", { headers: { Accept: "application/json" } })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        el.liveBar.hidden = false;
+        var live = !!data.live;
+        el.liveBar.classList.toggle("live", live);
+        el.liveBar.classList.toggle("stale", !live);
+        // The words carry the fact and the dot carries the feeling.  A
+        // student who cannot see the dot still reads the sentence.
+        var worker = data.worker_live ? "background worker running" :
+          "background worker not recently active";
+        if (live) {
+          var age = agoLabel(data.last_read_seconds_ago);
+          el.liveText.textContent = age ? "live " + age : "live";
+          el.liveBar.title =
+            "At least one source was successfully read " + (age || "just now") +
+            ". The background worker is " + (data.worker_live ? "running" : "not recently active") +
+            "; the polling target is every " + Math.round(data.interval || 10) + "s.";
+        } else {
+          var why = data.reason || (data.last_read_seconds_ago !== null &&
+            data.last_read_seconds_ago !== undefined
+            ? "last successful source read " + agoLabel(data.last_read_seconds_ago)
+            : "no successful source read yet");
+          el.liveText.textContent = why;
+          el.liveBar.title =
+            "The source data is not recently confirmed: " + why +
+            ". The " + worker + ".";
+        }
+      })
+      .catch(function () {
+        // The service is not answering.  That is worth saying rather
+        // than leaving a green dot on a page nobody is reading.
+        if (!el.liveBar) return;
+        el.liveBar.hidden = false;
+        el.liveBar.classList.remove("live");
+        el.liveBar.classList.add("stale");
+        el.liveText.textContent = "offline";
+        el.liveBar.title = "The service is not answering.";
+      });
+  }
+
+  function watchLive() {
+    if (liveTimer) return;
+    // Half the reading interval, so the answer is never more than one
+    // read behind and a stop is seen within a couple of seconds.
+    liveTimer = setInterval(pollLive, 5000);
+    setTimeout(pollLive, 1200);
+  }
+
   function watchForNotices() {
     if (learn.timers.length) return;
     // A message that arrives in a group is a question that is being
@@ -3823,6 +3955,9 @@
     setTimeout(pollCorpus, 5000);
     setTimeout(pollActivity, 9000);
     setTimeout(pollSurprise, 12000);
+    // The bar is started here and not behind a click, because "is it
+    // working" is the question asked before anything is asked of it.
+    watchLive();
   }
 
   // What PUPA has been reading, in her own words.
@@ -6085,4 +6220,18 @@
       if (gateEmail) gateEmail.focus();
     }
   }
+})();
+
+/* The date and time in the top bar. */
+(function () {
+  var clock = document.getElementById("clock");
+  if (!clock) return;
+  function tick() {
+    clock.textContent = new Date().toLocaleString("en-GB", {
+      weekday: "short", day: "numeric", month: "short", year: "numeric",
+      hour: "numeric", minute: "2-digit", hour12: true
+    });
+  }
+  tick();
+  setInterval(tick, 1000);
 })();

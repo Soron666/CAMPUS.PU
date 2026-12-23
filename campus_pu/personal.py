@@ -52,8 +52,6 @@ from .integrations.google_pages import course_is
 from .kinds import loose_kind
 from .refresh import SOURCE_INTERVALS as _SOURCE_INTERVALS
 from . import scope
-from .scope import COURSE_CODE_RE as _CODE_RE
-from .scope import SPACED_COURSE_CODE_RE as _CODE_SPACED_RE
 from .textproc import content_tokens, stem
 
 #: Which subjects a question can be about, and the words that mean it.
@@ -1075,6 +1073,10 @@ UNIVERSITY_FRAMING = (
     "which office",
     "who is the",
     "where can i",
+    # "How do I drop a course?" asks for the university's procedure.
+    # A question naming the student's own record ("how can I see my
+    # results") is caught by the record phrases before this list.
+    "how do i", "how can i", "how to",
     # A hypothetical is a rule, not a fact about the student.  "What
     # happens if I fail a course?" asks what the university does, and
     # the university is the only one who knows.
@@ -1399,6 +1401,45 @@ def _asks_about_a_service(question: str) -> bool:
         if any(phrase in lowered for phrase in ("what's new", "whats new", "what is new")):
             return True
     return False
+
+
+def _file_passages(
+    media: list[dict[str, Any]], question: str, *, budget: int = 9000, size: int = 1500
+) -> list[str]:
+    """Every file's name, then the parts of the files that fit the question.
+
+    The whole of every file does not fit a prompt, and the top of each one
+    is not where the answer usually is, so the files are cut into
+    overlapping pieces and the best-matching pieces are kept.
+    """
+
+    words = {
+        word for word in re.findall(r"[\w\u0980-\u09FF]+", (question or "").lower()) if len(word) > 2
+    }
+    files: dict[str, dict[str, Any]] = {}
+    for item in media:
+        if item.get("name"):
+            files[str(item["name"])] = item
+    lines: list[str] = []
+    pieces: list[tuple[int, int, int, str, str]] = []
+    for order, (name, item) in enumerate(files.items()):
+        note = str(item.get("note") or "")
+        lines.append(f"File: {name}" + (f" -- {note}" if note else ""))
+        text = str(item.get("text") or "")
+        for start in range(0, len(text), size - 300):
+            piece = text[start:start + size]
+            found = f"{name} {piece}".lower()
+            score = sum(1 for word in words if word in found)
+            pieces.append((-score, start if not score else 0, order, name, piece))
+            if start + size >= len(text):
+                break
+    used = 0
+    for _score, _start, _order, name, piece in sorted(pieces, key=lambda p: p[:3]):
+        if used + len(piece) > budget:
+            continue
+        used += len(piece)
+        lines.append(f"From {name}:\n{piece}")
+    return lines
 
 
 def _is_personal(question: str) -> bool:
@@ -3524,19 +3565,7 @@ class PersonalResolver:
         # group's chatter.
         media = [item for item in (record.get("media") or []) if isinstance(item, dict)]
         if media:
-            lines = []
-            for item in media:
-                name = str(item.get("name") or "")
-                if not name:
-                    continue
-                head = f"File: {name}"
-                note = str(item.get("note") or "")
-                if note:
-                    head += f" -- {note}"
-                lines.append(head)
-                text = str(item.get("text") or "")
-                if text:
-                    lines.append(text)
+            lines = _file_passages(media, question)
             if lines:
                 add(
                     "The files from your groups",
@@ -3860,10 +3889,7 @@ class PersonalResolver:
         the service's memory.
         """
 
-        root = getattr(self.settings, "root", None)
-        if root is None:
-            return Path("data")
-        return Path(root) / "data"
+        return getattr(self.settings, "data_dir", None) or Path("data")
 
     def _profile_facts(self) -> list[dict[str, Any]]:
         """What the student has told PUPA about herself."""

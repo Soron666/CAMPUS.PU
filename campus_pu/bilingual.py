@@ -148,8 +148,6 @@ GLOSSARY: dict[str, tuple[str, ...]] = {
     "শিক্ষা": ("education", "academic"),
     "স্কলারশিপ": ("scholarship",),
     "স্টাইপেন্ড": ("stipend",),
-    "টিউশন": ("tuition",),
-    "ভর্তির": ("admission",),
     "সিট": ("seat",),
     "ফেস্ট": ("fest",),
     "উদ্বোধন": ("inauguration",),
@@ -210,7 +208,6 @@ GLOSSARY: dict[str, tuple[str, ...]] = {
     "অভিজ্ঞ": ("experienced",),
     "সুযোগ": ("opportunity",),
     "সুবিধা": ("facility", "benefit"),
-    "ছুটির": ("leave",),
     # -- health and contact ----------------------------------------------
     # These are the words a student reaches for when something has
     # happened, and they are the words the corpus uses when it says

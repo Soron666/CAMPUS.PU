@@ -352,7 +352,7 @@ class TestTheCollectorsCanBeConnected(unittest.TestCase):
             accounts_db=data / "accounts.db",
             accounts_key=data / "master.key",
         )
-        return TestClient(create_app(settings))
+        return TestClient(create_app(settings), base_url="http://localhost")
 
     def _signed_in(self, client) -> None:
         client.post("/signup", json={

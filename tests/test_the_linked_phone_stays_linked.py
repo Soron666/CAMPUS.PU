@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from campus_pu.config import Settings
@@ -49,6 +50,7 @@ class TestALinkedPhoneStaysLinked(unittest.TestCase):
         (self.link.session_dir / "creds.json").write_text("{}", encoding="utf-8")
         self.assertTrue(self.link.session_exists())
 
+    @mock.patch.object(WhatsAppLink, "installed", new=True)
     def test_the_status_says_linked_when_the_bridge_is_not_running(self):
         # The bridge is not running (no process), but the session is on
         # disk.  The status must say the phone is linked, not "not
@@ -59,6 +61,7 @@ class TestALinkedPhoneStaysLinked(unittest.TestCase):
         self.assertTrue(status.linked, status.note)
         self.assertIn(status.state, ("connected", "linked", "stopped"))
 
+    @mock.patch.object(WhatsAppLink, "installed", new=True)
     def test_a_stopped_bridge_with_a_session_says_linked(self):
         # The bridge wrote "connected" to the status file and then died.
         # The phone is still linked: the session is on disk.

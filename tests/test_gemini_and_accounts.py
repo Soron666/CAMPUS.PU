@@ -145,7 +145,7 @@ class ConversationStoreTest(unittest.TestCase):
         # shutdown runs and the account database is closed with it.  On
         # Windows an open database file cannot be deleted, and the
         # scratch directory could not be cleaned up afterwards.
-        return TestClient(create_app(settings))
+        return TestClient(create_app(settings), base_url="http://localhost")
 
     def test_a_signed_in_students_chats_survive_a_restart_of_the_service(self):
         """The chat is on disk, not only in the service's memory."""

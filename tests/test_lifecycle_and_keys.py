@@ -182,7 +182,7 @@ class TestTheService(unittest.TestCase):
     def test_this_machine_says_how_it_stops_the_service(self):
         text = describe_platform()
         self.assertTrue(text)
-        self.assertIn("console", text)
+        self.assertIn("console" if os.name == "nt" else "SIGINT", text)
 
 
 class TestTheIndexKeepsUpWithTheCorpus(unittest.TestCase):

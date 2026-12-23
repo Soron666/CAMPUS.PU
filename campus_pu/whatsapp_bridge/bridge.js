@@ -491,9 +491,11 @@ const MEDIA_SIZE_LIMIT = 25 * 1024 * 1024;
 const MEDIA_RUN_LIMIT = 60;
 let mediaDownloaded = 0;
 
-async function downloadMedia(sock, message, media) {
+async function downloadMedia(sock, message, media, isNew = false) {
   if (!MEDIA_DIR || !sock) return null;
-  if (mediaDownloaded >= MEDIA_RUN_LIMIT) return null;
+  // The limit is for the backlog only.  A file that has just been posted
+  // is always fetched, however many old ones came before it.
+  if (!isNew && mediaDownloaded >= MEDIA_RUN_LIMIT) return null;
   // A file that has been downloaded before is not downloaded again.
   const id = messageId(message);
   const known = id ? downloadedFiles.get(id) : null;
@@ -536,7 +538,7 @@ async function downloadMedia(sock, message, media) {
     const name = safeFileName(media.fileName, media.mimetype, message);
     const target = path.join(MEDIA_DIR, name);
     fs.writeFileSync(target, buffer);
-    mediaDownloaded += 1;
+    if (!isNew) mediaDownloaded += 1;
     const kept = {
       path: target,
       name: name,
@@ -1169,7 +1171,7 @@ async function main() {
                 (media.fileName || media.mimetype || "a file")
             );
           } else {
-            const kept = await downloadMedia(sock, message, media);
+            const kept = await downloadMedia(sock, message, media, settings.isNew);
             if (kept) {
               entry.media = kept.path;
               entry.media_name = kept.name;
@@ -1186,7 +1188,8 @@ async function main() {
     sock.ev.on("messages.upsert", async ({ messages, type }) => {
       const kind = type === "notify" || type === "append" ? "history" : "live";
       for (const message of messages) {
-        await takeMessage(sock, message, kind);
+        // "notify" is how the library marks a message that just arrived.
+        await takeMessage(sock, message, kind, { isNew: type === "notify" });
       }
       writeStatus();
     });

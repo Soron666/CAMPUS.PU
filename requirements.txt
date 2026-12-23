@@ -39,6 +39,13 @@ openpyxl>=3.1
 # just arrives without that information.
 pillow>=10.0
 
+# The test runner.  It is here and not in a requirements-dev.txt because
+# there is only one environment: `run_tests.py` runs pytest, and a student
+# who cloned this repository and ran it should be able to run the suite that
+# proves the thing works.  pytest was used by more than a thousand tests and
+# declared nowhere, so a fresh install could not run them.
+pytest>=8.0
+
 # Google Classroom connects with a Google address and a password, and
 # Google will not accept a sign-in that is asked for by a script: it
 # answers one with a captcha, and a captcha cannot be solved by a

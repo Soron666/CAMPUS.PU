@@ -65,7 +65,7 @@ class TestTheServiceSaysWhatWasLearnt(unittest.TestCase):
         settings.embedding_backend = "hash"
         settings.llm_provider = "extractive"
         build_corpus(settings)
-        cls.client = TestClient(create_app(settings))
+        cls.client = TestClient(create_app(settings), base_url="http://localhost")
         # One account for the whole class: the tests ask the same
         # service about the same student, and a second account would
         # only test that two accounts can exist.

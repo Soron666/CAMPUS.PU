@@ -44,7 +44,7 @@ class TestTheStudentsOwnRecord(unittest.TestCase):
         build_corpus(self.settings)
         from campus_pu.api.app import create_app
 
-        self.client = TestClient(create_app(self.settings))
+        self.client = TestClient(create_app(self.settings), base_url="http://localhost")
 
     def tearDown(self):
         try:
