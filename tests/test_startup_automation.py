@@ -49,6 +49,18 @@ class TestStartupAutomation(unittest.TestCase):
         self.assertNotIn('Register-ScheduledTask', self.setup)
         self.assertNotIn('HKLM:', self.setup)
 
+    def test_server_start_shortcut_installs_dependencies_and_reuses_the_launcher(self):
+        server_start = (ROOT / "start_server.bat").read_text(encoding="utf-8")
+
+        self.assertIn('call "%~dp0run_campus_pu.bat" serve', server_start)
+        self.assertIn('if /i "%CMD%"=="server" goto :serve', self.launcher)
+        self.assertIn(r'set "VENV_PY=%~dp0.venv\Scripts\python.exe"', self.launcher)
+        self.assertIn(
+            '"%PY%" -m pip install --disable-pip-version-check -r "%~dp0requirements.lock"',
+            self.launcher,
+        )
+        self.assertIn('if /i "%CMD%"=="serve"  goto :serve', self.launcher)
+
 
 if __name__ == "__main__":
     unittest.main()

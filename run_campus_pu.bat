@@ -151,6 +151,7 @@ if /i "%CMD%"=="setup" goto :setup
 if /i "%CMD%"=="doctor" goto :run
 if /i "%CMD%"=="ask"    goto :ask
 if /i "%CMD%"=="serve"  goto :serve
+if /i "%CMD%"=="server" goto :serve
 if /i "%CMD%"=="stop"   goto :stop
 if /i "%CMD%"=="test"   goto :test
 if /i "%CMD%"=="eval"   goto :eval
@@ -229,7 +230,7 @@ goto :done
 
 :usage
 echo.
-echo usage: run_campus_pu.bat [web^|chat^|ask "question"^|doctor^|setup^|serve^|stop^|test^|eval]
+echo usage: run_campus_pu.bat [web^|chat^|ask "question"^|doctor^|setup^|serve^|server^|stop^|test^|eval]
 echo.
 goto :done
 
