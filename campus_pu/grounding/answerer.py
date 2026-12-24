@@ -4099,14 +4099,18 @@ class GroundedAssistant:
             return None
         label = getattr(source, "label", "P1")
         title = getattr(source, "title", "") or "your record"
-        quoted = body[:1200]
+        asked = self._asked_words(
+            getattr(prepared, "question", "") or "",
+            getattr(prepared, "groups", None),
+        )
+        quoted = self._excerpt(body, asked, 1200)
         # The same rule as the other quotation: a passage that opens
         # with the name of the document does not have it said again.
         if title and quoted.startswith(title):
             quoted = quoted[len(title) :].lstrip(" :-:\n")
         return Answer(
             question=prepared.question,
-            text=f'Your {title} says [{label}]:\n\n{quoted}',
+            text=f"{title} [{label}]:\n\n{quoted}",
             refused=False,
             refusal_reason="",
             confidence=prepared.search.confidence,

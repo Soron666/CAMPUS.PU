@@ -35,11 +35,7 @@ class _Source(unittest.TestCase):
 
 
 class TestTheQuestionIsNeverLost(_Source):
-    """A typed question survives a send that cannot start yet.
-
-    send() returns early while an answer is being written.  Clearing the
-    composer before that call emptied the box for nothing.
-    """
+    """A typed question survives and queues when a turn is already active."""
 
     def test_the_composer_does_not_clear_before_send(self) -> None:
         parts = self.js.split('el.composer.addEventListener("submit"', 1)
@@ -51,6 +47,19 @@ class TestTheQuestionIsNeverLost(_Source):
     def test_send_is_the_one_place_the_draft_is_cleared(self) -> None:
         self.assertIn('el.input.value = "";', self.js)
 
+    def test_queued_questions_keep_their_chat_and_run_in_order(self) -> None:
+        self.assertIn("state.queuedQuestions.push({ question: question, sessionId: state.sessionId });", self.js)
+        drain = self.js.split("function runNextQueuedQuestion()", 1)[1].split("function send(", 1)[0]
+        self.assertIn("state.queuedQuestions.splice(index, 1)[0]", drain)
+        self.assertIn("send(queued.question, false)", drain)
+        self.assertIn("if (!state.busy) runNextQueuedQuestion();", drain)
+
+    def test_queue_is_announced_and_uses_the_existing_composer_control(self) -> None:
+        self.assertIn('id="queueStatus" role="status" aria-live="polite"', self.html)
+        self.assertIn("queueNextQuestion(question);", self.js)
+        self.assertNotIn("/api/scheduled-chat/", self.js)
+        self.assertNotIn("schedulePanel", self.js)
+
 
 class TestTheAnswerCanBeStopped(_Source):
     """One button is Send and then Stop, and stopping keeps the answer.
@@ -58,8 +67,29 @@ class TestTheAnswerCanBeStopped(_Source):
     An AbortController that nothing can reach is not a control.
     """
 
-    def test_the_send_button_can_stop_the_answer(self) -> None:
-        self.assertIn("if (state.busy) { stopAnswer(); return; }", self.js)
+    def test_the_send_button_queues_text_or_stops_when_empty(self) -> None:
+        self.assertIn("if (state.busy && !question) { stopAnswer(); return; }", self.js)
+        self.assertIn("if (state.busy) {", self.js)
+        self.assertIn("queueNextQuestion(question);", self.js)
+
+    def test_the_busy_control_is_enabled_for_queue_or_stop(self) -> None:
+        self.assertIn("var canStop = running && !!state.abort;", self.js)
+        self.assertIn("var queueing = running && hasDraft;", self.js)
+        self.assertIn("running ? (!hasDraft && !canStop) : !hasDraft", self.js)
+
+    def test_the_send_and_stop_labels_are_legible(self) -> None:
+        self.assertIn(".send .send-label {", self.css)
+        self.assertIn("display: inline;", self.css)
+        self.assertIn("min-width: 88px;", self.css)
+        self.assertIn(".send.is-stop {", self.css)
+        self.assertIn("height: 40px;", self.css)
+        self.assertIn(".send.is-stop .send-label", self.css)
+
+    def test_the_disabled_send_button_stays_clear_but_inactive(self) -> None:
+        disabled = self.css.split(".send:disabled {", 1)[1].split("\n}", 1)[0]
+        self.assertIn("background: var(--bg-hover);", disabled)
+        self.assertIn("color: var(--text-muted);", disabled)
+        self.assertIn("cursor: default;", disabled)
 
     def test_stop_is_exposed_on_the_button(self) -> None:
         self.assertIn('class="send-icon-stop"', self.html)

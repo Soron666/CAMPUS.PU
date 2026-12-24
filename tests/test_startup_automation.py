@@ -22,6 +22,11 @@ class TestStartupAutomation(unittest.TestCase):
         self.assertNotIn('python -m pip install', self.launcher.lower())
         self.assertNotIn('pip install -g', self.launcher.lower())
 
+    def test_pip_cache_and_temp_stay_on_the_project_drive(self):
+        self.assertIn('set "PIP_CACHE_DIR=%~dp0.cache\\pip"', self.launcher)
+        self.assertIn('set "TEMP=%~dp0.cache\\tmp"', self.launcher)
+        self.assertIn('set "TMP=%~dp0.cache\\tmp"', self.launcher)
+
     def test_bridge_dependencies_are_repaired_when_node_and_npm_exist(self):
         self.assertIn("where node", self.launcher)
         self.assertIn("where npm", self.launcher)

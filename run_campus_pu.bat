@@ -3,6 +3,14 @@ setlocal enabledelayedexpansion
 title CAMPUS.PU -- Presidency University, Department of CSE
 cd /d "%~dp0"
 
+rem Keep pip downloads and temporary extraction beside this project.
+rem This launcher may run from D: while C: is nearly full; using the
+rem system TEMP or pip cache would fail the repair before the app starts.
+set "PIP_CACHE_DIR=%~dp0.cache\pip"
+set "TEMP=%~dp0.cache\tmp"
+set "TMP=%~dp0.cache\tmp"
+if not exist "%TEMP%" mkdir "%TEMP%" >nul 2>&1
+
 rem ---------------------------------------------------------------------------
 rem  CAMPUS.PU launcher.
 rem

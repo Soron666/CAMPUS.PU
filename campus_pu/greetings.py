@@ -137,6 +137,7 @@ def normalise(text: str) -> str:
     """The message as it is matched: trimmed, unpunctuated, one space."""
 
     cleaned = (text or "").strip().lower()
+    cleaned = re.sub(r"[.,!?;:]+", " ", cleaned)
     cleaned = cleaned.strip(_EDGE_PUNCTUATION)
     return _WHITESPACE.sub(" ", cleaned)
 
@@ -162,6 +163,38 @@ def detect_greeting(text: str) -> Greeting | None:
                     matched=cleaned,
                     bangla=bool(_BANGLA.search(cleaned)),
                 )
+
+    # Natural openers often combine two greetings: "Hi, how are you?"
+    # or even "Hi, hello, how are you doing?".  Strip only whole leading
+    # greeting phrases, then accept the remainder only when it is one of
+    # the known how-are-you forms.  A real question after the greeting is
+    # still sent through normal retrieval.
+    remainder = cleaned
+    used_greeting = False
+    hello_phrases = sorted(GREETINGS["hello"], key=len, reverse=True)
+    for _ in range(4):
+        if used_greeting and remainder in GREETINGS["how_are_you"]:
+            return Greeting(
+                kind="how_are_you",
+                matched=cleaned,
+                bangla=bool(_BANGLA.search(cleaned)),
+            )
+        opener = next(
+            (phrase for phrase in hello_phrases
+             if remainder == phrase or remainder.startswith(phrase + " ")),
+            None,
+        )
+        if opener is None or remainder == opener:
+            break
+        remainder = remainder[len(opener):].strip()
+        used_greeting = True
+
+    if used_greeting and remainder in GREETINGS["how_are_you"]:
+        return Greeting(
+            kind="how_are_you",
+            matched=cleaned,
+            bangla=bool(_BANGLA.search(cleaned)),
+        )
     return None
 
 
@@ -233,7 +266,7 @@ def greeting_reply(greeting: Greeting) -> str:
                 "- **আপনার নিজের রেকর্ড** -- সাইন ইন করলে আপনার SIMS ফল, Classroom কাজ ও WhatsApp বার্তা"
             )
         return (
-            "I am ready, thank you -- the university's documents are loaded and I am listening.\n\n"
+            "I am doing well, thanks for asking -- and I am ready to help.\n\n"
             "Ask me about:\n\n" + _capability_list()
         )
 

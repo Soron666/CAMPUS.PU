@@ -28,6 +28,7 @@ from campus_pu.corpus.models import Chunk, Document
 from campus_pu.corpus.store import CorpusIndex
 from campus_pu.grounding.answerer import GroundedAssistant
 from campus_pu.llm.provider import LLMProvider, LLMResult
+from campus_pu.personal import PersonalContext, PersonalSource
 from campus_pu.retrieval.hybrid import HybridRetriever
 from campus_pu.textproc import content_tokens
 
@@ -137,6 +138,41 @@ class TestTheBackendFailureIsSaid(unittest.TestCase):
 
         answer = self._ask(BrokenProvider())
         self.assertTrue(answer.backend_notes)
+
+    def test_failed_backend_quotes_the_calendar_excerpt_not_the_file_list(self):
+        """The answer can sit beyond the first window of group files."""
+
+        calendar_line = (
+            "Classes start for Day & Evening Students: TEST-ONLY DATE 2027."
+        )
+        grouped_files = (
+            "File: Exam Notice.txt\n"
+            + ("Older unrelated notice: examination room and course list.\n" * 90)
+            + "From Academic Calendar_Tri_Spring 2027_Final.pdf:\n"
+            + "Presidency University Academic Calendar Spring 2027 (Trimester):\n"
+            + calendar_line
+        )
+        personal = PersonalContext(
+            sources=[
+                PersonalSource(
+                    label="P1",
+                    title="The files from your groups",
+                    text=grouped_files,
+                    origin="WhatsApp",
+                )
+            ],
+            personal_question=True,
+            personal_record_question=True,
+        )
+
+        answer = make_assistant(BrokenProvider()).ask(
+            "class start 2027", personal=personal
+        )
+
+        self.assertFalse(answer.failed)
+        self.assertIn(calendar_line, answer.text)
+        self.assertTrue(answer.text.startswith("The files from your groups [P1]:"))
+        self.assertLess(len(answer.text), len(grouped_files))
 
 
 class TestTheInterfaceSaysTheFailure(unittest.TestCase):

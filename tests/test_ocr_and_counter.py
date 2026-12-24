@@ -23,6 +23,7 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest import mock
 
 from campus_pu.corpus import ocr
 from campus_pu.corpus.loaders import _load_image_pages, load_document
@@ -128,13 +129,13 @@ class TestTheEngines(unittest.TestCase):
         self.assertEqual(report["available"], bool(report["engines"]))
 
     def test_reading_a_page_with_no_engine_raises_a_clear_error(self):
-        if ocr.available():
-            self.skipTest("this machine has an OCR engine")
-        with TemporaryDirectory() as folder:
-            target = Path(folder) / "page.png"
-            target.write_bytes(b"\x89PNG\r\n\x1a\n")
-            with self.assertRaises(RuntimeError):
-                ocr.read_image(target)
+        # Force the negative path so this test is stable on machines with OCR.
+        with mock.patch.object(ocr, "installed_engines", return_value=[]):
+            with TemporaryDirectory() as folder:
+                target = Path(folder) / "page.png"
+                target.write_bytes(b"\x89PNG\r\n\x1a\n")
+                with self.assertRaisesRegex(RuntimeError, "no OCR engine is installed"):
+                    ocr.read_image(target)
 
     def test_the_first_engine_that_answers_is_the_one_that_is_used(self):
         """The chain is OAR first, then Tesseract, and both see one picture."""

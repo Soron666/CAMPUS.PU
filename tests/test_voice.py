@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from campus_pu import voice
 
@@ -87,16 +88,12 @@ class TestCapability(unittest.TestCase):
 class TestTheVoiceIsOptional(unittest.TestCase):
     """Nothing here is allowed to break the assistant."""
 
-    def test_synthesising_without_a_voice_returns_nothing(self):
-        """No voice is not a crash: it is an empty result."""
+    def test_synthesising_without_a_voice_reports_unavailable(self):
+        """A missing local voice is reported without invoking the host engine."""
 
-        if voice.local_voice_available():
-            self.skipTest("this machine has a local voice")
-        try:
-            data = voice.synthesise("Hello")
-        except voice.VoiceUnavailable:
-            data = b""
-        self.assertEqual(data, b"")
+        with mock.patch.object(voice, "local_voice_available", return_value=False):
+            with self.assertRaises(voice.VoiceUnavailable):
+                voice.synthesise("Hello")
 
     def test_an_empty_text_is_not_spoken(self):
         self.assertEqual(voice.synthesise(""), b"")

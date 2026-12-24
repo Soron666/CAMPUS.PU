@@ -4,10 +4,11 @@ A bundle that has not been unpacked and run is a hypothesis.  This script
 unpacks `CAMPUS.PU.zip` into a temporary directory and checks the things
 a supervisor would do in the first five minutes:
 
-    1. the project sees its own index, its own corpus and its own code;
-    2. the test suite passes;
-    3. the teaching loop works against the corpus that shipped;
-    4. the chat service starts and answers a real question.
+    1. private uploaded records and their derived index are absent;
+    2. the shipped corpus can build a fresh index;
+    3. the test suite passes;
+    4. the teaching loop works against the corpus that shipped;
+    5. the chat service starts and answers a real question.
 
 Nothing is taken from the working copy: the checks run inside the
 extracted directory, with the working copy out of the way.
@@ -154,9 +155,30 @@ def main() -> int:
         # gets a place of its own, and the bundle is then checked the way
         # a new student finds it: no key, no account, no connection, and
         # nothing left behind.
+        normalized_names = [name.replace("\\", "/").casefold() for name in names]
+        check(
+            "no uploaded personal records are in the bundle",
+            not any(name.startswith("campus.pu/corpus/manual/") for name in normalized_names),
+        )
+        check(
+            "no derived local index is in the bundle",
+            not any(name.startswith("campus.pu/index/") for name in normalized_names),
+        )
+
         accounts_dir = root / "accounts"
         accounts_dir.mkdir(parents=True, exist_ok=True)
         os.environ["CAMPUS_PU_ACCOUNTS_DIR"] = str(accounts_dir)
+
+        print("-- first-run index build --")
+        code, out = run(
+            [sys.executable, "-m", "campus_pu", "ingest"],
+            project,
+        )
+        check(
+            "the shipped corpus builds a fresh index",
+            code == 0 and (project / "index" / "manifest.json").exists(),
+            " | ".join(line.strip() for line in out.splitlines()[-3:]),
+        )
 
         print("-- the project sees itself --")
         code, out = run(
@@ -177,18 +199,10 @@ def main() -> int:
             len(problems) == len(allowed),
             "; ".join(problems) if problems else out.strip().splitlines()[-1],
         )
+        manifest_path = project / "index" / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
         check(
-            "the index is in the bundle",
-            (project / "index" / "manifest.json").exists(),
-            "index/manifest.json",
-        )
-        manifest = {}
-        if (project / "index" / "manifest.json").exists():
-            manifest = json.loads(
-                (project / "index" / "manifest.json").read_text(encoding="utf-8")
-            )
-        check(
-            "the bundle carries an index",
+            "the rebuilt index has passages",
             manifest.get("chunks", 0) > 0,
             f"{manifest.get('documents')} documents, {manifest.get('chunks')} chunks",
         )

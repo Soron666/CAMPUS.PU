@@ -1,9 +1,9 @@
 """Package CAMPUS.PU into a single zip a supervisor can unzip and run.
 
-The bundle carries the code, the corpus, the built index, the evaluation
-reports and the proposal PDF.  It leaves out the embedding model cache
-(67 MB) and the embedding model is re-downloaded on first run, and the
-virtual environment, which the launcher recreates if it is missing.
+The bundle carries the code, public corpus, evaluation reports and proposal.
+The local supplied corpus and its derived index are deliberately omitted:
+the launcher builds a fresh index from the shipped corpus on first run.
+The embedding model cache and virtual environment are omitted as well.
 """
 
 from __future__ import annotations
@@ -49,6 +49,9 @@ SKIP_NAMES.add("whatsapp")
 #: source.  The pictures belong to whoever is reading the report, not
 #: to the supervisor who unzips the bundle.
 SKIP_NAMES.add("shots")
+#: Student uploads live here, and the built index also contains their text.
+#: Exclude both exact paths so neither the files nor a derived copy ships.
+SKIP_PATHS = {Path("corpus") / "manual", Path("index")}
 #: ``.log`` and ``.err`` are the model server's own output.  They are
 #: megabytes of server chatter about recommendation lookups that failed
 #: because the machine was offline, and they are worth nothing to
@@ -56,6 +59,14 @@ SKIP_NAMES.add("shots")
 SKIP_SUFFIX = (".pyc", ".pyo", ".log", ".err")
 #: A file that must never be in the archive, whatever else happens.
 NEVER_SHIP = ("master.key", "accounts.db", ".env")
+
+
+def _must_not_ship(name: str) -> bool:
+    """Whether one file name is private, regardless of letter case."""
+
+    lowered = name.casefold()
+    forbidden = {item.casefold() for item in NEVER_SHIP}
+    return lowered in forbidden or lowered.startswith(".env")
 
 
 def main() -> int:
@@ -67,11 +78,19 @@ def main() -> int:
     written: set[str] = set()
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
         for root, dirs, files in os.walk(SRC):
-            dirs[:] = [d for d in dirs if d not in SKIP_DIRS and d not in SKIP_NAMES]
+            relative_root = Path(root).relative_to(SRC)
+            dirs[:] = [
+                d
+                for d in dirs
+                if d not in SKIP_DIRS
+                and d not in SKIP_NAMES
+                and not d.casefold().startswith(".venv")
+                and relative_root / d not in SKIP_PATHS
+            ]
             for name in files:
                 if name.endswith(SKIP_SUFFIX):
                     continue
-                if name in NEVER_SHIP:
+                if _must_not_ship(name):
                     print(f"refusing to ship {name}")
                     continue
                 path = Path(root) / name
@@ -85,7 +104,7 @@ def main() -> int:
         # walk above: a secret that reaches the zip by some other route
         # is still a secret that reached the zip.
         for entry in archive.namelist():
-            if Path(entry).name in NEVER_SHIP:
+            if _must_not_ship(Path(entry).name):
                 raise SystemExit(f"the archive contains {entry}")
 
         if PROPOSAL.exists():

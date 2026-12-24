@@ -114,6 +114,18 @@ class TestGreetingDetection(unittest.TestCase):
     def test_how_are_you_is_a_greeting(self):
         self.assertEqual(detect_greeting("how are you?").kind, "how_are_you")
 
+    def test_hello_followed_by_small_talk_is_a_greeting(self):
+        for text in (
+            "Hi, how are you?",
+            "Hello, how are you doing?",
+            "hi hello how are you",
+            "Hey there, how's it going?",
+        ):
+            with self.subTest(text=text):
+                greeting = detect_greeting(text)
+                self.assertIsNotNone(greeting, text)
+                self.assertEqual(greeting.kind, "how_are_you")
+
     def test_a_question_with_a_greeting_in_front_is_not_a_greeting(self):
         """The whole message has to be the greeting.
 
@@ -165,6 +177,11 @@ class TestGreetingReply(unittest.TestCase):
 
     def test_the_reply_is_never_a_refusal(self):
         reply = greeting_reply(detect_greeting("hello"))
+        self.assertNotIn("could not find", reply.lower())
+
+    def test_how_are_you_gets_a_natural_reply(self):
+        reply = greeting_reply(detect_greeting("hi, how are you?"))
+        self.assertIn("doing well", reply.lower())
         self.assertNotIn("could not find", reply.lower())
 
     def test_a_bangla_greeting_is_answered_in_bangla(self):

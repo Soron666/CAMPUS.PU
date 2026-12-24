@@ -458,7 +458,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     accounts = Accounts(settings, state)
     state["accounts_service"] = accounts
 
-    # The refresher keeps each signed-in student's own record current
+    # The refresher keeps each signed-in student’s own record current
     # while the service is up.  It runs in the background so that a
     # question is answered from a record that was read a moment ago,
     # instead of the answer waiting for SIMS, Google and Zoom to answer
@@ -551,7 +551,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             # The index changed while this one was being built: start again.
 
     def _talking_memory(user):
-        """The student's own way of speaking, if they have taught any.
+        """The student’s own way of speaking, if they have taught any.
 
         The memory belongs to the account, so it is kept beside the
         account's other records rather than in the browser: the words a
@@ -779,7 +779,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         yield from _answer_events(answer, learned)
 
     def _deadline_in_the_record(user, phrase):
-        """The deadline the student's own record has for this phrase.
+        """The deadline the student’s own record has for this phrase.
 
         The record is read here rather than in a command, because a
         command answers a question and this is a thing to *do* with the

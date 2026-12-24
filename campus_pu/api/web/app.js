@@ -21,6 +21,7 @@
   var state = {
     sessionId: "",
     busy: false,
+    queuedQuestions: [],    // the next turns, asked in order after the active one
     abort: null,            // stops the answer that is on its way
     abortSession: "",       // the chat that answer belongs to
     deleted: {},            // the chats that were deleted, by id
@@ -53,6 +54,7 @@
     composer: document.getElementById("composer"),
     input: document.getElementById("input"),
     send: document.getElementById("send"),
+    queueStatus: document.getElementById("queueStatus"),
     jump: document.getElementById("jumpPill"),
     micBtn: document.getElementById("micBtn"),
     speakBtn: document.getElementById("speakBtn"),
@@ -2027,7 +2029,7 @@
     note("run-start " + name + " busy=" + state.busy);
     if (state.busy) return;
     state.busy = true;
-    el.send.disabled = true;
+    updateComposerAction();
 
     if (el.welcome && el.welcome.parentNode) el.welcome.parentNode.removeChild(el.welcome);
     note("run-welcome-gone children=" + el.thread.children.length);
@@ -2043,6 +2045,7 @@
 
     pupa.setState("walking");
     pupa.say("On it.", 2600);
+    var handedOff = false;
 
     fetch("/api/commands/run", {
       method: "POST",
@@ -2061,8 +2064,9 @@
         // The server does not think this is a command after all, so the
         // question is asked the ordinary way.
         state.busy = false;
-        el.send.disabled = !el.input.value.trim();
+        updateComposerAction();
         if (bot.wrap.parentNode) bot.wrap.parentNode.removeChild(bot.wrap);
+        handedOff = true;
         send(question, false);
         return;
       }
@@ -2092,9 +2096,11 @@
       bot.tag.textContent = "not done";
       pupa.setState("idle");
     }).then(function () {
+      if (handedOff) return;
       state.busy = false;
-      el.send.disabled = !el.input.value.trim();
+      updateComposerAction();
       restoreMode();
+      runNextQueuedQuestion();
     });
   }
 
@@ -3044,10 +3050,59 @@
     return { events: events, tail: tail };
   }
 
+  function updateQueueStatus() {
+    if (!el.queueStatus) return;
+    var queued = [];
+    for (var i = 0; i < state.queuedQuestions.length; i++) {
+      if (state.queuedQuestions[i].sessionId === state.sessionId) {
+        queued.push(state.queuedQuestions[i].question);
+      }
+    }
+    if (!queued.length) {
+      el.queueStatus.hidden = true;
+      el.queueStatus.textContent = "";
+      el.queueStatus.title = "";
+      return;
+    }
+    var next = queued[0];
+    el.queueStatus.hidden = false;
+    el.queueStatus.textContent = queued.length === 1
+      ? "Queued next: " + next
+      : queued.length + " questions queued · Next: " + next;
+    el.queueStatus.title = next;
+  }
+
+  function queueNextQuestion(question) {
+    state.queuedQuestions.push({ question: question, sessionId: state.sessionId });
+    liveClear();
+    el.input.value = "";
+    updateQueueStatus();
+    autoSize();
+    pupa.say("Queued after this answer.", 2600);
+  }
+
+  function runNextQueuedQuestion() {
+    if (state.busy || !state.queuedQuestions.length) return;
+    var index = -1;
+    for (var i = 0; i < state.queuedQuestions.length; i++) {
+      if (state.queuedQuestions[i].sessionId === state.sessionId) { index = i; break; }
+    }
+    if (index < 0) return;
+    var queued = state.queuedQuestions.splice(index, 1)[0];
+    updateQueueStatus();
+    send(queued.question, false);
+    // PUPA-only actions finish synchronously and do not create a busy turn.
+    // Continue draining those items rather than leaving the queue asleep.
+    if (!state.busy) runNextQueuedQuestion();
+  }
+
   function send(question, replace) {
-    if (state.busy) return;
     question = (question || "").trim();
     if (!question) return;
+    if (state.busy) {
+      queueNextQuestion(question);
+      return;
+    }
     // The strip is about the line that is being sent, so it goes when
     // the line goes.
     liveClear();
@@ -3094,7 +3149,10 @@
     // back into the list.
     var turnSession = state.sessionId;
     state.busy = true;
-    el.send.disabled = true;
+    // The composer is no longer a send button while the answer is
+    // arriving; it is a Stop button. Keep that one enabled so the
+    // student can actually interrupt a long answer.
+    el.send.disabled = false;
     showStatus("thinking…");
     // PUPA puts on what she is about to do: an engineer for a
     // calculation, a teacher for an explanation, and her everyday
@@ -3301,9 +3359,9 @@
       state.busy = false;
       state.abort = null;
       state.abortSession = "";
-      el.send.disabled = !el.input.value.trim();
       setStopping(false);
       restoreMode();
+      runNextQueuedQuestion();
     });
 
     function finish(answer) {
@@ -3778,6 +3836,7 @@
 
   function openConversation(id) {
     state.sessionId = id;
+    updateQueueStatus();
     el.thread.innerHTML = "";
     state.sources = [];
     // The chips belong to the chat that is open, so they are asked
@@ -3797,6 +3856,7 @@
           }
         });
         renderHistory();
+        updateQueueStatus();
         scrollToEnd();
         // This is a replay: the student has opened an old chat to
         // read it again.  PUPA shows them the answer in it, exactly
@@ -3806,6 +3866,7 @@
           var lastAnswer = answers[answers.length - 1];
           setTimeout(function () { pupa.pointAt(lastAnswer); }, 300);
         }
+        runNextQueuedQuestion();
       })
       .catch(function () { /* the conversation is simply not there any more */ });
     el.sidebar.classList.remove("open");
@@ -3814,6 +3875,7 @@
 
   function newChat() {
     state.sessionId = uid();
+    updateQueueStatus();
     state.sources = [];
     state.weak = {};
     // The answer she was showing is gone, so the pointer goes too.
@@ -5963,13 +6025,27 @@
   // assistant is writing, the send button becomes Stop: pressing it
   // ends the stream and keeps whatever has arrived, so a student who
   // has read enough can say so without losing the answer.
-  function setStopping(stopping) {
+  function updateComposerAction() {
     if (!el.send) return;
-    el.send.classList.toggle("is-stop", !!stopping);
-    el.send.setAttribute("aria-label", stopping ? "Stop generating" : "Send");
-    el.send.title = stopping ? "Stop generating" : "Send";
+    var running = !!state.busy;
+    var hasDraft = !!(el.input && el.input.value.trim());
+    var canStop = running && !!state.abort;
+    var queueing = running && hasDraft;
+    var stopping = canStop && !hasDraft;
+    el.send.classList.toggle("is-queue", queueing);
+    el.send.classList.toggle("is-stop", stopping);
+    var labelText = queueing ? "Queue" : (stopping ? "Stop" : "Send");
+    var actionName = queueing ? "Queue after current answer" :
+      (stopping ? "Stop generating" : "Send");
+    el.send.setAttribute("aria-label", actionName);
+    el.send.title = actionName;
     var label = el.send.querySelector(".send-label");
-    if (label) label.textContent = stopping ? "Stop" : "Send";
+    if (label) label.textContent = labelText;
+    el.send.disabled = running ? (!hasDraft && !canStop) : !hasDraft;
+  }
+
+  function setStopping() {
+    updateComposerAction();
   }
 
   function stopAnswer() {
@@ -5983,7 +6059,7 @@
   function autoSize() {
     el.input.style.height = "auto";
     el.input.style.height = Math.min(el.input.scrollHeight, 180) + "px";
-    el.send.disabled = state.busy || !el.input.value.trim();
+    updateComposerAction();
   }
 
   el.input.addEventListener("input", function () {
@@ -6006,10 +6082,10 @@
   }
 
   el.send.addEventListener("click", function () {
-    // The same button is Send and Stop, which is what a student
-    // expects: one place to act, and it changes with what is happening.
-    if (state.busy) { stopAnswer(); return; }
+    // One control sends now, queues a draft behind an active turn, or
+    // stops the active answer when the composer is empty.
     var question = el.input.value.trim();
+    if (state.busy && !question) { stopAnswer(); return; }
     if (!question) return;
     send(question, false);
   });
@@ -6018,10 +6094,8 @@
     event.preventDefault();
     var question = el.input.value.trim();
     if (!question) return;
-    // The draft is handed to send() and only cleared by send() itself,
-    // so a question typed while an answer is still streaming is not
-    // emptied into nothing. send() bails while busy, and clearing here
-    // first lost the text for no reason.
+    // send() queues a non-empty draft when another turn is active.
+    // The same Enter key and Send control work in either state.
     send(question, false);
   });
 
