@@ -1447,8 +1447,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             # question that is asked.  The student still sees the words
             # they wrote: the tailoring is behind the answer.
             #
-            # And when there is no model, the question before it is asked
-            # again, which is the old answer and the right one.
+            # When the model cannot write it, the student's own words
+            # are asked, with the thread behind them.
             working = spoken
             if previous and scope.is_a_follow_up(question):
                 from .. import tailor
@@ -1459,7 +1459,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     previous,
                     str(last.answer or "") if last is not None else "",
                 )
-                working = written or previous
+                # The student's own words are the question they asked.
+                # When the model cannot write the full question -- no
+                # model, an error, a reply that cannot be read -- the
+                # question before it is **not** asked again: the
+                # student asked this, and answering the earlier
+                # question instead looks like they were not heard.
+                # "Why?" with the answer before it is enough for the
+                # retriever and the model to answer from the thread.
+                working = written or question
 
             # The personal evidence is collected here, inside the
             # generator, so the response starts immediately and the

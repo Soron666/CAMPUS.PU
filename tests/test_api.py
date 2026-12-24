@@ -244,6 +244,28 @@ class TestChatEndpoint(unittest.TestCase):
             "How many credit hours does the CSE programme have?",
         )
 
+
+
+    def test_a_follow_up_keeps_the_students_words_without_a_model(self):
+        """With no model to rewrite the follow-up, the student's own
+        words are asked -- not the previous question repeated.
+
+        The extractive provider has no tailor model, so
+        the_full_question returns '' and the old code path
+        asked the previous question again.  The fix asks the literal
+        follow-up instead.
+        """
+        self._events(
+            question="How many credit hours does the CSE programme have?",
+            session_id="fu-literal-words",
+        )
+        events = self._events(
+            question="when?",
+            session_id="fu-literal-words",
+        )
+        meta = events[0][1]
+        self.assertEqual(meta["question"], "when?")
+
     def test_replace_drops_the_last_turn_instead_of_repeating_it(self):
         self._events(question="How many credit hours does the CSE programme have?")
         self._events(question="What about the tuition fee?", replace=True)

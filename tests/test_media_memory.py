@@ -498,5 +498,77 @@ class TestWhatsAppFilesAreStoredAsKnowledge(unittest.TestCase):
         self.assertIn("Source: pdf", joined)
 
 
+
+class TestMediaTextBackfillTest(unittest.TestCase):
+    """An old record whose media entry holds only a name is filled in
+    from the corpus document, so the answer reaches the file's text."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.media = self.root / "media"
+        self.media.mkdir(parents=True, exist_ok=True)
+        self.corpus_dir = self.root / "corpus"
+        self.corpus_dir.mkdir(parents=True, exist_ok=True)
+        self.settings = Settings.from_env(
+            root=self.root,
+            corpus_dir=self.corpus_dir,
+        )
+        self._reindex = mock.patch(
+            "campus_pu.knowledge.schedule_reindex", return_value=None
+        )
+        self._reindex.start()
+
+    def tearDown(self):
+        self._reindex.stop()
+        self.tmp.cleanup()
+
+    def test_media_entry_without_text_is_backfilled_from_corpus(self):
+        from campus_pu import media_memory
+        from campus_pu.personal import PersonalResolver
+        import time
+
+        # A file arrived and was read into the corpus on an earlier pass.
+        (self.media / "notice.txt").write_text(
+            "The lab report is due on the 30th.", encoding="utf-8"
+        )
+        media_memory.remember_arrived(self.settings, self.media)
+
+        # The account's record was written by an older build: it holds
+        # the file's name but not its text.
+        class _Store:
+            def connector_for(self, user, name):
+                return None
+
+            def get_record(self, user, key):
+                if key == "whatsapp":
+                    return {
+                        "messages": [],
+                        "media": [
+                            {
+                                "name": "notice.txt",
+                                "kind": "text",
+                                "read": True,
+                            }
+                        ],
+                        "_fetched_at": time.time(),
+                    }
+                return None
+
+        class _User:
+            id = 1
+            email = "a@example.com"
+
+        resolver = PersonalResolver(
+            account_store=_Store(),
+            user=_User(),
+            settings=self.settings,
+        )
+        context = resolver.collect("what did the group say?")
+        texts = chr(10).join(source.text for source in context.sources)
+        self.assertIn("notice.txt", texts)
+        self.assertIn("30th", texts)
+
+
 if __name__ == "__main__":
     unittest.main()

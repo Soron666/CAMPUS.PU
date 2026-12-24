@@ -3603,6 +3603,19 @@ class PersonalResolver:
         # group's chatter.  Each passage carries the sender, group and
         # sent time of the WhatsApp message that brought the file.
         media = [item for item in (record.get("media") or []) if isinstance(item, dict)]
+        # The record was written by whichever build saved it, and an
+        # older one wrote the file's name only.  The text is not lost
+        # when that happened: it was saved into the corpus as the
+        # student's own material, and it is read back out of there, so
+        # a question about the file is answered from what the file
+        # says and not from its name.
+        from .media_memory import remembered_text as _remembered_text
+
+        for item in media:
+            if not str(item.get("text") or "").strip() and item.get("name"):
+                item["text"] = _remembered_text(
+                    self.settings, str(item["name"])
+                )
         if media:
             message_meta: dict[str, dict[str, Any]] = {}
             for message in messages:
