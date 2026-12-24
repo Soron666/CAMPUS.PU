@@ -959,46 +959,77 @@ class Refresher:
         return {"key": SIMS_KEY, "payload": payload}
 
     def _refresh_classroom(self, user: Any, resolver: Any) -> dict[str, Any] | None:
-        """Read the coursework of every course the student is in.
+        """Read every OAuth-backed Google Classroom without partial accounts.
 
-        A course whose coursework cannot be read is skipped and the
-        other courses are still read.  One failing course is not an
-        empty classroom, and the student is told which course failed
-        rather than being shown a short list as if it were the whole
-        one.
+        Password-session accounts are read by the browser-backed
+        question-time path.  A background pass waits for that path rather
+        than replacing a complete joined record with only its OAuth
+        accounts.  Coursework and the student's own submission state are
+        read separately for each course.
         """
 
-        token = resolver._google_access_token()
-        if not token:
-            # Background passes do not start a browser every cycle for a
-            # record that may not be wanted. Question-time refresh has a
-            # separate browser-backed fallback below.
+        connections_of = getattr(resolver, "_google_connections", None)
+        token_for = getattr(resolver, "_google_access_token", None)
+        if not callable(connections_of) or not callable(token_for):
             return None
+        connections = connections_of()
+        if not connections:
+            return None
+        tokens = [
+            (slot, token_for(slot))
+            for slot, _data in connections
+        ]
+        if any(not token for _slot, token in tokens):
+            # Do not write a partial snapshot when a connected account
+            # needs the browser-backed session reader.
+            return None
+
         courses: list[dict[str, Any]] = []
         failures: list[str] = []
-        for course in google_api.courses(token):
-            entry = {
-                "id": course.get("id", ""),
-                "name": course.get("name", ""),
-                "section": course.get("section", ""),
-                "teacher": course.get("teacher", ""),
-                "assignments": [],
-                "error": "",
-            }
-            try:
-                for work in google_api.coursework(token, course.get("id", "")):
-                    entry["assignments"].append(
-                        {
-                            "title": work.get("title", ""),
-                            "due": work.get("due") or "",
-                            "state": work.get("state") or "",
-                            "link": work.get("link", ""),
-                        }
-                    )
-            except google_api.GoogleError as error:
-                entry["error"] = str(error)[:160]
-                failures.append(f"{course.get('name', 'a course')}: {error}")
-            courses.append(entry)
+        for _slot, token in tokens:
+            for course in google_api.courses(token):
+                course_id = course.get("id", "")
+                course_name = course.get("name", "a course")
+                entry = {
+                    "id": course_id,
+                    "name": course.get("name", ""),
+                    "section": course.get("section", ""),
+                    "teacher": course.get("teacher", ""),
+                    "assignments": [],
+                    "error": "",
+                }
+                try:
+                    for work in google_api.coursework(token, course_id):
+                        entry["assignments"].append(
+                            {
+                                "title": work.get("title", ""),
+                                "due": work.get("due") or "",
+                                # The courseWork state is publication state,
+                                # not the student submission status.
+                                "state": "",
+                                "link": work.get("link", ""),
+                                "submission_state": "",
+                                "assigned": work.get("assigned"),
+                                "max_points": work.get("max_points"),
+                            }
+                        )
+                except google_api.GoogleError as error:
+                    entry["error"] = str(error)[:160]
+                    failures.append(f"{course_name}: {error}")
+                try:
+                    for submission in google_api.submissions(token, course_id):
+                        for work in entry["assignments"]:
+                            if work.get("title") != submission.get("title"):
+                                continue
+                            work["submission_state"] = submission.get("state") or ""
+                            if submission.get("assigned") is not None:
+                                work["assigned"] = submission["assigned"]
+                            break
+                except google_api.GoogleError as error:
+                    detail = f"the submissions could not be read ({error})"
+                    entry["error"] = (entry["error"] + " " if entry["error"] else "") + detail
+                    failures.append(f"{course_name}: {detail}")
+                courses.append(entry)
         payload = {
             "courses": courses,
             "errors": failures,

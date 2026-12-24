@@ -298,8 +298,8 @@ def triage_classroom(
                     score += 8
                     if unknown:
                         reasons.append(
-                            "it is past its due date, and the classroom does not say "
-                            "whether it has been turned in"
+                            "it is past its due date, and the submission status could not be "
+                            "verified from the available Classroom data"
                         )
                     else:
                         reasons.append(
@@ -309,8 +309,8 @@ def triage_classroom(
                     score += 6
                     if unknown:
                         reasons.append(
-                            "it is due soon, and the classroom does not say whether "
-                            "it has been turned in"
+                            "it is due soon, and the submission status could not be "
+                            "verified from the available Classroom data"
                         )
                     else:
                         reasons.append(

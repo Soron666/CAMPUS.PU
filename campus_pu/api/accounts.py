@@ -999,6 +999,10 @@ def build_router(
                         detail=f"Facebook did not accept that page and token: {error}",
                     ) from error
 
+        if name == "google":
+            # A changed Google account set makes the joined Classroom
+            # record stale until all connected accounts are read again.
+            store.set_record(user, "classroom", {})
         return {"connected": True, "connector": name, "connectors": _connector_status(user)}
 
     @router.delete("/me/connectors/{name}")
@@ -1119,7 +1123,9 @@ def build_router(
         """
 
         user = _require_user(request)
-        data = _store().connector_for(user, "google") or {}
+        store = _store()
+        slot = _the_google_slot_of(store, user, account)
+        data = store.connector_for(user, slot) or {}
         extra = data.get("extra") or {}
         client_id = extra.get("client_id", "")
         if not client_id:
@@ -1127,7 +1133,7 @@ def build_router(
                 status_code=400,
                 detail="Add your Google Cloud client id and secret first.",
             )
-        state = _new_state(user)
+        state = _new_state(user, slot)
         redirect = str(request.base_url).rstrip("/") + "/oauth/google/callback"
         login_hint = account.strip() or data.get("account", "") or ""
         return {
@@ -1144,12 +1150,12 @@ def build_router(
             "login_hint": login_hint,
         }
 
-    def _new_state(user: User) -> str:
+    def _new_state(user: User, slot: str = "google") -> str:
         import secrets as _secrets
 
         token = _secrets.token_urlsafe(24)
         states = app_state.setdefault("oauth_states", {})
-        states[token] = {"user_id": user.id, "at": time.time()}
+        states[token] = {"user_id": user.id, "slot": slot, "at": time.time()}
         # Drop the states that are too old to be useful.
         for key, value in list(states.items()):
             if time.time() - value.get("at", 0) > OAUTH_STATE_TTL:
@@ -1173,7 +1179,8 @@ def build_router(
         user = store.get_user(int(record["user_id"]))
         if user is None:
             raise HTTPException(status_code=400, detail="That account no longer exists.")
-        data = store.connector_for(user, "google") or {}
+        slot = str(record.get("slot") or "google")
+        data = store.connector_for(user, slot) or {}
         extra = data.get("extra") or {}
         redirect = _redirect_uri(extra)
         try:
@@ -1187,11 +1194,12 @@ def build_router(
             raise HTTPException(status_code=400, detail=str(error)) from error
         store.connect(
             user,
-            "google",
+            slot,
             secret="",
             account=data.get("account", "") or user.email,
             extra={**extra, "tokens": tokens.to_dict()},
         )
+        store.set_record(user, "classroom", {})
         return {"connected": True, "connector": "google", "connectors": _connector_status(user)}
 
     def _redirect_uri(extra: dict[str, Any]) -> str:
@@ -1887,6 +1895,7 @@ def _start_browser_sign_in(
                 account=address,
                 extra={"email": address, "method": "password"},
             )
+            store.set_record(user, "classroom", {})
             store.set_record(
                 user,
                 _the_signin_record(slot),

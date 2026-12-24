@@ -3122,7 +3122,9 @@ class PersonalResolver:
                         {
                             "title": work.get("title", ""),
                             "due": work.get("due") or "",
-                            "state": work.get("state") or "",
+                            # OAuth work.state is publication state, not the
+                            # student Classwork submission chip.
+                            "state": "",
                             "link": work.get("link") or "",
                             "description": work.get("description") or "",
                             # The student's own state of this assignment:

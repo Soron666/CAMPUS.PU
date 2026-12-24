@@ -1611,7 +1611,7 @@ behaviour, update the docstring -- these are quoted in the report.
     that says they did nothing. The commands said "not turned in"
     because there was no state to read, and the student was told they
     had not handed in work they had. An unknown state is said as one:
-    "the classroom does not say whether this has been turned in".
+    "the submission status could not be verified from the available Classroom data".
 157. **"Completed" and "late" are work the student has done.** The
     Classwork list writes "Completed Assignment", and Google writes the
     state LATE for work that was handed in late. Both are the student's

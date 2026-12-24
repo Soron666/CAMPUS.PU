@@ -176,8 +176,15 @@ def submission_state(work: dict[str, Any]) -> str:
     whether a student handed something in reads it the same way.
     """
 
-    raw = str(work.get("submission_state") or work.get("state") or "").lower()
-    return raw.replace("_", " ").strip()
+    submission = str(work.get("submission_state") or "").lower()
+    submission = submission.replace("_", " ").strip()
+    if submission:
+        return submission
+    state = str(work.get("state") or "").lower()
+    state = state.replace("_", " ").strip()
+    # Google courseWork publication states do not describe this student's submission.
+    # Older cached records may have stored them in ``state``.
+    return "" if state in {"published", "draft", "deleted"} else state
 
 
 def is_turned_in(work: dict[str, Any]) -> bool:
@@ -217,9 +224,7 @@ def state_is_unknown(work: dict[str, Any]) -> bool:
     unknown, the student is told that it is unknown.
     """
 
-    return not str(
-        work.get("submission_state") or work.get("state") or ""
-    ).strip()
+    return not submission_state(work)
 
 
 def state_in_words(work: dict[str, Any]) -> str:
@@ -232,7 +237,10 @@ def state_in_words(work: dict[str, Any]) -> str:
 
     state = submission_state(work)
     if not state:
-        return "the classroom does not say whether this has been turned in"
+        return (
+            "the submission status could not be verified from the available "
+            "Classroom data"
+        )
     if "not turned in" in state or state == "created":
         return "not turned in"
     if "missing" in state:
@@ -893,15 +901,15 @@ def _missing(records: Records, phrase: str = "") -> CommandResult:
         lines.append("")
     if quiet:
         lines.append(
-            "**Past its due date, and the classroom does not say whether "
-            "it was handed in:**"
+            "**Past its due date; the submission status could not be verified "
+            "from the available Classroom data:**"
         )
         lines.append("")
         for work in quiet:
             lines.append(
                 f"- {work.get('title', '')} -- {work.get('course', '')}, "
                 f"was due {_nice_date(work.get('due', ''))} -- and the "
-                "classroom does not say whether it was handed in"
+                "the submission status could not be verified from the available Classroom data"
             )
         lines.append("")
     if waiting:

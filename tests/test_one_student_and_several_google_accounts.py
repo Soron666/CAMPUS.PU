@@ -33,10 +33,12 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from campus_pu.accounts import AccountStore
 from campus_pu.config import Settings
 from campus_pu.personal import PersonalResolver
+from campus_pu.refresh import Refresher
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -211,6 +213,47 @@ class TestThePanelShowsEveryGoogleAccount(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200, response.text)
 
+    def test_connecting_an_account_discards_saved_classroom_data(self):
+        self._connect_oauth(EMAIL)
+        self.store.set_record(self.user, "classroom", {"courses": [{"name": "Old course"}]})
+
+        self._connect_oauth(SECOND)
+
+        kept = self.store.get_record(self.user, "classroom") or {}
+        self.assertFalse(kept.get("courses"))
+
+    def test_oauth_callback_updates_the_selected_google_slot(self):
+        self._connect_oauth(EMAIL)
+        self._connect_oauth(SECOND)
+        captured = {}
+
+        def authorisation_url(**kwargs):
+            captured.update(kwargs)
+            return "https://accounts.example.test/consent"
+
+        with patch("campus_pu.api.accounts.google_api.authorisation_url", side_effect=authorisation_url):
+            response = self.client.get("/me/google/authorise", params={"account": SECOND})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["login_hint"], SECOND)
+        self.assertEqual(captured["client_id"], "id-" + SECOND)
+
+        class _Tokens:
+            def to_dict(self):
+                return {"access_token": "synthetic-second-token", "expires_at": 9999999999}
+
+        self.store.set_record(self.user, "classroom", {"courses": [{"name": "Old course"}]})
+        with patch("campus_pu.api.accounts.google_api.exchange_code", return_value=_Tokens()) as exchange:
+            callback = self.client.get(
+                "/oauth/google/callback",
+                params={"code": "synthetic-code", "state": captured["state"]},
+            )
+        self.assertEqual(callback.status_code, 200, callback.text)
+        self.assertEqual(exchange.call_args.kwargs["client_id"], "id-" + SECOND)
+        self.assertEqual((self.store.connector_for(self.user, "google:2") or {}).get("account"), SECOND)
+        first_extra = (self.store.connector_for(self.user, "google") or {}).get("extra") or {}
+        self.assertNotIn("tokens", first_extra)
+        self.assertFalse((self.store.get_record(self.user, "classroom") or {}).get("courses"))
+
     def _accounts(self) -> list[dict]:
         return self.client.get("/me/connectors").json()["connectors"]["google"][
             "accounts"
@@ -331,6 +374,92 @@ class TestTheClassroomIsReadFromEveryAccount(unittest.TestCase):
         kept = self.store.get_record(self.user, "classroom") or {}
         names = sorted(course["name"] for course in kept.get("courses") or [])
         self.assertEqual(names, ["google", "google:2"])
+
+
+    def test_background_refresh_reads_every_oauth_slot_and_submission_state(self):
+        self.store.connect(self.user, "google", secret="", account=EMAIL)
+        self.store.connect(self.user, "google:2", secret="", account=SECOND)
+        resolver = PersonalResolver(account_store=self.store, user=self.user)
+        resolver._google_access_token = lambda slot="google": {
+            "google": "synthetic-token-1", "google:2": "synthetic-token-2"
+        }[slot]
+
+        courses_by_token = {
+            "synthetic-token-1": [{"id": "course-1", "name": "CSE401"}],
+            "synthetic-token-2": [{"id": "course-2", "name": "CSE403"}],
+        }
+
+        def coursework(_token, course_id):
+            return [{"title": "Assignment " + course_id, "due": "", "state": "PUBLISHED", "link": ""}]
+
+        def submissions(token, course_id):
+            state = "TURNED_IN" if token == "synthetic-token-1" else "NOT_TURNED_IN"
+            return [{"title": "Assignment " + course_id, "state": state, "assigned": 8}]
+
+        refresher = Refresher(
+            store_factory=lambda: self.store, resolver_factory=lambda _user: resolver
+        )
+        with (
+            patch(
+                "campus_pu.refresh.google_api.courses",
+                side_effect=lambda token: courses_by_token[token],
+            ) as read_courses,
+            patch("campus_pu.refresh.google_api.coursework", side_effect=coursework),
+            patch(
+                "campus_pu.refresh.google_api.submissions",
+                side_effect=submissions,
+            ) as read_submissions,
+        ):
+            result = refresher._refresh_classroom(self.user, resolver)
+
+        self.assertIsNotNone(result)
+        self.assertEqual(read_courses.call_count, 2)
+        self.assertEqual(read_submissions.call_count, 2)
+        by_name = {course["name"]: course for course in result["payload"]["courses"]}
+        self.assertEqual(by_name["CSE401"]["assignments"][0]["submission_state"], "TURNED_IN")
+        self.assertEqual(by_name["CSE403"]["assignments"][0]["submission_state"], "NOT_TURNED_IN")
+
+    def test_background_refresh_keeps_an_empty_submission_state_unknown(self):
+        from campus_pu.commands import state_is_unknown
+
+        self.store.connect(self.user, "google", secret="", account=EMAIL)
+        resolver = PersonalResolver(account_store=self.store, user=self.user)
+        resolver._google_access_token = lambda slot="google": "synthetic-token"
+        refresher = Refresher(
+            store_factory=lambda: self.store, resolver_factory=lambda _user: resolver
+        )
+        with (
+            patch(
+                "campus_pu.refresh.google_api.courses",
+                return_value=[{"id": "course-1", "name": "CSE401"}],
+            ),
+            patch(
+                "campus_pu.refresh.google_api.coursework",
+                return_value=[{
+                    "title": "Lab", "state": "PUBLISHED", "due": "", "link": ""
+                }],
+            ),
+            patch("campus_pu.refresh.google_api.submissions", return_value=[]),
+        ):
+            result = refresher._refresh_classroom(self.user, resolver)
+
+        assignment = result["payload"]["courses"][0]["assignments"][0]
+        self.assertEqual(assignment["state"], "")
+        self.assertTrue(state_is_unknown(assignment))
+
+    def test_background_refresh_does_not_write_a_partial_oauth_only_read(self):
+        self.store.connect(self.user, "google", secret="", account=EMAIL)
+        self.store.connect(self.user, "google:2", secret=_blob(SECOND), account=SECOND)
+        resolver = PersonalResolver(account_store=self.store, user=self.user)
+        resolver._google_access_token = lambda slot="google": "synthetic-token" if slot == "google" else ""
+        refresher = Refresher(
+            store_factory=lambda: self.store, resolver_factory=lambda _user: resolver
+        )
+        with patch("campus_pu.refresh.google_api.courses") as read_courses:
+            result = refresher._refresh_classroom(self.user, resolver)
+
+        self.assertIsNone(result)
+        read_courses.assert_not_called()
 
 
 class TestTheLoginPanelIsTheLogin(unittest.TestCase):

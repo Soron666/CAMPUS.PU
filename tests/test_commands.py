@@ -144,7 +144,7 @@ class TestTheOtherCommands(unittest.TestCase):
         # says the student did nothing, so the work whose state is not
         # there is not called "not turned in".
         self.assertNotIn("not turned in", result.text)
-        self.assertIn("the classroom does not say", result.text)
+        self.assertIn("could not be verified", result.text)
 
     def test_a_work_the_classroom_calls_not_turned_in_is_called_that(self):
         """The words are used when the classroom says them."""

@@ -129,12 +129,14 @@ class TestWhatCountsAsHandedIn(unittest.TestCase):
 
         self.assertTrue(commands.state_is_unknown({"state": "", "submission_state": ""}))
         self.assertFalse(commands.state_is_unknown({"state": "completed"}))
+        published = {"state": "PUBLISHED", "submission_state": ""}
+        self.assertTrue(commands.state_is_unknown(published))
+        self.assertIn("could not be verified", commands.state_in_words(published))
 
-    def test_the_words_of_an_unknown_state_say_so(self):
-        self.assertIn(
-            "does not say",
-            commands.state_in_words({"state": "", "submission_state": ""}),
-        )
+    def test_the_words_of_an_unknown_state_say_it_cannot_be_verified(self):
+        wording = commands.state_in_words({"state": "", "submission_state": ""})
+        self.assertIn("could not be verified", wording)
+        self.assertNotIn("not turned in", wording)
 
     def test_the_words_of_a_known_state_are_used(self):
         self.assertEqual(
@@ -150,7 +152,7 @@ class TestTheCommandsSpeakTheTruth(unittest.TestCase):
         records = Records(courses=[_course(assignments=[_work("Lab", due="2026-10-23")])])
         result = commands.BY_NAME["assignments"].run(records)
         self.assertNotIn("not turned in", result.text)
-        self.assertIn("does not say", result.text)
+        self.assertIn("could not be verified", result.text)
 
     def test_work_with_an_unknown_state_is_not_called_missed(self):
         """A quiet record is not a saying that the student did nothing."""

@@ -154,8 +154,8 @@ def _plan_surprise(courses: list[dict[str, Any]]) -> Surprise | None:
             parts.append(f"...and {len(soon) - 4} more.")
     if quiet:
         parts.append(
-            "The classroom does not say whether these are handed in, so I "
-            "wrote them down for you:"
+            "I could not verify from the available Classroom data whether these "
+            "have been handed in, so I wrote them down for you:"
         )
         parts.append("\n".join(quiet[:4]))
         if len(quiet) > 4:
