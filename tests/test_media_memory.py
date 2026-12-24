@@ -362,6 +362,7 @@ class TheAnswerCanReachTheFileTest(unittest.TestCase):
                                 "group": "CSE471-17",
                                 "text": "the notice is attached",
                                 "timestamp": "2026-11-29T10:00:00Z",
+                                "media_name": "notice.txt",
                             }
                         ],
                         "media": [
@@ -389,6 +390,112 @@ class TheAnswerCanReachTheFileTest(unittest.TestCase):
         texts = "\n".join(source.text for source in context.sources)
         self.assertIn("notice.txt", texts)
         self.assertIn("18th", texts)
+
+
+class TestWhatsAppFilesAreStoredAsKnowledge(unittest.TestCase):
+    """PDF, DOC, XLS and PNG files become searchable WhatsApp knowledge."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.media = self.root / "media"
+        self.media.mkdir(parents=True, exist_ok=True)
+        self.settings = Settings.from_env(
+            root=self.root,
+            corpus_dir=self.root / "corpus",
+        )
+        self._reindex = mock.patch(
+            "campus_pu.knowledge.schedule_reindex", return_value=None
+        )
+        self._reindex.start()
+
+    def tearDown(self):
+        self._reindex.stop()
+        self.tmp.cleanup()
+
+    def _documents(self):
+        from campus_pu.knowledge import manual_dir
+
+        directory = manual_dir(self.settings) / "documents"
+        return sorted(directory.glob("whatsapp-media-*.md")) if directory.is_dir() else []
+
+    def test_pdf_doc_png_and_ocr_files_are_stored_as_corpus_material(self):
+        from campus_pu import media_memory
+        from campus_pu.corpus.pipeline import build_corpus
+        from campus_pu.corpus.store import IndexStore
+        from campus_pu.retrieval.hybrid import HybridRetriever
+
+        (self.media / "exam notice.pdf").write_bytes(
+            b"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n"
+            b"trailer<</Root 1 0 R>>\n%%EOF"
+        )
+        (self.media / "lecture notice.docx").write_bytes(
+            b"PK\x03\x04not really a docx but readable enough for the test"
+        )
+        (self.media / "marks sheet.xlsx").write_bytes(
+            b"PK\x03\x04not really a spreadsheet but readable enough for the test"
+        )
+        (self.media / "noticeboard.png").write_bytes(
+            b"\x89PNG\r\n\x1a\nnot really a png but readable enough for the test"
+        )
+        with mock.patch(
+            "campus_pu.corpus.loaders.load_document",
+            return_value=type(
+                "Loaded",
+                (),
+                {
+                    "text": "CSE401 exam is on 18 December in room 324.",
+                    "page_count": 1,
+                },
+            )(),
+        ):
+            results = media_memory.remember_arrived(self.settings, self.media)
+            build_corpus(self.settings)
+
+        self.assertEqual(len(results), 4)
+        self.assertTrue(all(item["read"] for item in results))
+        self.assertEqual(
+            {item["kind"] for item in results},
+            {"pdf", "document", "spreadsheet", "image"},
+        )
+        self.assertEqual(len(self._documents()), 4)
+        bodies = "\n".join(document.read_text(encoding="utf-8") for document in self._documents())
+        self.assertIn("exam notice.pdf", bodies)
+        self.assertIn("lecture notice.docx", bodies)
+        self.assertIn("marks sheet.xlsx", bodies)
+        self.assertIn("noticeboard.png", bodies)
+
+        index = IndexStore(self.settings).load()
+        retriever = HybridRetriever(index, self.settings)
+        found = retriever.search("CSE401 exam room December")
+        texts = "\n".join(
+            hit.chunk.text for hit in found.hits + found.heading_matches
+        )
+        self.assertIn("CSE401", texts)
+        self.assertIn("room 324", texts)
+
+    def test_a_file_keeps_its_whatsapp_sender_group_and_sent_time(self):
+        from campus_pu.personal import _file_passages
+
+        lines = _file_passages(
+            [
+                {
+                    "name": "exam notice.pdf",
+                    "kind": "pdf",
+                    "text": "The CSE401 exam is on 18 December.",
+                    "from": "Ms. Rahman",
+                    "group": "CSE401-17",
+                    "timestamp": "2026-12-24T10:30:00+06:00",
+                }
+            ],
+            "when is the CSE401 exam?",
+        )
+        joined = "\n".join(lines)
+        self.assertIn("File: exam notice.pdf", joined)
+        self.assertIn("Sent from: Ms. Rahman", joined)
+        self.assertIn("Group: CSE401-17", joined)
+        self.assertIn("Sent at: 2026-12-24T10:30:00+06:00", joined)
+        self.assertIn("Source: pdf", joined)
 
 
 if __name__ == "__main__":

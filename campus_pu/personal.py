@@ -1406,11 +1406,12 @@ def _asks_about_a_service(question: str) -> bool:
 def _file_passages(
     media: list[dict[str, Any]], question: str, *, budget: int = 9000, size: int = 1500
 ) -> list[str]:
-    """Every file's name, then the parts of the files that fit the question.
+    """The WhatsApp files that fit the question, with their provenance.
 
-    The whole of every file does not fit a prompt, and the top of each one
-    is not where the answer usually is, so the files are cut into
-    overlapping pieces and the best-matching pieces are kept.
+    Every selected passage keeps the file name and the sender, group and
+    sent time of the WhatsApp message it came with.  The whole of every
+    file does not fit a prompt, so files are cut into overlapping pieces
+    and the best-matching pieces are kept.
     """
 
     words = {
@@ -1421,24 +1422,47 @@ def _file_passages(
         if item.get("name"):
             files[str(item["name"])] = item
     lines: list[str] = []
-    pieces: list[tuple[int, int, int, str, str]] = []
+    pieces: list[tuple[int, int, int, str, dict[str, Any], str]] = []
     for order, (name, item) in enumerate(files.items()):
         note = str(item.get("note") or "")
-        lines.append(f"File: {name}" + (f" -- {note}" if note else ""))
+        lines.append(
+            f"File: {name}"
+            + (f" -- {note}" if note else "")
+            + f" | Sent from: {item.get('from') or 'unknown'}"
+            + f" | Group: {item.get('group') or 'unknown'}"
+            + f" | Sent at: {item.get('timestamp') or 'unknown'}"
+            + f" | Source: {item.get('kind') or 'WhatsApp file'}"
+        )
         text = str(item.get("text") or "")
         for start in range(0, len(text), size - 300):
             piece = text[start:start + size]
             found = f"{name} {piece}".lower()
             score = sum(1 for word in words if word in found)
-            pieces.append((-score, start if not score else 0, order, name, piece))
+            pieces.append(
+                (
+                    -score,
+                    start if not score else 0,
+                    order,
+                    name,
+                    item,
+                    piece,
+                )
+            )
             if start + size >= len(text):
                 break
     used = 0
-    for _score, _start, _order, name, piece in sorted(pieces, key=lambda p: p[:3]):
+    for _score, _start, _order, name, item, piece in sorted(pieces, key=lambda p: p[:3]):
         if used + len(piece) > budget:
             continue
         used += len(piece)
-        lines.append(f"From {name}:\n{piece}")
+        lines.append(
+            f"From {name}:\n"
+            f"Sent from: {item.get('from') or 'unknown'} | "
+            f"Group: {item.get('group') or 'unknown'} | "
+            f"Sent at: {item.get('timestamp') or 'unknown'} | "
+            f"Source: {item.get('kind') or 'WhatsApp file'}\n"
+            f"{piece}"
+        )
     return lines
 
 
@@ -3562,13 +3586,49 @@ class PersonalResolver:
                 "WhatsApp groups",
             )
 
+        # The messages are kept, not cached fresh: a group message from
+        # yesterday is still yesterday's latest message, and the record
+        # is only replaced when something new arrives.  A day's expiry
+        # made the assistant forget what the group had said.
+        messages = record.get("messages") or []
+        known = tuple(
+            str(row.get("code") or "") for row in getattr(self, "_register", []) or []
+        )
+        names = whatsapp_api.group_names(linked_groups)
+
         # The files that arrived with the messages: the exam notice that
         # is a PDF, the photograph of the noticeboard.  They were read
         # and saved, and their text is here as well -- so a question
         # about a file is answered from the file and not from the
-        # group's chatter.
+        # group's chatter.  Each passage carries the sender, group and
+        # sent time of the WhatsApp message that brought the file.
         media = [item for item in (record.get("media") or []) if isinstance(item, dict)]
         if media:
+            message_meta: dict[str, dict[str, Any]] = {}
+            for message in messages:
+                if not isinstance(message, dict):
+                    continue
+                media_info = message.get("media")
+                media_info = media_info if isinstance(media_info, dict) else {}
+                name = str(
+                    message.get("media_name")
+                    or media_info.get("filename")
+                    or ""
+                ).strip()
+                if not name:
+                    continue
+                message_meta[name] = {
+                    "from": whatsapp_api.sender_name(message),
+                    "group": whatsapp_api.group_name(message, names),
+                    "timestamp": str(message.get("timestamp") or ""),
+                    "kind": str(message.get("kind") or "live"),
+                }
+            for item in media:
+                name = str(item.get("name") or "").strip()
+                meta = message_meta.get(name, {})
+                for key in ("from", "group", "timestamp", "kind"):
+                    if not item.get(key) and meta.get(key):
+                        item[key] = meta[key]
             lines = _file_passages(media, question)
             if lines:
                 add(
@@ -3578,11 +3638,6 @@ class PersonalResolver:
                     "Files from WhatsApp",
                 )
 
-        # The messages are kept, not cached fresh: a group message from
-        # yesterday is still yesterday's latest message, and the record
-        # is only replaced when something new arrives.  A day's expiry
-        # made the assistant forget what the group had said.
-        messages = record.get("messages") or []
         if not messages:
             if not credentials:
                 context.notes.append(
@@ -3610,14 +3665,6 @@ class PersonalResolver:
         # university goes into the corpus, where it becomes citable
         # material.  A student asking "what did they say in the group?"
         # is asking what was said, and the answer is the messages.
-        known = tuple(
-            str(row.get("code") or "") for row in getattr(self, "_register", []) or []
-        )
-        # The names of the groups, by their identifiers.  A message out of
-        # the phone's history carries the identifier and nothing else, and
-        # an identifier is not a name: the student cannot look it up and
-        # it says nothing about which class the message was about.
-        names = whatsapp_api.group_names(linked_groups)
         # Which groups are this university's.  The name says so when the
         # phone gives one; when it gives only the identifier, what the
         # group talks about says so -- a group in which CSE401 is
