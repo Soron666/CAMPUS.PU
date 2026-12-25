@@ -6,8 +6,9 @@ interface SidebarProps {
   onClose: () => void
   onNewChat: () => void
   onSelectConversation: (id: string) => void
+  onDeleteConversation: (id: string) => void
+  onDeleteAll: () => void
   onSignInClick: () => void
-  onLogout: () => void
   onOpenAccount: () => void
   isSignedIn: boolean
   user: User | null
@@ -17,13 +18,15 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
-  open, onClose, onNewChat, onSelectConversation, onSignInClick, onLogout,
-  onOpenAccount, isSignedIn, user, conversations, activeConversationId, corpusStat,
+  open, onClose, onNewChat, onSelectConversation, onDeleteConversation, onDeleteAll,
+  onSignInClick, onOpenAccount, isSignedIn, user, conversations, activeConversationId, corpusStat,
 }) => {
   return (
     <aside className={`sidebar ${open ? 'open' : ''}`}>
       <div className="sidebar-head">
-        <div className="brand">
+        {/* The brand is the home button: clicking it starts a new chat,
+            exactly as the old app's brand click did. */}
+        <div className="brand" id="brand" onClick={onNewChat} style={{ cursor: 'pointer' }} title="New chat">
           <img className="brand-mark" src="/static/logo.svg" alt="CAMPUS.PU" width="36" height="36" />
           <div className="brand-text">
             <strong>CAMPUS.PU</strong>
@@ -41,20 +44,38 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       <div className="history" id="history" aria-label="Conversation">
         {conversations.length === 0 ? (
-          <div className="history-empty">No conversations yet</div>
+          <div className="history-empty">
+            {isSignedIn
+              ? 'Your conversations will appear here. They are kept with your account.'
+              : 'Your conversations will appear here.'}
+          </div>
         ) : (
-          conversations.map((conv) => (
-            <div
-              key={conv.id}
-              className={`history-row ${conv.id === activeConversationId ? 'active' : ''}`}
-              onClick={() => onSelectConversation(conv.id)}
-            >
-              <div className="history-item">
-                <div className="history-title">{conv.title}</div>
-                <div className="history-meta">{new Date(conv.at).toLocaleDateString()}</div>
+          <>
+            {conversations.map((conv) => (
+              <div
+                key={conv.id}
+                className={`history-row ${conv.id === activeConversationId ? 'active' : ''}`}
+              >
+                <button className="history-item" onClick={() => onSelectConversation(conv.id)}>
+                  {conv.title}
+                </button>
+                {conv.messageCount != null && (
+                  <span className="history-count">
+                    {conv.messageCount} {conv.messageCount === 1 ? 'turn' : 'turns'}
+                  </span>
+                )}
+                <button
+                  className="history-delete"
+                  title="Delete this chat"
+                  aria-label="Delete this chat"
+                  onClick={(e) => { e.stopPropagation(); onDeleteConversation(conv.id) }}
+                >
+                  &#10005;
+                </button>
               </div>
-            </div>
-          ))
+            ))}
+            <button className="history-clear" onClick={onDeleteAll}>Delete all chats</button>
+          </>
         )}
       </div>
 

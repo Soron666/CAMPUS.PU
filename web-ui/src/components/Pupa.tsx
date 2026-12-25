@@ -66,6 +66,7 @@ export const Pupa: React.FC<PupaProps> = ({
   const [walking, setWalking] = useState(false)
   const [gaze, setGaze] = useState({ x: 0, y: 0 })
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
+  const [sayText, setSayText] = useState('')
 
   const posRef = useRef<{ x: number; y: number }>({ x: 266, y: 300 })
   const lanesRef = useRef<Lanes>({ floor: null, left: null, right: null })
@@ -323,9 +324,13 @@ export const Pupa: React.FC<PupaProps> = ({
   }, [stroll, doPose])
 
   const say = useCallback((text: string, ms?: number) => {
+    setSayText(text)
     setBubbleOn(true)
     if (bubbleTimer.current) clearTimeout(bubbleTimer.current)
-    bubbleTimer.current = window.setTimeout(() => setBubbleOn(false), ms || 3400)
+    bubbleTimer.current = window.setTimeout(() => {
+      setBubbleOn(false)
+      setSayText('')
+    }, ms || 3400)
   }, [])
 
   // Mount: measure, place her, start the idle roll.
@@ -449,34 +454,115 @@ export const Pupa: React.FC<PupaProps> = ({
     window.setTimeout(() => { if (stateRef.current === 'happy') setCatState('idle') }, 4200)
   }
 
-  // Drag her: held pose, then she is put down.
-  const dragState = useRef({ startX: 0, startY: 0, baseX: 0, baseY: 0, dragging: false })
+  // Drag her: held pose, then she is put down.  Matches the old HTML
+  // exactly: 0s transition during drag, 4px click-vs-drag threshold,
+  // held nag speech, held-tilt lean, shake-and-walk-home on put down.
+  const dragRef = useRef({
+    startX: 0, startY: 0,
+    originX: 0, originY: 0,
+    moved: false,
+    swing: 0,
+    heldTimer: null,
+  })
+  const petLast = useRef<number | null>(null)
+  const petDistance = useRef(0)
+  const petStrokes = useRef(0)
+
+  const nagAboutBeingHeld = () => {
+    const lines = [
+      'I am being carried. Say nothing.',
+      'Put me down.',
+      'Put me down.',
+      'I want down.',
+      'Down. Now.',
+      'Put me down.',
+      'I am being carried. Say nothing.',
+    ]
+    let index = 0
+    say(lines[0], 2400)
+    if (dragRef.current.heldTimer) clearInterval(dragRef.current.heldTimer)
+    dragRef.current.heldTimer = window.setInterval(() => {
+      index = (index + 1) % lines.length
+      say(lines[index], 2400)
+    }, 2300)
+  }
+
+  const stopNag = () => {
+    if (dragRef.current.heldTimer) {
+      clearInterval(dragRef.current.heldTimer)
+      dragRef.current.heldTimer = null
+    }
+  }
+
+  const onDragMove = (e: PointerEvent) => {
+    const dx = e.clientX - dragRef.current.startX
+    const dy = e.clientY - dragRef.current.startY
+    if (!dragRef.current.moved && Math.abs(dx) + Math.abs(dy) > 4) {
+      dragRef.current.moved = true
+      setCatState('held')
+      nagAboutBeingHeld()
+    }
+    if (!dragRef.current.moved) return
+    dragRef.current.originX = dragRef.current.originX || posRef.current.x
+    dragRef.current.originY = dragRef.current.originY || posRef.current.y
+    const nx = dragRef.current.originX + dx
+    const ny = dragRef.current.originY + dy
+    posRef.current = { x: nx, y: ny }
+    const cat = catRef.current
+    if (cat) {
+      cat.style.left = Math.round(nx) + 'px'
+      cat.style.top = Math.round(ny) + 'px'
+    }
+    // Lean: she goes over with the hand that carries her, smoothing the tilt.
+    const wanted = Math.max(-18, Math.min(18, dx * 0.16))
+    dragRef.current.swing = dragRef.current.swing * 0.75 + wanted * 0.25
+    if (cat) {
+      cat.style.setProperty('--held-tilt', dragRef.current.swing.toFixed(1) + 'deg')
+    }
+    positionBubble(nx, ny)
+  }
+
+  const onDragUp = () => {
+    document.removeEventListener('pointermove', onDragMove)
+    document.removeEventListener('pointerup', onDragUp)
+    dragRef.current.dragging = false
+    stopNag()
+    const cat = catRef.current
+    if (cat) {
+      cat.style.setProperty('--held-tilt', '0deg')
+    }
+    if (dragRef.current.moved) {
+      // She shakes herself off before she goes anywhere.
+      setCatState('shake')
+      // requestAnimationFrame separates the shake render from the walk.
+      requestAnimationFrame(() => {
+        const home = clampToLanes(lanesRef.current, posRef.current.x, posRef.current.y)
+        walkTo(home.x, home.y, 0.9)
+        window.setTimeout(() => {
+          if (stateRef.current === 'shake') setCatState('idle')
+        }, 1800)
+        say('There is where I belong.', 2400)
+      })
+    }
+  }
+
   const onPointerDown = (e: React.PointerEvent) => {
     const cat = catRef.current
     if (!cat) return
-    dragState.current = {
+    dragRef.current = {
       startX: e.clientX, startY: e.clientY,
-      baseX: posRef.current.x, baseY: posRef.current.y,
-      dragging: true,
+      originX: posRef.current.x, originY: posRef.current.y,
+      moved: false,
+      swing: 0,
+      heldTimer: null,
     }
-    setCatState('held')
-    cat.setPointerCapture(e.pointerId)
+    cat.style.transitionDuration = '0s'
+    document.addEventListener('pointermove', onDragMove)
+    document.addEventListener('pointerup', onDragUp)
+    e.preventDefault()
   }
+
   const onCatPointerMove = (e: React.PointerEvent) => {
-    if (dragState.current.dragging) {
-      const dx = e.clientX - dragState.current.startX
-      const dy = e.clientY - dragState.current.startY
-      const nx = dragState.current.baseX + dx
-      const ny = dragState.current.baseY + dy
-      const cat = catRef.current
-      if (cat) {
-        cat.style.left = Math.round(nx) + 'px'
-        cat.style.top = Math.round(ny) + 'px'
-      }
-      posRef.current = { x: nx, y: ny }
-      setPos({ x: nx, y: ny })
-      return
-    }
     // Petting: a short movement of the mouse over her.
     const now = performance.now()
     if (petLast.current && now - petLast.current < 400) {
@@ -497,17 +583,10 @@ export const Pupa: React.FC<PupaProps> = ({
     }
     petLast.current = now
   }
-  const petLast = useRef<number | null>(null)
-  const petDistance = useRef(0)
-  const petStrokes = useRef(0)
 
   const onPointerUp = () => {
-    if (!dragState.current.dragging) return
-    dragState.current.dragging = false
-    // Put her down on the nearest lane.
-    const clamped = clampToLanes(lanesRef.current, posRef.current.x, posRef.current.y)
-    place(clamped.x, clamped.y)
-    setCatState('idle')
+    // Handled by document-level onDragUp; React's own pointerup on the
+    // element fires too, but the document listener already cleaned up.
   }
 
   const costumeClass = costume || outfitForTheDay()
@@ -520,7 +599,7 @@ export const Pupa: React.FC<PupaProps> = ({
     walking ? 'is-walking-live' : '',
   ].filter(Boolean).join(' ')
 
-  const bubbleText = message || ''
+  const bubbleText = sayText || message || ''
 
   return (
     <>
@@ -571,6 +650,7 @@ export const Pupa: React.FC<PupaProps> = ({
                     ['--j-forepaw' as string]: '69px 72px',
                     ['--gaze-x' as string]: gaze.x.toFixed(2) + 'px',
                     ['--gaze-y' as string]: gaze.y.toFixed(2) + 'px',
+                    ['--held-tilt' as string]: '0deg',
                   }}
                 >
                   <g className="pupa-tail">
