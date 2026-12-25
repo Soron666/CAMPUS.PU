@@ -1,0 +1,367 @@
+import React, { useState, useEffect, useRef } from 'react'
+import { useApp } from './contexts/AppContext'
+import { useChat } from './hooks/useChat'
+import { Sidebar } from './components/Sidebar'
+import { Topbar } from './components/Topbar'
+import { Thread } from './components/Thread'
+import { Pupa, outfitForTheDay } from './components/Pupa'
+import { Composer } from './components/Composer'
+import { SourcesDrawer } from './components/SourcesDrawer'
+import { AuthGate } from './components/AuthGate'
+
+const SUGGESTIONS = [
+  { q: 'What is the credit distribution of the BSc in CSE programme?', title: 'Credit distribution', sub: 'How the CSE degree is structured' },
+  { q: 'What are the admission requirements for undergraduate programmes?', title: 'Admission requirements', sub: 'What to bring, and what the criteria are' },
+  { q: 'What is the tuition fee for the BSc in CSE programme?', title: 'Tuition fees', sub: 'Per credit, and the total' },
+  { q: 'Who is the chairman of the Department of Computer Science and Engineering?', title: 'The department', sub: 'Who leads the CSE department' },
+  { q: 'What is the library fine for a late book?', title: 'Library rules', sub: 'Borrowing, and what it costs to be late' },
+  { q: 'What is the Wi-Fi password on campus?', title: 'Try a question it cannot answer', sub: 'See the refusal for yourself' },
+]
+
+const SUGGESTION_ICONS = [
+  <svg className="s-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>,
+  <svg className="s-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 3h6a1 1 0 0 1 1 1v2H8V4a1 1 0 0 1 1-1z"/><path d="M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2"/><path d="m9 14 2 2 4-4"/></svg>,
+  <svg className="s-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5V8m0 8v1.5"/></svg>,
+  <svg className="s-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 10h.01M15 10h.01"/></svg>,
+  <svg className="s-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6"/></svg>,
+  <svg className="s-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5M12 17h.01"/></svg>,
+]
+
+export default function App() {
+  const {
+    user,
+    isSignedIn,
+    accessNeeded,
+    accessGranted,
+    messages,
+    isStreaming,
+    modeLabel,
+    conversations,
+    capabilities,
+    commands,
+    login,
+    signup,
+    logout,
+    unlock,
+    createConversation,
+    selectConversation,
+    fetchMe,
+    fetchHealth,
+    fetchCapabilities,
+    fetchCommands,
+    fetchConversations,
+    runCommand,
+    theme,
+    setTheme,
+  } = useApp()
+
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [selectedSource, setSelectedSource] = useState<any>(null)
+  const [inputValue, setInputValue] = useState('')
+  const [showWelcome, setShowWelcome] = useState(true)
+  const [authError, setAuthError] = useState('')
+  const [pupaState, setPupaState] = useState<'idle' | 'thinking' | 'searching' | 'reading' | 'talking' | 'happy' | 'waving' | 'sleeping' | 'sitting' | 'licking' | 'dancing' | 'stretch'>('idle')
+  const [pupaCostume, setPupaCostume] = useState<'everyday' | 'welcome' | 'teacher' | 'engineer' | 'accountant' | 'librarian' | 'reader' | 'sweater' | 'raincoat' | 'nightcap'>('everyday')
+  const [pupaMessage, setPupaMessage] = useState('')
+  const [gateOpening, setGateOpening] = useState(false)
+  const [opened, setOpened] = useState(false)
+  const [remeasure, setRemeasure] = useState(0)
+  const threadRef = useRef<HTMLDivElement>(null)
+
+  // ── the opening: PUPA comes first, then the boxes ───────────
+  useEffect(() => {
+    if (!isSignedIn && !opened) {
+      setGateOpening(true)
+      setOpened(true)
+      // The opening is a welcome and not a thing to insist on: a
+      // student who has asked the machine for less movement gets the
+      // boxes at once.
+      const calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      const t1 = window.setTimeout(() => setGateOpening(false), calm ? 60 : 1400)
+      const t2 = window.setTimeout(() => {
+        // And then the opening is over: the hat comes off, the wave
+        // stops, and she goes back to the floor that is hers.
+        if (!isSignedIn) {
+          setPupaCostume(outfitForTheDay())
+          setPupaState('idle')
+          setRemeasure((n) => n + 1)
+        }
+      }, calm ? 600 : 6000)
+      return () => { clearTimeout(t1); clearTimeout(t2) }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSignedIn])
+
+  // The greeting: a new student is met by PUPA in her party hat.
+  const greeted = useRef(false)
+  useEffect(() => {
+    if (isSignedIn && user && !greeted.current) {
+      greeted.current = true
+      setPupaCostume('welcome')
+      setPupaState('happy')
+      setPupaMessage('Hello, ' + user.name + '. I am PUPA — ask me anything.')
+      window.setTimeout(() => {
+        setPupaCostume(outfitForTheDay())
+        setPupaMessage('')
+        if (pupaState === 'happy') setPupaState('idle')
+      }, 9000)
+    }
+    if (!isSignedIn) greeted.current = false
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSignedIn, user])
+
+  const { send, stop } = useChat({
+    onSources: (srcs) => {
+      if (srcs.length > 0) {
+        setSelectedSource(srcs[0])
+        setDrawerOpen(true)
+      }
+    },
+    onStateChange: (state, message) => {
+      setPupaState(state as any)
+      setPupaMessage(message || '')
+    },
+  })
+
+  useEffect(() => {
+    fetchMe()
+    fetchHealth()
+    fetchCapabilities()
+    fetchCommands()
+    fetchConversations()
+  }, [fetchMe, fetchHealth, fetchCapabilities, fetchCommands, fetchConversations])
+
+  // The room moves when a message arrives: she is told about it.
+  useEffect(() => {
+    if (messages.length > 0) setRemeasure((n) => n + 1)
+  }, [messages.length])
+
+  useEffect(() => {
+    if (threadRef.current) {
+      threadRef.current.scrollTo({ top: threadRef.current.scrollHeight, behavior: 'smooth' })
+    }
+  }, [messages, isStreaming])
+
+  const handleSend = (e: React.FormEvent) => {
+    e.preventDefault()
+    const q = inputValue.trim()
+    if (!q || isStreaming) return
+    setShowWelcome(false)
+    setInputValue('')
+    send(q)
+  }
+
+  const handleSuggestionClick = (q: string) => {
+    setInputValue(q)
+    setShowWelcome(false)
+  }
+
+  const handleCommandClick = (cmd: any) => {
+    runCommand(cmd.name || cmd)
+    setShowWelcome(false)
+  }
+
+  const handleThemeToggle = () => {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    setTheme(next)
+  }
+
+  const handleSignInClick = () => {
+    setShowWelcome(false)
+  }
+
+  const handleCitationClick = (label: string) => {
+    const src = messages.flatMap(m => m.sources || []).find(s => s.label === label)
+    if (src) {
+      setSelectedSource(src)
+      setDrawerOpen(true)
+    }
+  }
+
+  const handleLogin = (email: string, password: string) => {
+    setAuthError('')
+    login(email, password).catch((e) => setAuthError(e.message))
+  }
+
+  const handleSignup = (name: string, email: string, password: string) => {
+    setAuthError('')
+    signup(name, email, password).catch((e) => setAuthError(e.message))
+  }
+
+  const handleUnlock = (password: string) => {
+    setAuthError('')
+    unlock(password).catch(() => setAuthError('Incorrect password'))
+  }
+
+  return (
+    <div className={`app ${!isSignedIn ? 'signed-out' : ''} ${sidebarOpen ? 'sidebar-open' : ''}`}>
+      <Sidebar
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        onNewChat={() => {
+          createConversation()
+          setShowWelcome(true)
+          setSidebarOpen(false)
+        }}
+        onSelectConversation={(id) => {
+          selectConversation(id)
+          setShowWelcome(false)
+          setSidebarOpen(false)
+        }}
+        onSignInClick={handleSignInClick}
+        onLogout={logout}
+        isSignedIn={isSignedIn}
+        user={user}
+        conversations={conversations}
+        activeConversationId={null}
+        modeLabel={modeLabel}
+      />
+
+      <main className="main">
+        <Topbar
+          onMenuClick={() => setSidebarOpen(true)}
+          modeLabel={modeLabel}
+          isSignedIn={isSignedIn}
+          user={user}
+          onSignIn={handleSignInClick}
+          onThemeToggle={handleThemeToggle}
+          theme={theme}
+        />
+
+        <div className="thread" ref={threadRef} role="log" aria-live="polite" aria-label="Conversation">
+          {/* The access gate comes first when the service is behind a password. */}
+          {accessNeeded && !accessGranted ? (
+            <AuthGate
+              accessNeeded={accessNeeded}
+              accessGranted={accessGranted}
+              onUnlock={handleUnlock}
+              onLogin={handleLogin}
+              onSignup={handleSignup}
+              modeLabel={modeLabel}
+              error={authError}
+            />
+          ) : (
+            <>
+              {/* The gate.  An account is needed before anything can be
+                  asked, and PUPA is here to say hello while it is made. */}
+              {!isSignedIn && (
+                <AuthGate
+                  accessNeeded={false}
+                  accessGranted={false}
+                  onUnlock={handleUnlock}
+                  onLogin={handleLogin}
+                  onSignup={handleSignup}
+                  modeLabel={modeLabel}
+                  error={authError}
+                  opening={gateOpening}
+                  opened={opened}
+                />
+              )}
+
+              {isSignedIn && (
+                showWelcome ? (
+                  <section className="welcome">
+                    <img className="welcome-mark" src="/static/logo.svg" alt="" width="72" height="72" />
+                    <h1>Ask anything about Presidency University</h1>
+                    <p className="welcome-sub">
+                      Admissions, curriculum, credit distribution, fees, examinations,
+                      library, hostels — answered from the university's own documents,
+                      with the source attached.
+                    </p>
+                    <div className="welcome-badges">
+                      <span>Your corpus stays on your laptop</span>
+                      <span>Every answer cites its source</span>
+                      <span>Says so when it does not know</span>
+                    </div>
+
+                    {capabilities.length > 0 && (
+                      <div className="capabilities">
+                        <div className="capabilities-head">What I can answer</div>
+                        <div className="capability-groups">
+                          {capabilities.map((cap: any, i: number) => (
+                            <div key={i} className="capability-group">
+                              <div className="capability-group-title">{cap.title || cap.name}</div>
+                              {cap.description && <div className="capability-group-blurb">{cap.description}</div>}
+                              <div className="capability-chips">
+                                {(cap.examples || cap.questions || []).slice(0, 4).map((ex: string, j: number) => (
+                                  <button key={j} className="capability-chip" onClick={() => handleSuggestionClick(ex)}>
+                                    {ex}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {commands.length > 0 && (
+                      <div className="capabilities" style={{ marginTop: '20px' }}>
+                        <div className="capabilities-head">Ask PUPA to…</div>
+                        <div className="capability-chips" style={{ marginTop: '12px' }}>
+                          {commands.slice(0, 8).map((cmd: any, i: number) => (
+                            <button key={i} className="capability-chip" onClick={() => handleCommandClick(cmd)}>
+                              {cmd.title || cmd.name}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="suggestions">
+                      {SUGGESTIONS.map((s, i) => (
+                        <button key={i} className="suggestion" onClick={() => handleSuggestionClick(s.q)}>
+                          {SUGGESTION_ICONS[i]}
+                          <span className="s-title">{s.title}</span>
+                          <span className="s-sub">{s.sub}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                ) : messages.length === 0 ? (
+                  <div className="msg-bot" style={{ textAlign: 'center', padding: '80px 20px' }}>
+                    <p style={{ color: 'var(--text-muted)' }}>Ready when you are</p>
+                    <p style={{ color: 'var(--text-faint)', fontSize: '12px', marginTop: '8px' }}>Ask a question to get started</p>
+                  </div>
+                ) : (
+                  <Thread
+                    messages={messages}
+                    onSources={(srcs) => { setSelectedSource(srcs[0]); setDrawerOpen(true) }}
+                    onCitationClick={handleCitationClick}
+                  />
+                )
+              )}
+            </>
+          )}
+        </div>
+
+        <Pupa
+          state={pupaState}
+          costume={pupaCostume}
+          message={pupaMessage}
+          remeasure={remeasure}
+          gateOpening={gateOpening}
+        />
+
+        {/* The composer is only there for somebody who is signed in. */}
+        {isSignedIn && (
+          <Composer
+            inputValue={inputValue}
+            setInputValue={setInputValue}
+            isStreaming={isStreaming}
+            onSend={handleSend}
+            onStop={stop}
+          />
+        )}
+      </main>
+
+      <SourcesDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        sources={selectedSource ? [selectedSource] : []}
+        onSelectSource={(s) => setSelectedSource(s)}
+      />
+    </div>
+  )
+}
