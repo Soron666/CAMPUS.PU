@@ -21,7 +21,7 @@ const FREE_STATES = [
   'proud', 'surprised', 'licking',
 ]
 
-const IDLE_ACTS = ['stroll', 'sit', 'lick', 'sleep', 'stretch', 'dance', 'wave']
+const IDLE_ACTS = ['stroll', 'stroll', 'sit', 'lick', 'sleep', 'stretch', 'dance', 'wave']
 
 export function outfitForTheDay(): PupaCostume {
   const hour = new Date().getHours()
@@ -35,6 +35,7 @@ const BADGE_LETTER: Record<PupaCostume, string> = {
 }
 
 interface PupaProps {
+  /** The state the conversation asks her to be in. */
   state?: PupaState
   costume?: PupaCostume
   message?: string
@@ -54,15 +55,17 @@ export const Pupa: React.FC<PupaProps> = ({
   const catRef = useRef<HTMLButtonElement>(null)
   const bubbleRef = useRef<HTMLDivElement>(null)
   const floorRef = useRef<HTMLDivElement>(null)
-  const mainRef = useRef<HTMLElement | null>(null)
 
-  const [lanes, setLanes] = useState<Lanes>({ floor: null, left: null, right: null })
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
+  // The cat's own state.  It is real React state, so every pose she
+  // takes on her own account — a stroll, a sit, a sleep — actually
+  // repaints her, and the walking animation plays while she walks.
+  const [catState, setCatState] = useState<PupaState>('idle')
   const [facing, setFacing] = useState<'left' | 'right'>('right')
   const [bubbleOn, setBubbleOn] = useState(false)
   const [entering, setEntering] = useState(false)
   const [walking, setWalking] = useState(false)
   const [gaze, setGaze] = useState({ x: 0, y: 0 })
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
 
   const posRef = useRef<{ x: number; y: number }>({ x: 266, y: 300 })
   const lanesRef = useRef<Lanes>({ floor: null, left: null, right: null })
@@ -70,7 +73,6 @@ export const Pupa: React.FC<PupaProps> = ({
   const walkToken = useRef(0)
   const idleTimer = useRef<number | null>(null)
   const bubbleTimer = useRef<number | null>(null)
-  const sleepTimer = useRef<number | null>(null)
   const stateRef = useRef<PupaState>('idle')
   const walkingRef = useRef(false)
   const pointingRef = useRef(false)
@@ -78,11 +80,20 @@ export const Pupa: React.FC<PupaProps> = ({
   const WIDTH = 78
   const HEIGHT = 132
 
+  // The conversation's state is a request: she obeys it.
+  useEffect(() => {
+    if (state) setCatState(state)
+  }, [state])
+
+  // Keep the ref honest for the timers.
+  useEffect(() => {
+    stateRef.current = catState
+  }, [catState])
+
   // ── the lanes: measure the room ─────────────────────────────
   const measure = useCallback(() => {
     const main = document.querySelector('main.main') as HTMLElement | null
     if (!main) return
-    mainRef.current = main
     const mr = main.getBoundingClientRect()
     const colW = Math.min(780, mr.width)
     const margin = (mr.width - colW) / 2
@@ -106,8 +117,8 @@ export const Pupa: React.FC<PupaProps> = ({
       right: mr.right - colRight > WIDTH + 12 ? { x: colRight + (mr.right - colRight) / 2, y0: top, y1: floorY } : null,
     }
     lanesRef.current = next
-    setLanes(next)
-    // Put her where she belongs if she has never been placed.
+    // Put her where she belongs if she has never been placed;
+    // otherwise clamp her onto a lane, because the room moved.
     if (!posRef.current.x && !posRef.current.y) {
       const p = next.floor
         ? { x: next.floor.x0, y: next.floor.y }
@@ -115,7 +126,6 @@ export const Pupa: React.FC<PupaProps> = ({
       posRef.current = p
       setPos(p)
     } else {
-      // The room moved under her: clamp her onto a lane.
       const clamped = clampToLanes(next, posRef.current.x, posRef.current.y)
       posRef.current = clamped
       setPos(clamped)
@@ -130,7 +140,7 @@ export const Pupa: React.FC<PupaProps> = ({
     }
     if (L.floor) consider(Math.max(L.floor.x0, Math.min(L.floor.x1, x)), L.floor.y)
     if (L.left) consider(L.left.x, Math.max(L.left.y0, Math.min(L.left.y1, y)))
-    if (L.right) consider(L.right.x, Math.max(L.left ? L.left.y0 : L.right.y0, Math.min(L.left ? L.left.y1 : L.right.y1, y)))
+    if (L.right) consider(L.right.x, Math.max(L.right.y0, Math.min(L.right.y1, y)))
     return best ? { x: best.x, y: best.y } : { x, y }
   }
 
@@ -187,13 +197,12 @@ export const Pupa: React.FC<PupaProps> = ({
     bubble.style.setProperty('--tail-x', tail + 'px')
   }
 
-  const pace = useCallback((distance: number, seconds: number | null) => {
+  const pace = useCallback((distance: number, seconds: number | null | undefined) => {
     if (seconds) return seconds
     return Math.max(0.8, Math.min(3.2, 0.5 + distance / 180))
   }, [])
 
   const walkTo = useCallback((tx: number, ty: number, seconds?: number | null, done?: () => void) => {
-    const L = lanesRef.current
     walkToken.current += 1
     const token = walkToken.current
     if (walkTimer.current) {
@@ -215,13 +224,16 @@ export const Pupa: React.FC<PupaProps> = ({
     let px = posRef.current.x
     let py = posRef.current.y
     function next() {
+      // A walk that has been stopped stops here.
       if (token !== walkToken.current) return
       if (self.index >= points.length) {
         if (walkTimer.current) clearTimeout(walkTimer.current)
         setWalking(false)
         walkingRef.current = false
         if (done) done()
-        else walkTimer.current = window.setTimeout(() => { if (stateRef.current === 'walking') setStateInternal('idle') }, 220)
+        else walkTimer.current = window.setTimeout(() => {
+          if (stateRef.current === 'walking') setCatState('idle')
+        }, 220)
         return
       }
       const p = points[self.index++]
@@ -239,7 +251,7 @@ export const Pupa: React.FC<PupaProps> = ({
       }
       setWalking(true)
       walkingRef.current = true
-      setStateInternal('walking')
+      setCatState('walking')
       const cat = catRef.current
       if (cat) {
         cat.style.transitionDuration = secs.toFixed(2) + 's'
@@ -251,12 +263,6 @@ export const Pupa: React.FC<PupaProps> = ({
     }
     next()
   }, [measure, pace, place])
-
-  // setStateInternal: keep the ref in sync so timers see the truth.
-  function setStateInternal(next: PupaState) {
-    stateRef.current = next
-    // The component re-renders from props; this only keeps the ref honest.
-  }
 
   const stroll = useCallback(() => {
     const L = lanesRef.current
@@ -278,45 +284,57 @@ export const Pupa: React.FC<PupaProps> = ({
     }
   }, [walkTo])
 
+  // One pose of her own, then back to idle so the roll can start again.
+  const doPose = useCallback((pose: PupaState, ms: number) => {
+    setCatState(pose)
+    window.setTimeout(() => {
+      if (stateRef.current === pose) setCatState('idle')
+    }, ms)
+  }, [])
+
   const scheduleWalk = useCallback((delay: number) => {
     if (idleTimer.current) clearTimeout(idleTimer.current)
     idleTimer.current = window.setTimeout(() => {
       const wait = 5200 + Math.random() * 6000
+      // She only does something of her own accord when she is free:
+      // not while she is showing you where the answer is, not in the
+      // middle of a walk, and not while she is busy with the question.
       if (!pointingRef.current && !walkingRef.current && stateRef.current === 'idle') {
         const act = IDLE_ACTS[Math.floor(Math.random() * IDLE_ACTS.length)]
         if (act === 'sleep') {
-          setStateInternal('sleeping')
-          if (sleepTimer.current) clearTimeout(sleepTimer.current)
-          sleepTimer.current = window.setTimeout(() => {
+          // A cat that has just gone to sleep stays asleep a while.
+          setCatState('sleeping')
+          window.setTimeout(() => {
             if (stateRef.current === 'sleeping') {
-              setStateInternal('stretch')
-              say('I was dozing. Hello.', 3000)
+              setCatState('stretch')
+              setBubbleOn(true)
+              if (bubbleTimer.current) clearTimeout(bubbleTimer.current)
+              bubbleTimer.current = window.setTimeout(() => setBubbleOn(false), 3000)
               window.setTimeout(() => {
-                if (stateRef.current === 'stretch') setStateInternal('idle')
+                if (stateRef.current === 'stretch') setCatState('idle')
               }, 2400)
             }
           }, 22000 + Math.random() * 12000)
         } else if (act === 'stroll') {
           stroll()
         } else if (act === 'sit') {
-          setStateInternal('sitting')
+          doPose('sitting', 6000)
         } else if (act === 'lick') {
-          setStateInternal('licking')
+          doPose('licking', 3000)
         } else if (act === 'stretch') {
-          setStateInternal('stretch')
+          doPose('stretch', 2600)
         } else if (act === 'dance') {
-          setStateInternal('dancing')
+          doPose('dancing', 4200)
         } else if (act === 'wave') {
-          setStateInternal('waving')
+          doPose('waving', 3200)
         }
       }
       scheduleWalk(wait)
     }, delay || 5200)
-  }, [stroll])
+  }, [stroll, doPose])
 
   const say = useCallback((text: string, ms?: number) => {
     setBubbleOn(true)
-    // The message prop drives the visible bubble; this keeps the ref for timing.
     if (bubbleTimer.current) clearTimeout(bubbleTimer.current)
     bubbleTimer.current = window.setTimeout(() => setBubbleOn(false), ms || 3400)
   }, [])
@@ -344,7 +362,6 @@ export const Pupa: React.FC<PupaProps> = ({
       if (idleTimer.current) clearTimeout(idleTimer.current)
       if (walkTimer.current) clearTimeout(walkTimer.current)
       if (bubbleTimer.current) clearTimeout(bubbleTimer.current)
-      if (sleepTimer.current) clearTimeout(sleepTimer.current)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -368,7 +385,7 @@ export const Pupa: React.FC<PupaProps> = ({
   useEffect(() => {
     if (gateOpening) {
       setEntering(true)
-      setStateInternal('waving')
+      setCatState('waving')
       say('Hello. I am PUPA — sign in and I will answer for you.', 5200)
       const t = window.setTimeout(() => setEntering(false), 1100)
       return () => clearTimeout(t)
@@ -413,12 +430,12 @@ export const Pupa: React.FC<PupaProps> = ({
   useEffect(() => {
     const onVisibility = () => {
       if (document.hidden) {
-        if (FREE_STATES.includes(stateRef.current)) setStateInternal('sleeping')
+        if (FREE_STATES.includes(stateRef.current)) setCatState('sleeping')
       } else if (stateRef.current === 'sleeping') {
-        setStateInternal('stretch')
+        setCatState('stretch')
         say('I was dozing. Hello.', 3000)
         window.setTimeout(() => {
-          if (stateRef.current === 'stretch') setStateInternal('idle')
+          if (stateRef.current === 'stretch') setCatState('idle')
         }, 2400)
       }
     }
@@ -430,13 +447,13 @@ export const Pupa: React.FC<PupaProps> = ({
   // Tap her: she says what she can do.
   const onTap = () => {
     if (!FREE_STATES.includes(stateRef.current)) return
-    setStateInternal('happy')
+    setCatState('happy')
     say('I answer from Presidency University documents, and every answer names its source.', 4200)
-    window.setTimeout(() => { if (stateRef.current === 'happy') setStateInternal('idle') }, 4200)
+    window.setTimeout(() => { if (stateRef.current === 'happy') setCatState('idle') }, 4200)
   }
 
   // Drag her: held pose, then she is put down.
-  const dragState = useRef<{ startX: number; startY: number; baseX: number; baseY: number; dragging: boolean }>({ startX: 0, startY: 0, baseX: 0, baseY: 0, dragging: false })
+  const dragState = useRef({ startX: 0, startY: 0, baseX: 0, baseY: 0, dragging: false })
   const onPointerDown = (e: React.PointerEvent) => {
     const cat = catRef.current
     if (!cat) return
@@ -445,38 +462,25 @@ export const Pupa: React.FC<PupaProps> = ({
       baseX: posRef.current.x, baseY: posRef.current.y,
       dragging: true,
     }
-    setStateInternal('held')
+    setCatState('held')
     cat.setPointerCapture(e.pointerId)
   }
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (!dragState.current.dragging) return
-    const dx = e.clientX - dragState.current.startX
-    const dy = e.clientY - dragState.current.startY
-    const nx = dragState.current.baseX + dx
-    const ny = dragState.current.baseY + dy
-    const cat = catRef.current
-    if (cat) {
-      cat.style.left = Math.round(nx) + 'px'
-      cat.style.top = Math.round(ny) + 'px'
-    }
-    posRef.current = { x: nx, y: ny }
-    setPos({ x: nx, y: ny })
-  }
-  const onPointerUp = (e: React.PointerEvent) => {
-    if (!dragState.current.dragging) return
-    dragState.current.dragging = false
-    // Put her down on the nearest lane.
-    const clamped = clampToLanes(lanesRef.current, posRef.current.x, posRef.current.y)
-    place(clamped.x, clamped.y)
-    setStateInternal('idle')
-  }
-
-  // Petting: a short movement of the mouse over her.
-  const petLast = useRef<number | null>(null)
-  const petDistance = useRef(0)
-  const petStrokes = useRef(0)
   const onCatPointerMove = (e: React.PointerEvent) => {
-    if (dragState.current.dragging) return
+    if (dragState.current.dragging) {
+      const dx = e.clientX - dragState.current.startX
+      const dy = e.clientY - dragState.current.startY
+      const nx = dragState.current.baseX + dx
+      const ny = dragState.current.baseY + dy
+      const cat = catRef.current
+      if (cat) {
+        cat.style.left = Math.round(nx) + 'px'
+        cat.style.top = Math.round(ny) + 'px'
+      }
+      posRef.current = { x: nx, y: ny }
+      setPos({ x: nx, y: ny })
+      return
+    }
+    // Petting: a short movement of the mouse over her.
     const now = performance.now()
     if (petLast.current && now - petLast.current < 400) {
       petDistance.current += Math.abs(e.movementX) + Math.abs(e.movementY)
@@ -484,9 +488,9 @@ export const Pupa: React.FC<PupaProps> = ({
         petDistance.current = 0
         petStrokes.current += 1
         if (petStrokes.current >= 3 && FREE_STATES.includes(stateRef.current)) {
-          setStateInternal('petted')
+          setCatState('petted')
           say('Purrrr. That is nice.', 2600)
-          window.setTimeout(() => { if (stateRef.current === 'petted') setStateInternal('happy') }, 2600)
+          window.setTimeout(() => { if (stateRef.current === 'petted') setCatState('happy') }, 2600)
           petStrokes.current = 0
         }
       }
@@ -496,14 +500,27 @@ export const Pupa: React.FC<PupaProps> = ({
     }
     petLast.current = now
   }
+  const petLast = useRef<number | null>(null)
+  const petDistance = useRef(0)
+  const petStrokes = useRef(0)
+
+  const onPointerUp = () => {
+    if (!dragState.current.dragging) return
+    dragState.current.dragging = false
+    // Put her down on the nearest lane.
+    const clamped = clampToLanes(lanesRef.current, posRef.current.x, posRef.current.y)
+    place(clamped.x, clamped.y)
+    setCatState('idle')
+  }
 
   const costumeClass = costume || outfitForTheDay()
   const classes = [
     'pupa',
-    'is-' + state,
+    'is-' + catState,
     'is-' + costumeClass,
     facing === 'left' ? 'is-facing-left' : '',
     entering ? 'is-entering' : '',
+    walking ? 'is-walking-live' : '',
   ].filter(Boolean).join(' ')
 
   const bubbleText = message || ''

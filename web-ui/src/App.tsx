@@ -2,12 +2,13 @@ import React, { useState, useEffect, useRef } from 'react'
 import { useApp } from './contexts/AppContext'
 import { useChat } from './hooks/useChat'
 import { Sidebar } from './components/Sidebar'
-import { Topbar } from './components/Topbar'
+import { Topbar, PanelKind } from './components/Topbar'
 import { Thread } from './components/Thread'
 import { Pupa, outfitForTheDay } from './components/Pupa'
 import { Composer } from './components/Composer'
-import { SourcesDrawer } from './components/SourcesDrawer'
+import { Drawer, PanelConfig } from './components/Drawer'
 import { AuthGate } from './components/AuthGate'
+import { AccountPanel, PupaPanel, TeachPanel, TaughtPanel, ModelPanel } from './components/Panels'
 
 const SUGGESTIONS = [
   { q: 'What is the credit distribution of the BSc in CSE programme?', title: 'Credit distribution', sub: 'How the CSE degree is structured' },
@@ -57,6 +58,7 @@ export default function App() {
 
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [panel, setPanel] = useState<PanelConfig | null>(null)
   const [selectedSource, setSelectedSource] = useState<any>(null)
   const [inputValue, setInputValue] = useState('')
   const [showWelcome, setShowWelcome] = useState(true)
@@ -74,14 +76,9 @@ export default function App() {
     if (!isSignedIn && !opened) {
       setGateOpening(true)
       setOpened(true)
-      // The opening is a welcome and not a thing to insist on: a
-      // student who has asked the machine for less movement gets the
-      // boxes at once.
       const calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
       const t1 = window.setTimeout(() => setGateOpening(false), calm ? 60 : 1400)
       const t2 = window.setTimeout(() => {
-        // And then the opening is over: the hat comes off, the wave
-        // stops, and she goes back to the floor that is hers.
         if (!isSignedIn) {
           setPupaCostume(outfitForTheDay())
           setPupaState('idle')
@@ -115,6 +112,7 @@ export default function App() {
     onSources: (srcs) => {
       if (srcs.length > 0) {
         setSelectedSource(srcs[0])
+        setPanel({ kind: 'source', kicker: 'Source ' + (srcs[0].label || ''), title: srcs[0].document || srcs[0].title || 'Source' })
         setDrawerOpen(true)
       }
     },
@@ -175,6 +173,7 @@ export default function App() {
     const src = messages.flatMap(m => m.sources || []).find(s => s.label === label)
     if (src) {
       setSelectedSource(src)
+      setPanel({ kind: 'source', kicker: 'Source ' + (src.label || ''), title: src.document || src.title || 'Source' })
       setDrawerOpen(true)
     }
   }
@@ -192,6 +191,31 @@ export default function App() {
   const handleUnlock = (password: string) => {
     setAuthError('')
     unlock(password).catch(() => setAuthError('Incorrect password'))
+  }
+
+  // ── the topbar buttons, exactly as the old HTML wired them ──
+  const handleOpenPanel = (kind: PanelKind) => {
+    // The PUPA button opens the account panel when nobody is signed
+    // in: what she knows about you needs an account first.
+    if (kind === 'pupa' && !isSignedIn) {
+      setPanel({ kind: 'account', kicker: 'Account', title: 'Sign in to CAMPUS.PU' })
+      setDrawerOpen(true)
+      return
+    }
+    const configs: Record<PanelKind, PanelConfig> = {
+      account: { kind: 'account', kicker: 'Account', title: user ? user.name : 'Sign in to CAMPUS.PU' },
+      pupa: { kind: 'pupa', kicker: 'PUPA', title: 'What she knows about you' },
+      teach: { kind: 'teach', kicker: 'Teach it', title: 'Give it something it does not know' },
+      taught: { kind: 'taught', kicker: 'What you taught it', title: 'Everything you have taught it' },
+      model: { kind: 'model', kicker: 'AI model', title: 'Choose the model that answers' },
+    }
+    setPanel(configs[kind])
+    setDrawerOpen(true)
+  }
+
+  const closeDrawer = () => {
+    setDrawerOpen(false)
+    setPanel(null)
   }
 
   return (
@@ -227,10 +251,10 @@ export default function App() {
           onSignIn={handleSignInClick}
           onThemeToggle={handleThemeToggle}
           theme={theme}
+          onOpenPanel={handleOpenPanel}
         />
 
         <div className="thread" ref={threadRef} role="log" aria-live="polite" aria-label="Conversation">
-          {/* The access gate comes first when the service is behind a password. */}
           {accessNeeded && !accessGranted ? (
             <AuthGate
               accessNeeded={accessNeeded}
@@ -243,8 +267,6 @@ export default function App() {
             />
           ) : (
             <>
-              {/* The gate.  An account is needed before anything can be
-                  asked, and PUPA is here to say hello while it is made. */}
               {!isSignedIn && (
                 <AuthGate
                   accessNeeded={false}
@@ -327,7 +349,7 @@ export default function App() {
                 ) : (
                   <Thread
                     messages={messages}
-                    onSources={(srcs) => { setSelectedSource(srcs[0]); setDrawerOpen(true) }}
+                    onSources={(srcs) => { setSelectedSource(srcs[0]); setPanel({ kind: 'source', kicker: 'Source ' + (srcs[0].label || ''), title: srcs[0].document || srcs[0].title || 'Source' }); setDrawerOpen(true) }}
                     onCitationClick={handleCitationClick}
                   />
                 )
@@ -344,7 +366,6 @@ export default function App() {
           gateOpening={gateOpening}
         />
 
-        {/* The composer is only there for somebody who is signed in. */}
         {isSignedIn && (
           <Composer
             inputValue={inputValue}
@@ -356,12 +377,34 @@ export default function App() {
         )}
       </main>
 
-      <SourcesDrawer
+      <Drawer
         open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        onClose={closeDrawer}
+        panel={panel}
         sources={selectedSource ? [selectedSource] : []}
         onSelectSource={(s) => setSelectedSource(s)}
-      />
+      >
+        {panel?.kind === 'account' && (
+          <AccountPanel
+            user={user}
+            onSignIn={login}
+            onSignUp={signup}
+            onLogout={logout}
+          />
+        )}
+        {panel?.kind === 'pupa' && (
+          <PupaPanel onDeleteConversation={(id) => {
+            fetch('/chat/conversations/' + encodeURIComponent(id), { method: 'DELETE' }).catch(() => {})
+          }} />
+        )}
+        {panel?.kind === 'teach' && (
+          <TeachPanel onTaught={() => { fetchHealth(); fetchCapabilities(); fetchCommands() }} />
+        )}
+        {panel?.kind === 'taught' && <TaughtPanel />}
+        {panel?.kind === 'model' && (
+          <ModelPanel onSaved={() => { fetchHealth(); fetchConversations() }} />
+        )}
+      </Drawer>
     </div>
   )
 }
