@@ -61,6 +61,7 @@ export interface ChatState {
   isSignedIn: boolean;
   capabilities: any[];
   commands: any[];
+  corpusStat: string;
 }
 
 export type Theme = 'light' | 'dark' | 'system';

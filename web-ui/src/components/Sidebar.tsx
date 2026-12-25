@@ -8,24 +8,17 @@ interface SidebarProps {
   onSelectConversation: (id: string) => void
   onSignInClick: () => void
   onLogout: () => void
+  onOpenAccount: () => void
   isSignedIn: boolean
   user: User | null
   conversations: Conversation[]
   activeConversationId: string | null
-  modeLabel: string
+  corpusStat: string
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
-  open,
-  onClose,
-  onNewChat,
-  onSelectConversation,
-  onSignInClick,
-  onLogout,
-  isSignedIn,
-  user,
-  conversations,
-  activeConversationId,
+  open, onClose, onNewChat, onSelectConversation, onSignInClick, onLogout,
+  onOpenAccount, isSignedIn, user, conversations, activeConversationId, corpusStat,
 }) => {
   return (
     <aside className={`sidebar ${open ? 'open' : ''}`}>
@@ -42,11 +35,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </button>
       </div>
 
-      <button className="new-chat" onClick={onNewChat}>
+      <button className="new-chat" id="newChat" onClick={onNewChat}>
         <span className="plus">+</span> New chat
       </button>
 
-      <div className="history" aria-label="Conversation">
+      <div className="history" id="history" aria-label="Conversation">
         {conversations.length === 0 ? (
           <div className="history-empty">No conversations yet</div>
         ) : (
@@ -66,14 +59,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       <div className="sidebar-foot">
-        <div className="corpus-stat">checking the corpus…</div>
-        <button className="account-chip" onClick={isSignedIn ? onLogout : onSignInClick}>
-          <span className="account-avatar">
-            {isSignedIn && user ? user.name.charAt(0).toUpperCase() : '?'}
+        <div className="corpus-stat" id="corpusStat">{corpusStat}</div>
+        <button className="account-chip" id="sidebarAccount" onClick={isSignedIn ? onOpenAccount : onSignInClick}>
+          <span className={`account-avatar ${isSignedIn && user ? 'on' : ''}`} id="sidebarAvatar">
+            {isSignedIn && user ? (user.name || '?').charAt(0).toUpperCase() : '?'}
           </span>
           <span className="account-chip-text">
-            <strong>{isSignedIn && user ? user.name : 'Sign in'}</strong>
-            <small>{isSignedIn && user ? user.email : 'to use your own record'}</small>
+            <strong id="sidebarName">{isSignedIn && user ? user.name : 'Sign in'}</strong>
+            <small id="sidebarRole">{isSignedIn && user ? user.email : 'to use your own record'}</small>
           </span>
         </button>
         <div className="disclaimer">

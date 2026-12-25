@@ -44,6 +44,7 @@ const initialState: ChatState = {
   isSignedIn: false,
   capabilities: [],
   commands: [],
+  corpusStat: 'checking the corpus…',
 }
 
 type Action =
@@ -62,6 +63,7 @@ type Action =
   | { type: 'SET_ACCESS'; payload: { needed: boolean; granted: boolean } }
   | { type: 'SET_CAPABILITIES'; payload: any[] }
   | { type: 'SET_COMMANDS'; payload: any[] }
+  | { type: 'SET_CORPUS_STAT'; payload: string }
   | { type: 'CLEAR_MESSAGES' }
 
 function reducer(state: ChatState, action: Action): ChatState {
@@ -85,6 +87,7 @@ function reducer(state: ChatState, action: Action): ChatState {
     case 'SET_ACCESS': return { ...state, accessNeeded: action.payload.needed, accessGranted: action.payload.granted }
     case 'SET_CAPABILITIES': return { ...state, capabilities: action.payload }
     case 'SET_COMMANDS': return { ...state, commands: action.payload }
+    case 'SET_CORPUS_STAT': return { ...state, corpusStat: action.payload }
     case 'CLEAR_MESSAGES': return { ...state, messages: [] }
     default: return state
   }
@@ -156,7 +159,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const res = await api('/health')
       const data = await res.json()
       dispatch({ type: 'SET_MODE', payload: { label: data.provider || 'extractive', kind: data.model || '' } })
-    } catch {}
+      // The corpus stat, exactly as the old app painted it.
+      if (data.indexed) {
+        const corpus = data.corpus || {}
+        dispatch({ type: 'SET_CORPUS_STAT', payload: corpus.documents + ' documents · ' + (corpus.chunks || 0) + ' passages indexed' })
+      } else {
+        dispatch({ type: 'SET_CORPUS_STAT', payload: 'the corpus has not been indexed yet' })
+      }
+    } catch {
+      dispatch({ type: 'SET_CORPUS_STAT', payload: 'the service is not answering' })
+    }
   }, [api])
 
   const fetchCapabilities = useCallback(async () => {

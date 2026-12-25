@@ -54,6 +54,7 @@ export default function App() {
     runCommand,
     theme,
     setTheme,
+    corpusStat,
   } = useApp()
 
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -235,11 +236,12 @@ export default function App() {
         }}
         onSignInClick={handleSignInClick}
         onLogout={logout}
+        onOpenAccount={() => handleOpenPanel('account')}
         isSignedIn={isSignedIn}
         user={user}
         conversations={conversations}
         activeConversationId={null}
-        modeLabel={modeLabel}
+        corpusStat={corpusStat}
       />
 
       <main className="main">

@@ -128,7 +128,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
           />
           {(error || localError) && <div className="account-message" style={{ color: 'var(--danger)' }}>{error || localError}</div>}
           <div className="correction-row">
-            <button className="mini-btn primary" type="submit">Sign in</button>
+            <button className="mini-btn primary" type="submit" id="gateSignIn">Sign in</button>
             <button
               className="mini-btn"
               type="button"

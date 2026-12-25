@@ -21,7 +21,7 @@ const FREE_STATES = [
   'proud', 'surprised', 'licking',
 ]
 
-const IDLE_ACTS = ['stroll', 'stroll', 'sit', 'lick', 'sleep', 'stretch', 'dance', 'wave']
+const IDLE_ACTS = ['stroll', 'stroll', 'stroll', 'sit', 'sit', 'lick', 'sleep']
 
 export function outfitForTheDay(): PupaCostume {
   const hour = new Date().getHours()
@@ -255,6 +255,9 @@ export const Pupa: React.FC<PupaProps> = ({
       const cat = catRef.current
       if (cat) {
         cat.style.transitionDuration = secs.toFixed(2) + 's'
+        // The stride animation keeps time with the walk: a long walk
+        // takes longer steps, the way the old script set it.
+        cat.style.setProperty('--stride-seconds', Math.max(0.4, secs / 3).toFixed(2) + 's')
         cat.style.left = Math.round(p.x) + 'px'
         cat.style.top = Math.round(p.y) + 'px'
       }
@@ -305,28 +308,14 @@ export const Pupa: React.FC<PupaProps> = ({
           // A cat that has just gone to sleep stays asleep a while.
           setCatState('sleeping')
           window.setTimeout(() => {
-            if (stateRef.current === 'sleeping') {
-              setCatState('stretch')
-              setBubbleOn(true)
-              if (bubbleTimer.current) clearTimeout(bubbleTimer.current)
-              bubbleTimer.current = window.setTimeout(() => setBubbleOn(false), 3000)
-              window.setTimeout(() => {
-                if (stateRef.current === 'stretch') setCatState('idle')
-              }, 2400)
-            }
-          }, 22000 + Math.random() * 12000)
+            if (stateRef.current === 'sleeping') setCatState('idle')
+          }, 9000 + Math.random() * 9000)
         } else if (act === 'stroll') {
           stroll()
         } else if (act === 'sit') {
-          doPose('sitting', 6000)
+          doPose('sitting', 5000 + Math.random() * 5000)
         } else if (act === 'lick') {
-          doPose('licking', 3000)
-        } else if (act === 'stretch') {
-          doPose('stretch', 2600)
-        } else if (act === 'dance') {
-          doPose('dancing', 4200)
-        } else if (act === 'wave') {
-          doPose('waving', 3200)
+          doPose('licking', 3000 + Math.random() * 2500)
         }
       }
       scheduleWalk(wait)
@@ -381,13 +370,21 @@ export const Pupa: React.FC<PupaProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remeasure])
 
-  // Gate opening: she arrives in the party hat, waves, says hello.
+  // Gate opening: she arrives in the party hat, waves, says hello,
+  // and then the wave ends — the old app waved for a moment and went
+  // back to standing on her floor.
   useEffect(() => {
     if (gateOpening) {
       setEntering(true)
       setCatState('waving')
       say('Hello. I am PUPA — sign in and I will answer for you.', 5200)
       const t = window.setTimeout(() => setEntering(false), 1100)
+      // The wave-end timer is deliberately NOT cleared when the gate
+      // opening flag flips: the opening ends long before the wave
+      // does, and clearing it here would leave her waving forever.
+      window.setTimeout(() => {
+        if (stateRef.current === 'waving') setCatState('idle')
+      }, 4000)
       return () => clearTimeout(t)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
