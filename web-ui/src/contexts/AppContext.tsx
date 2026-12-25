@@ -22,10 +22,21 @@ interface AppContextType extends ChatState {
   fetchCapabilities: () => Promise<void>
   fetchCommands: () => Promise<void>
   fetchConversations: () => Promise<void>
-  runCommand: (name: string) => Promise<void>
+  deleteConversation: (id: string) => Promise<void>
+  deleteAllConversations: () => Promise<void>
+  runCommand: (name: string, question?: string) => Promise<void>
+  queueNextQuestion: (question: string) => void
+  runNextQueuedQuestion: () => void
 }
 
 const API = typeof window !== 'undefined' ? (window as any).CAMPUS_PU_API_URL || '' : ''
+
+function escapeHtml(text: string): string {
+  const div = document.createElement('div')
+  div.textContent = text
+  return div.innerHTML
+}
+
 
 const initialState: ChatState = {
   sessionId: '',
@@ -45,6 +56,9 @@ const initialState: ChatState = {
   capabilities: [],
   commands: [],
   corpusStat: 'checking the corpus…',
+  busy: false,
+  queuedQuestions: [],
+  handoffQuestion: null,
 }
 
 type Action =
@@ -64,6 +78,10 @@ type Action =
   | { type: 'SET_CAPABILITIES'; payload: any[] }
   | { type: 'SET_COMMANDS'; payload: any[] }
   | { type: 'SET_CORPUS_STAT'; payload: string }
+  | { type: 'SET_BUSY'; payload: boolean }
+  | { type: 'QUEUE_QUESTION'; payload: { question: string; sessionId: string } }
+  | { type: 'DEQUEUE_QUESTION' }
+  | { type: 'QUESTION_HANDOFF'; payload: string }
   | { type: 'CLEAR_MESSAGES' }
 
 function reducer(state: ChatState, action: Action): ChatState {
@@ -88,6 +106,10 @@ function reducer(state: ChatState, action: Action): ChatState {
     case 'SET_CAPABILITIES': return { ...state, capabilities: action.payload }
     case 'SET_COMMANDS': return { ...state, commands: action.payload }
     case 'SET_CORPUS_STAT': return { ...state, corpusStat: action.payload }
+    case 'SET_BUSY': return { ...state, busy: action.payload }
+    case 'QUEUE_QUESTION': return { ...state, queuedQuestions: [...state.queuedQuestions, action.payload] }
+    case 'DEQUEUE_QUESTION': return { ...state, queuedQuestions: state.queuedQuestions.slice(1) }
+    case 'QUESTION_HANDOFF': return { ...state, handoffQuestion: action.payload }
     case 'CLEAR_MESSAGES': return { ...state, messages: [] }
     default: return state
   }
@@ -287,16 +309,101 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     dispatch({ type: 'SET_PERSONAL_NOTES', payload: notes })
   }, [])
 
-  const runCommand = useCallback(async (name: string) => {
+  // The chat list belongs to the account, so it is read again on every
+  // change of who is signed in, exactly as the old app did.
+  const refreshConversations = useCallback(async () => {
     try {
-      const res = await api('/api/commands/run', { method: 'POST', body: { command: name } })
+      const res = await api('/chat/conversations')
       const data = await res.json()
-      if (data.text) {
-        addMessage({ role: 'user', content: name })
-        addMessage({ role: 'assistant', content: data.text, sources: [] })
-      }
+      dispatch({ type: 'SET_CONVERSATIONS', payload: data.conversations || [] })
     } catch {}
-  }, [api, addMessage])
+  }, [api])
+
+  const deleteConversation = useCallback(async (id: string) => {
+    // **The server is asked first, and the entry goes when it says so.**
+    await api('/chat/history?session_id=' + encodeURIComponent(id), { method: 'DELETE' })
+    dispatch({ type: 'SET_CONVERSATIONS', payload: state.conversations.filter((c) => c.id !== id) })
+    if (id === state.activeConversationId) {
+      createConversation()
+    }
+  }, [api, state.conversations, state.activeConversationId, createConversation])
+
+  const deleteAllConversations = useCallback(async () => {
+    const ids = state.conversations.map((c) => c.id)
+    await Promise.all(ids.map((id) =>
+      api('/chat/history?session_id=' + encodeURIComponent(id), { method: 'DELETE' }).catch(() => {})
+    ))
+    dispatch({ type: 'SET_CONVERSATIONS', payload: [] })
+    createConversation()
+  }, [api, state.conversations, createConversation])
+
+  const runCommand = useCallback(async (name: string, question?: string) => {
+    // A note on the thread, so that a run which does not show up can be
+    // seen rather than guessed at.
+    dispatch({ type: 'SET_BUSY', payload: true })
+    if (question) {
+      addMessage({ role: 'user', content: question })
+    }
+    const botId = addMessage({
+      role: 'assistant',
+      content: '',
+      running: true,
+      stageText: 'Working on it…',
+      tag: 'doing it',
+    })
+
+    try {
+      const res = await api('/api/commands/run', {
+        method: 'POST',
+        body: JSON.stringify({
+          command: name,
+          text: question || '',
+          question: question || '',
+          session_id: state.sessionId || undefined,
+        }),
+      })
+      if (!res.ok) throw new Error('the server answered ' + res.status)
+      const data = await res.json()
+      if (!data.matched) {
+        // The server does not think this is a command after all, so the
+        // question is asked the ordinary way.
+        dispatch({ type: 'SET_BUSY', payload: false })
+        updateMessage(botId, { running: false, stageText: '', tag: '' })
+        // Hand off to the chat flow: the stage message is replaced by a
+        // normal question turn, and the app sends it.
+        dispatch({ type: 'QUESTION_HANDOFF', payload: question || name })
+        return
+      }
+      updateMessage(botId, {
+        content: data.text || '',
+        running: false,
+        stageText: '',
+        tag: data.signed_out ? 'sign in to ask' : (data.source || 'done'),
+        commandTitle: data.title || name,
+      })
+      if (data.source) {
+        updateMessage(botId, {
+          sources: [{ label: data.source, document: data.title || '', snippet: '', authority: 'personal' }],
+        })
+      }
+      dispatch({ type: 'SET_BUSY', payload: false })
+      // The command is part of the conversation, so the chips follow it.
+      fetchCapabilities().catch(() => {})
+    } catch (error: any) {
+      updateMessage(botId, {
+        content: '<div class="notice notice-warn"><span class="notice-label">That did not work</span>' +
+          escapeHtml("I could not run that: " + (error?.message || error)) + '</div>',
+        running: false,
+        stageText: '',
+        tag: 'not done',
+      })
+      dispatch({ type: 'SET_BUSY', payload: false })
+    }
+  }, [api, addMessage, updateMessage, fetchCapabilities, state.sessionId])
+
+  const queueNextQuestion = useCallback((question: string) => {
+    dispatch({ type: 'QUEUE_QUESTION', payload: { question, sessionId: state.sessionId || '' } })
+  }, [state.sessionId])
 
   const value = {
     ...state,
@@ -309,6 +416,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     unlock,
     createConversation,
     selectConversation,
+    refreshConversations,
+    deleteConversation,
+    deleteAllConversations,
     addMessage,
     updateMessage,
     setStreaming,
@@ -321,6 +431,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     fetchCommands,
     fetchConversations,
     runCommand,
+    queueNextQuestion,
   }
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

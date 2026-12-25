@@ -10,6 +10,11 @@ export interface Message {
   personalNotes?: string[];
   streaming?: boolean;
   retrievedDocuments?: any[];
+  running?: boolean;
+  stageText?: string;
+  tag?: string;
+  commandTitle?: string;
+  question?: string;
 }
 
 export interface Source {
@@ -62,6 +67,10 @@ export interface ChatState {
   capabilities: any[];
   commands: any[];
   corpusStat: string;
+  busy: boolean;
+  queuedQuestions: Array<{ question: string; sessionId: string }>;
+  handoffQuestion: string | null;
+  queueNextQuestion: (question: string) => void;
 }
 
 export type Theme = 'light' | 'dark' | 'system';

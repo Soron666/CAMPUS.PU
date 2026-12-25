@@ -46,12 +46,20 @@ export default function App() {
     unlock,
     createConversation,
     selectConversation,
+    refreshConversations,
+    deleteConversation,
+    deleteAllConversations,
+    connectors,
     fetchMe,
     fetchHealth,
     fetchCapabilities,
     fetchCommands,
     fetchConversations,
     runCommand,
+    queueNextQuestion,
+    handoffQuestion,
+    busy,
+    queuedQuestions,
     theme,
     setTheme,
     corpusStat,
@@ -67,6 +75,7 @@ export default function App() {
   const [pupaState, setPupaState] = useState<'idle' | 'thinking' | 'searching' | 'reading' | 'talking' | 'happy' | 'waving' | 'sleeping' | 'sitting' | 'licking' | 'dancing' | 'stretch'>('idle')
   const [pupaCostume, setPupaCostume] = useState<'everyday' | 'welcome' | 'teacher' | 'engineer' | 'accountant' | 'librarian' | 'reader' | 'sweater' | 'raincoat' | 'nightcap'>('everyday')
   const [pupaMessage, setPupaMessage] = useState('')
+  const [handoffQueued, setHandoffQueued] = useState(false)
   const [gateOpening, setGateOpening] = useState(false)
   const [opened, setOpened] = useState(false)
   const [remeasure, setRemeasure] = useState(0)
@@ -109,6 +118,16 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSignedIn, user])
 
+  // A command that does not match hands off to the chat flow:
+  // send the question the student typed, then drain the queue.
+  useEffect(() => {
+    if (handoffQuestion) {
+      setHandoffQueued(true)
+      send(handoffQuestion)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handoffQuestion])
+
   const { send, stop } = useChat({
     onSources: (srcs) => {
       if (srcs.length > 0) {
@@ -121,7 +140,31 @@ export default function App() {
       setPupaState(state as any)
       setPupaMessage(message || '')
     },
+    onFinish: () => {
+      // Drain the question queue after an answer lands, exactly as the
+      // old app ran the next queued question.
+      if (handoffQueued) {
+        setHandoffQueued(false)
+        return
+      }
+      const next = queuedQuestions[0]
+      if (next) {
+        queueNextQuestion(next.question)
+        send(next.question)
+      }
+      // Keep the history list current after every answer.
+      refreshConversations()
+    },
   })
+
+  // While a command is running, PUPA walks the floor like the old app.
+  useEffect(() => {
+    if (busy) {
+      setPupaState('walking')
+      setPupaMessage('On it.')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busy])
 
   useEffect(() => {
     fetchMe()
@@ -148,12 +191,19 @@ export default function App() {
     if (!q || isStreaming) return
     setShowWelcome(false)
     setInputValue('')
+    // A new question starts a fresh turn: the source drawer from the last
+    // one goes away, the way the old page had nothing open when a question
+    // was asked.
+    closeDrawer()
     send(q)
   }
 
   const handleSuggestionClick = (q: string) => {
+    // Clicking a chip asks the question straight away, exactly as the
+    // old home screen did.
     setInputValue(q)
     setShowWelcome(false)
+    send(q)
   }
 
   const handleCommandClick = (cmd: any) => {
@@ -235,8 +285,9 @@ export default function App() {
           setSidebarOpen(false)
         }}
         onSignInClick={handleSignInClick}
-        onLogout={logout}
         onOpenAccount={() => handleOpenPanel('account')}
+        onDeleteConversation={(id) => { deleteConversation(id).catch(() => {}) }}
+        onDeleteAll={() => { if (window.confirm('Delete all your chats?')) deleteAllConversations().catch(() => {}) }}
         isSignedIn={isSignedIn}
         user={user}
         conversations={conversations}
@@ -353,6 +404,7 @@ export default function App() {
                     messages={messages}
                     onSources={(srcs) => { setSelectedSource(srcs[0]); setPanel({ kind: 'source', kicker: 'Source ' + (srcs[0].label || ''), title: srcs[0].document || srcs[0].title || 'Source' }); setDrawerOpen(true) }}
                     onCitationClick={handleCitationClick}
+                    onLastAnswer={(el) => { if (el) { setPupaState('pointing'); setPupaMessage('Here is the answer.') ; window.setTimeout(() => { setPupaState('idle'); setPupaMessage('') }, 3600) } }}
                   />
                 )
               )}
@@ -389,9 +441,11 @@ export default function App() {
         {panel?.kind === 'account' && (
           <AccountPanel
             user={user}
+            connectors={connectors}
             onSignIn={login}
             onSignUp={signup}
             onLogout={logout}
+            onConnectorsChanged={() => { fetchMe(); fetchConversations() }}
           />
         )}
         {panel?.kind === 'pupa' && (

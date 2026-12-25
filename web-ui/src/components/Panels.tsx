@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import type { User } from '../types'
+import { ConnectorCard, WhatsAppCard, StoredSection } from './PanelExtras'
 
 // ── helpers ──────────────────────────────────────────────────
 function api(path: string, options: RequestInit = {}): Promise<Response> {
@@ -26,13 +27,28 @@ function momentOf(stamp: number | string): string {
 // ── the account panel ────────────────────────────────────────
 interface AccountPanelProps {
   user: User | null
+  connectors: Record<string, any>
   onSignIn: (email: string, password: string) => Promise<void>
   onSignUp: (name: string, email: string, password: string) => Promise<void>
   onLogout: () => Promise<void>
+  onConnectorsChanged: () => void
 }
 
-export const AccountPanel: React.FC<AccountPanelProps> = ({ user, onSignIn, onSignUp, onLogout }) => {
-  const [mode, setMode] = useState<'signin' | 'signup'>(user ? 'signin' : 'signin')
+function simsHint(sims: any): string {
+  const parts: string[] = []
+  if (sims.account) parts.push(sims.account)
+  if (!sims.last_fetched_at) {
+    parts.push('the record has not been read yet')
+  } else {
+    parts.push('last read ' + momentOf(sims.last_fetched_at))
+    parts.push(sims.facts_read + ' records')
+    if (sims.last_error) parts.push('last error: ' + sims.last_error)
+  }
+  return parts.join(' · ')
+}
+
+export const AccountPanel: React.FC<AccountPanelProps> = ({ user, connectors, onSignIn, onSignUp, onLogout, onConnectorsChanged }) => {
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
@@ -40,15 +56,103 @@ export const AccountPanel: React.FC<AccountPanelProps> = ({ user, onSignIn, onSi
   const [busy, setBusy] = useState(false)
 
   if (user) {
+    // The signed-in panel, exactly as the old app built it: the head
+    // with the avatar and the Sign out button, the quick links, the
+    // connectors, and what is stored on this machine.
+    const status = connectors || {}
+    const links: Array<[string, string]> = [
+      ['Meet', 'meet'], ['Zoom', 'zoom'], ['Classroom', 'classroom'], ['SIMS', 'sms'],
+    ]
+    const serviceLinks: Record<string, string> = {
+      meet: 'https://meet.google.com/',
+      zoom: 'https://zoom.us/',
+      classroom: 'https://classroom.google.com/',
+      sms: 'https://sims.presidency.edu.bd/',
+    }
     return (
       <div className="account">
-        <div className="account-note">
-          Signed in as <strong>{user.name}</strong> ({user.email}). Your record
-          is read with your own credentials and is never sent anywhere else.
-        </div>
-        <div className="correction-row">
+        <div className="account-head">
+          <div className="account-avatar big">{(user.name || '?').charAt(0).toUpperCase()}</div>
+          <div className="account-who">
+            <strong>{user.name}</strong>
+            <span>{user.email}</span>
+          </div>
           <button className="mini-btn" type="button" onClick={onLogout}>Sign out</button>
         </div>
+
+        <div className="quick-links">
+          <div className="section-head">Open</div>
+          <div className="link-row">
+            {links.map(([label, key]) => (
+              <a key={key} className="quick-link" href={serviceLinks[key]} target="_blank" rel="noopener noreferrer">
+                {label}
+              </a>
+            ))}
+          </div>
+        </div>
+
+        <div className="connectors">
+          <div className="section-head">Your connections</div>
+
+          {/* SIMS */}
+          <ConnectorCard
+            name="sims"
+            title="SIMS"
+            description="Your own student record: attendance, results, schedule and fees."
+            connected={status.sims?.connected}
+            hint={status.sims?.connected ? simsHint(status.sims) : undefined}
+            fields={[
+              { label: 'SIMS username', id: 'simsAccount', type: 'text', placeholder: 'your SIMS username' },
+              { label: 'SIMS password', id: 'simsSecret', type: 'password', placeholder: 'your SIMS password' },
+            ]}
+            onConnect={async (values, setMessage) => {
+              const res = await api('/me/connectors/sims', { method: 'PUT', body: { account: values.simsAccount, secret: values.simsSecret } })
+              if (!res.ok) {
+                const data = await res.json().catch(() => ({}))
+                throw new Error(data.detail || 'it could not be connected')
+              }
+            }}
+            extraButton={status.sims?.connected ? {
+              label: 'Test now',
+              onClick: async (setHint) => {
+                setHint('Reading the record…')
+                try {
+                  const res = await api('/me/connectors/sims/test', { method: 'POST' })
+                  const data = await res.json()
+                  setHint(simsHint((data && data.sims) || {}))
+                } catch (error: any) {
+                  setHint(error.message)
+                }
+              },
+            } : undefined}
+            onChanged={onConnectorsChanged}
+          />
+
+          {/* Google */}
+          <ConnectorCard
+            name="google"
+            title="Google Classroom & Calendar"
+            description="Your coursework and your calendar, with your own Google accounts. Add more than one if you are in more than one classroom -- the answer is read from all of them."
+            connected={status.google?.connected}
+            hint={status.google?.connected ? 'connected' : undefined}
+            fields={[
+              { label: 'Google address', id: 'googleEmail', type: 'text', placeholder: 'the Gmail you use for the classroom' },
+              { label: 'Google password', id: 'googlePassword', type: 'password', placeholder: 'your Google password' },
+            ]}
+            onConnect={async (values, setMessage) => {
+              const res = await api('/me/connectors/google', { method: 'PUT', body: { account: values.googleEmail, secret: values.googlePassword } })
+              const data = await res.json().catch(() => ({}))
+              if (!res.ok) throw new Error(data.detail || 'it could not be connected')
+              setMessage(data.detail || 'A browser window has opened.')
+            }}
+            onChanged={onConnectorsChanged}
+          />
+
+          {/* WhatsApp */}
+          <WhatsAppCard connected={status.whatsapp?.connected} onChanged={onConnectorsChanged} />
+        </div>
+
+        <StoredSection />
       </div>
     )
   }
