@@ -1867,11 +1867,15 @@ button:focus-visible, textarea:focus-visible {
    * her lets the page through. */
   pointer-events: auto;
 
-  /* The colours of the cat, in one place. */
-  --cat-fur: #f6bd85;
-  --cat-fur-dark: #d9944f;
-  --cat-belly: #ffeeda;
-  --cat-line: #b9763a;
+  /* The colours of the cat, in one place.
+   * She is a white cat now -- the student sent a picture of one and
+   * asked for exactly this look.  The outline is a soft grey rather
+   * than a brown one, because a white cat drawn with a brown line
+   * looks like a cat with dirt on it. */
+  --cat-fur: #ffffff;
+  --cat-fur-dark: #e8e8ee;
+  --cat-belly: #f4f4f8;
+  --cat-line: #9a9aa8;
   --cat-eye: #33251a;
   --cat-nose: #e98b96;
   --cat-cheek: rgba(233, 139, 150, .45);
@@ -1965,6 +1969,29 @@ button:focus-visible, textarea:focus-visible {
 .cat-ear { fill: var(--cat-fur); }
 .cat-ear-inner { fill: #f2a3ad; }
 .cat-belly { fill: var(--cat-belly); }
+/* The t-shirt.  Everyday she wears a plain white tee with her name on
+ * it; the other costumes are worn over the same shape.  The lettering
+ * is drawn in the SVG itself (pupa-tee-letter), because the shirt
+ * changes colour with the costume and the letters have to stay readable
+ * on all of them. */
+.cat-tee { fill: var(--cat-fur); stroke: var(--cat-line); stroke-width: 1.2; }
+.cat-tee-sleeve { fill: var(--cat-fur); stroke: var(--cat-line); stroke-width: 1; }
+.cat-tee-letter { fill: #33251a; font-family: var(--serif); font-weight: 700; text-anchor: middle; }
+.pupa.is-everyday .cat-tee { fill: var(--cat-fur); }
+.pupa.is-teacher .cat-tee { fill: #ffffff; }
+.pupa.is-engineer .cat-tee { fill: #3d6cb0; }
+.pupa.is-accountant .cat-tee { fill: #2f6f5e; }
+.pupa.is-librarian .cat-tee { fill: #6f5636; }
+.pupa.is-reader .cat-tee { fill: #14467c; }
+.pupa.is-welcome .cat-tee { fill: #b4436b; }
+.pupa.is-sweater .cat-tee { fill: #c9752f; }
+.pupa.is-raincoat .cat-tee { fill: #2f6f5e; }
+.pupa.is-nightcap .cat-tee { fill: #5a5a78; }
+.pupa.is-everyday .cat-tee-letter, .pupa.is-reader .cat-tee-letter { fill: #33251a; }
+.pupa.is-engineer .cat-tee-letter, .pupa.is-accountant .cat-tee-letter,
+.pupa.is-welcome .cat-tee-letter, .pupa.is-sweater .cat-tee-letter,
+.pupa.is-raincoat .cat-tee-letter, .pupa.is-nightcap .cat-tee-letter { fill: #ffffff; }
+.pupa.is-teacher .cat-tee-letter, .pupa.is-librarian .cat-tee-letter { fill: #ffffff; }
 .cat-muzzle { fill: #fff6ea; opacity: .65; }
 .cat-limb {
   fill: none;

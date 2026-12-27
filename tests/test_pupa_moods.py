@@ -33,6 +33,40 @@ def _read(name: str) -> str:
     return (WEB / name).read_bytes().decode("utf-8")
 
 
+class TestHerLook(unittest.TestCase):
+    """She looks like the picture the student sent.
+
+    A white, fat cat, and the t-shirt says PUPA.  The look is a skin
+    over the same cat: the states, the costumes and the animations
+    are the ones the other tests check, and this class only pins the
+    look itself.
+    """
+
+    def setUp(self):
+        self.css = _read("styles.css")
+        self.html = _read("index.html")
+
+    def test_she_is_a_white_cat(self):
+        self.assertIn("--cat-fur: #ffffff;", self.css)
+        self.assertIn("--cat-belly: #f4f4f8;", self.css)
+
+    def test_the_tee_is_drawn_and_says_pupa(self):
+        self.assertIn("cat-tee", self.html)
+        self.assertIn("PUPA", self.html)
+        # The lettering is on the shirt, not a separate badge.
+        self.assertIn("cat-tee-letter", self.css)
+
+    def test_the_shirt_has_a_colour_for_every_costume(self):
+        for costume in (
+            "everyday", "teacher", "engineer", "accountant", "librarian",
+            "reader", "welcome", "sweater", "raincoat", "nightcap",
+        ):
+            self.assertIn(
+                f".pupa.is-{costume} .cat-tee", self.css,
+                f"{costume} has no shirt colour",
+            )
+
+
 class TestHerMoods(unittest.TestCase):
     """A mood that moves nothing is a name and not a mood."""
 
