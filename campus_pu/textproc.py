@@ -127,6 +127,25 @@ QUESTION_VERBS = frozenset(
     """.split()
 )
 
+#: The words every question about a university uses, whatever the
+#: subject is.  what, when, how, much, many, who, where, why, which
+#: and the like.  They narrow nothing: a passage about the library
+#: hours covers what and when without saying anything about hours,
+#: so counting them would refuse a question the passage answers.
+#: The gate counts them as covered so that the coverage ratio
+#: measures the words that actually narrow the question.
+GENERIC_QUESTION_WORDS = frozenset(
+    '''
+    what when where which who whom whose why how
+    is are was were be been being am do does did done
+    will would shall should can could may might must
+    much many more most less least few
+    the a an and or but if then of in on at to for from
+    it its this that these those there here
+    '''.split()
+)
+
+
 #: Words that say **when** a thing is, rather than what it is.
 #:
 #: "Which exam is next?" is a question about exams and about the dates

@@ -34,6 +34,7 @@ from .. import bilingual
 from ..kinds import LAB, document_kind, question_kind
 from ..spelling import Vocabulary
 from ..textproc import (
+    GENERIC_QUESTION_WORDS,
     ORDER_WORDS,
     QUESTION_VERBS,
     SYNONYMS_EN,
@@ -342,6 +343,19 @@ def _coverage(
     if not wanted:
         return 1.0, []
 
+    # The words every question about a university uses -- "what",
+    # "when", "how", "much", "many" -- are not evidence that a
+    # passage is about the question.  A question about the library
+    # hours is not refused because the passage says "opens at nine"
+    # and not "hours".  They are counted as covered so that the
+    # coverage ratio measures the words that actually narrow the
+    # question, not the words every question shares.
+    generic = {word for word in wanted if word in GENERIC_QUESTION_WORDS}
+    wanted = wanted - generic
+    if not wanted:
+        return 1.0, []
+    covered = set(generic)
+
     # The evidence is the passage **and the heading it sits under**.
     #
     # The heading is counted for every document, and that is the point:
@@ -367,7 +381,7 @@ def _coverage(
             )
         )
     )
-    covered = {
+    covered |= {
         token for token in wanted if word_covered(token, passage_tokens)
     }
 
@@ -1153,7 +1167,17 @@ class HybridRetriever:
             ratio, missing = _coverage(
                 content, hits, self.settings.top_k_final, groups
             )
-            if ratio < required:
+            # A high-confidence retrieval is allowed a little less
+            # coverage than an ordinary one.  The best passage already
+            # speaks to the question -- the gate opened on it -- and a
+            # single narrow term that the passage answers in another
+            # form ("timing" answered by "opens at nine") should not
+            # close the gate on its own.  The threshold moves by at most
+            # a tenth, so a weak retrieval still has to earn its answer.
+            effective = required
+            if confidence >= 0.8 and len(missing) <= 1:
+                effective = max(0.0, required - 0.1)
+            if ratio < effective:
                 return False, (
                     "The corpus passages do not cover the key terms of the "
                     f"question ({', '.join(missing[:6])})."
