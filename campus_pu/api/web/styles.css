@@ -1976,8 +1976,11 @@ button:focus-visible, textarea:focus-visible {
  * on all of them. */
 .cat-tee { fill: var(--cat-fur); stroke: var(--cat-line); stroke-width: 1.2; }
 .cat-tee-sleeve { fill: var(--cat-fur); stroke: var(--cat-line); stroke-width: 1; }
-.cat-tee-letter { fill: #33251a; font-family: var(--serif); font-weight: 700; text-anchor: middle; }
-.pupa.is-everyday .cat-tee { fill: var(--cat-fur); }
+.cat-tee-letter { fill: #33251a; font-family: var(--sans); font-weight: 700; text-anchor: middle; }
+/* Dex's look: a black tee with the name in bold white lowercase. */
+.pupa.is-everyday .cat-tee { fill: #1a1a1a; }
+.pupa.is-everyday .cat-tee-sleeve { fill: #1a1a1a; }
+.pupa.is-everyday .cat-tee-letter { fill: #ffffff; }
 .pupa.is-teacher .cat-tee { fill: #ffffff; }
 .pupa.is-engineer .cat-tee { fill: #3d6cb0; }
 .pupa.is-accountant .cat-tee { fill: #2f6f5e; }
@@ -1987,7 +1990,7 @@ button:focus-visible, textarea:focus-visible {
 .pupa.is-sweater .cat-tee { fill: #c9752f; }
 .pupa.is-raincoat .cat-tee { fill: #2f6f5e; }
 .pupa.is-nightcap .cat-tee { fill: #5a5a78; }
-.pupa.is-everyday .cat-tee-letter, .pupa.is-reader .cat-tee-letter { fill: #33251a; }
+.pupa.is-everyday .cat-tee-letter, .pupa.is-reader .cat-tee-letter { fill: #ffffff; }
 .pupa.is-engineer .cat-tee-letter, .pupa.is-accountant .cat-tee-letter,
 .pupa.is-welcome .cat-tee-letter, .pupa.is-sweater .cat-tee-letter,
 .pupa.is-raincoat .cat-tee-letter, .pupa.is-nightcap .cat-tee-letter { fill: #ffffff; }
@@ -2027,6 +2030,10 @@ button:focus-visible, textarea:focus-visible {
   opacity: .75;
 }
 .cat-eye { fill: var(--cat-eye); }
+/* Dex wears big round black sunglasses.  They are drawn over the eyes
+ * in the SVG (pupa-sunglasses); these are their colours. */
+.cat-shades { fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 1; }
+.cat-shades-bridge { stroke: #1a1a1a; stroke-width: 1.4; fill: none; }
 .cat-glint { fill: #fff; }
 .cat-cheek { fill: var(--cat-cheek); }
 .cat-nose { fill: var(--cat-nose); }
