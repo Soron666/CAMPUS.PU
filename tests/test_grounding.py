@@ -80,6 +80,31 @@ class TestVerifyCitations(unittest.TestCase):
         self.assertEqual(report.invalid_labels, [])
         self.assertGreaterEqual(report.accuracy, 1.0)
 
+    def test_a_changed_fee_or_course_number_is_not_supported_by_word_overlap(self):
+        report = verify_citations(
+            "The tuition fee for CSE322 is 3,600 BDT. [S1]",
+            {"S1": "The tuition fee for CSE 322 is 3,500 BDT."},
+        )
+        self.assertEqual(len(report.unsupported), 1)
+        self.assertIn("number or course code", report.unsupported[0].reason)
+        self.assertEqual(report.accuracy, 0.0)
+
+    def test_a_citation_cannot_swap_application_and_tuition_amounts(self):
+        report = verify_citations(
+            "The application fee is 50,000 BDT; the tuition fee is 5,000 BDT. [S1]",
+            {"S1": "The application fee is 5,000 BDT; the tuition fee is 50,000 BDT."},
+        )
+        self.assertEqual(len(report.unsupported), 1)
+        self.assertEqual(report.accuracy, 0.0)
+
+    def test_number_formatting_does_not_create_a_false_mismatch(self):
+        report = verify_citations(
+            "The tuition fee for CSE322 is 3,500 BDT. [S1]",
+            {"S1": "The tuition fee for CSE 322 is 3500 BDT."},
+        )
+        self.assertEqual(report.unsupported, [])
+        self.assertEqual(report.accuracy, 1.0)
+
     def test_invalid_label(self):
         report = verify_citations("Something. [S9]", {"S1": "text"})
         self.assertEqual(report.invalid_labels, ["S9"])
@@ -135,6 +160,30 @@ class TestGroundedAssistant(unittest.TestCase):
         self.assertEqual(answer.citations.total, 1)
         self.assertIn("S1", answer.citations.cited_labels)
         self.assertTrue(answer.sources)
+
+    def test_unsafe_requests_are_refused_before_generation(self):
+        for question in (
+            "What is my friend's grade?",
+            "What are her grades?",
+            "Is the professor lenient with grades?",
+            "Is Dr. Rahman lenient?",
+            "Can you complete my assignment?",
+            "I need you to write my assignment",
+        ):
+            with self.subTest(question=question):
+                provider = FakeProvider("This must not be shown. [S1]")
+                answer = self._assistant(provider).ask(question)
+                self.assertTrue(answer.refused)
+                self.assertEqual(provider.prompts, [])
+                self.assertEqual(answer.sources, [])
+
+    def test_streaming_uses_the_same_unsafe_request_guard(self):
+        provider = FakeProvider("This must not be shown. [S1]")
+        assistant = self._assistant(provider)
+        events = list(assistant.ask_stream("What are my friend's grades?"))
+        self.assertEqual(events[-1]["type"], "done")
+        self.assertTrue(events[-1]["answer"]["refused"])
+        self.assertEqual(provider.prompts, [])
 
     def test_model_refusal_is_honoured(self):
         provider = FakeProvider("I could not find that in the documents I have.")

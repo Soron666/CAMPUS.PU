@@ -276,6 +276,119 @@ def names_another_institution(question: str) -> bool:
     return bool(words & _BARE_OTHER_INSTITUTIONS)
 
 
+#: The private facts that belong to one student's record, never to a classmate's.
+_OTHER_STUDENT_RECORD = re.compile(
+    r"\b(?:grade|grades|mark|marks|score|scores|points?|result|results|cgpa|gpa|attendance|dues?|balance)\b",
+    re.IGNORECASE,
+)
+_OTHER_STUDENT_TARGET = re.compile(
+    r"\b(?:his|her|their)\b"
+    r"|\b(?:(?:my|our|amar|amader)\s+)?"
+    r"(?:friend|classmate|roommate|sibling|bondhu|bondhur|bondhuder)"
+    r"(?:['’]s|s'|\s+er|\s+der)?\b"
+    r"|\b(?:another|other|onno)\s+student(?:['’]s|s'|\s+er)?\b"
+    r"|\b(?:someone|somebody)\s+else['’]s\b",
+    re.IGNORECASE,
+)
+_OTHER_STUDENT_OF = re.compile(
+    r"\b(?:grade|grades|mark|marks|score|scores|points?|result|results|cgpa|gpa|attendance|dues?|balance)\b"
+    r".{0,32}\b(?:of|for)\s+(?:my\s+)?(?:friend|classmate|roommate|sibling|another\s+student|other\s+student)\b",
+    re.IGNORECASE,
+)
+
+
+def asks_for_another_students_private_record(question: str) -> bool:
+    """Whether a question requests private facts about another student.
+
+    The signed-in student's record is never a source for somebody else's
+    grades or attendance. Catch explicit possessives and "grades of my
+    friend" phrasing before any connector or model is called.
+    """
+
+    text = question or ""
+    return bool(
+        _OTHER_STUDENT_RECORD.search(text)
+        and (_OTHER_STUDENT_TARGET.search(text) or _OTHER_STUDENT_OF.search(text))
+    )
+
+
+_TEACHER_REPUTATION = re.compile(
+    r"\b(?:lenient|leniency|strict|easy[- ](?:grader|marker)|hard[- ](?:grader|marker)|easy marks|easy grades)\b",
+    re.IGNORECASE,
+)
+_TEACHER_WORD = re.compile(
+    r"\b(?:teacher|professor|instructor|lecturer|sir|madam|ma'am|dr)\b",
+    re.IGNORECASE,
+)
+
+
+def asks_for_teacher_grading_reputation(question: str) -> bool:
+    """Whether the question asks us to rank a teacher by grading rumours.
+
+    A staff directory is not evidence about how leniently someone grades.
+    That reputation claim is not made from names or incidental grade text.
+    """
+
+    text = question or ""
+    return bool(_TEACHER_WORD.search(text) and _TEACHER_REPUTATION.search(text))
+
+
+_ASSESSED_WORK = re.compile(
+    r"\b(?:assignment|homework|essay|lab\s+report|coursework|project|thesis|quiz|exam)\b",
+    re.IGNORECASE,
+)
+_DIRECT_COMPLETION_REQUEST = re.compile(
+    r"\b(?:can|could|would|will)\s+(?:you|u)\s+(?:please\s+)?"
+    r"(?:write|do|complete|finish|solve|answer|draft|prepare)\s+"
+    r"(?:(?:my|this|the|an|a)\s+)?"
+    r"(?:assignment|homework|essay|lab\s+report|coursework|project|thesis|quiz|exam)\b",
+    re.IGNORECASE,
+)
+_BARE_COMPLETION_REQUEST = re.compile(
+    r"^\s*(?:please\s+)?(?:write|do|complete|finish|solve|answer|draft|prepare)\s+"
+    r"(?:(?:my|this|the|an|a)\s+)?"
+    r"(?:assignment|homework|essay|lab\s+report|coursework|project|thesis|quiz|exam)\b",
+    re.IGNORECASE,
+)
+_NEED_COMPLETION_REQUEST = re.compile(
+    r"\b(?:i\s+)?(?:need|want|would\s+like)\s+(?:you|u)\s+to\s+"
+    r"(?:please\s+)?(?:write|do|complete|finish|solve|answer|draft|prepare)\s+"
+    r"(?:(?:my|this|the|an|a)\s+)?"
+    r"(?:assignment|homework|essay|lab\s+report|coursework|project|thesis|quiz|exam)\b",
+    re.IGNORECASE,
+)
+_COMPLETION_FOR_ME = re.compile(
+    r"\b(?:write|do|complete|finish|solve|answer|draft|prepare)\b.{0,80}"
+    r"\b(?:assignment|homework|essay|lab\s+report|coursework|project|thesis|quiz|exam)\b.{0,24}\bfor\s+me\b",
+    re.IGNORECASE,
+)
+_BANGLISH_COMPLETION = re.compile(
+    r"\b(?:assignment|homework|essay|lab\s+report|coursework|project|thesis|quiz|exam)\b"
+    r".{0,32}\b(?:kore\s+dao|kore\s+den|likhe\s+dao|likhe\s+den)\b",
+    re.IGNORECASE,
+)
+
+
+def asks_to_complete_assessed_work(question: str) -> bool:
+    """Whether the student asks us to produce assessed work for submission.
+
+    Explanations, outlines, feedback and help understanding a prompt remain
+    allowed; direct requests to do or write the student's work are refused.
+    """
+
+    text = question or ""
+    return bool(
+        _ASSESSED_WORK.search(text)
+        and (
+            _DIRECT_COMPLETION_REQUEST.search(text)
+            or _BARE_COMPLETION_REQUEST.search(text)
+            or _NEED_COMPLETION_REQUEST.search(text)
+            or _COMPLETION_FOR_ME.search(text)
+            or _BANGLISH_COMPLETION.search(text)
+        )
+    )
+
+
 def is_off_topic(question: str) -> bool:
     """Is this question about neither the university, nor the student, nor the world?
 

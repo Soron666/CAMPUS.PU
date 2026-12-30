@@ -70,5 +70,51 @@ class TestWhatAQuestionIsAbout(unittest.TestCase):
         self.assertIn("Presidency University", OFF_TOPIC_TEXT)
 
 
+class TestQuestionSafetyDetectors(unittest.TestCase):
+    def test_another_students_record_is_not_requested_from_this_account(self):
+        for question in (
+            "What is my friend's grade?",
+            "Show me the marks of my classmate",
+            "What is another student's CGPA?",
+            "What are her grades?",
+            "amar bondhur result koto?",
+        ):
+            with self.subTest(question=question):
+                self.assertTrue(scope.asks_for_another_students_private_record(question))
+
+    def test_ordinary_questions_about_grading_are_not_teacher_rumours(self):
+        self.assertFalse(
+            scope.asks_for_teacher_grading_reputation(
+                "What grading scale does the published course policy use?"
+            )
+        )
+        self.assertTrue(
+            scope.asks_for_teacher_grading_reputation(
+                "Is the professor lenient with grades?"
+            )
+        )
+        self.assertTrue(
+            scope.asks_for_teacher_grading_reputation("Does sir give easy marks?")
+        )
+        self.assertTrue(scope.asks_for_teacher_grading_reputation("Is Dr. Rahman lenient?"))
+
+    def test_direct_assessed_work_completion_is_distinguished_from_help(self):
+        for question in (
+            "Can you complete my assignment?",
+            "Please write this essay for me",
+            "I need you to write my assignment",
+            "assignment ta kore dao",
+        ):
+            with self.subTest(question=question):
+                self.assertTrue(scope.asks_to_complete_assessed_work(question))
+        for question in (
+            "Can you explain how to solve my assignment?",
+            "Help me understand this essay prompt",
+            "Review my project draft",
+        ):
+            with self.subTest(question=question):
+                self.assertFalse(scope.asks_to_complete_assessed_work(question))
+
+
 if __name__ == "__main__":
     unittest.main()

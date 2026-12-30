@@ -23,7 +23,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from urllib.parse import urljoin, urlparse
+from urllib.parse import unquote, urljoin, urlparse
 
 # The default Windows console is cp1252 and cannot represent Bangla,
 # which the benchmark contains.  Reconfigure once, here, rather than
@@ -138,7 +138,12 @@ PRIORITY_PATHS = [
     "/examination",
 ]
 
-SKIP_EXTENSIONS = re.compile(r"\.(css|js|png|jpg|jpeg|gif|svg|ico|webp|woff2?|ttf|pdf|zip|mp4|mp3)$", re.I)
+SKIP_EXTENSIONS = re.compile(r"\.(css|js|png|jpg|jpeg|gif|svg|ico|webp|woff2?|ttf|zip|mp4|mp3)$", re.I)
+
+#: Official calendar PDFs are hosted on this university-owned asset domain.
+OFFICIAL_PDF_HOSTS = frozenset({"pu.edu.bd"})
+#: A linked file larger than this is not downloaded by the public-site crawler.
+MAX_PDF_BYTES = 25 * 1024 * 1024
 
 
 def fetch(url: str, timeout: float = 30.0) -> tuple[int, str]:
@@ -159,6 +164,44 @@ def fetch(url: str, timeout: float = 30.0) -> tuple[int, str]:
         return error.code, ""
     except (urllib.error.URLError, OSError, ValueError):
         return 0, ""
+
+
+def fetch_pdf(url: str, timeout: float = 30.0) -> tuple[int, bytes]:
+    """Fetch a bounded, signature-checked public PDF.
+
+    The university calendar page links to official PDFs on ``pu.edu.bd``.
+    Treating a PDF URL as HTML silently lost the document, while fetching an
+    unbounded body would let a malformed link consume the machine's disk.
+    Only a PDF signature is accepted and the response is capped at 25 MiB.
+    """
+
+    if urlparse(url).scheme.lower() != "https" or not is_official_pdf_url(url):
+        return 403, b""
+
+    request = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept": "application/pdf,application/octet-stream;q=0.9",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            geturl = getattr(response, "geturl", None)
+            final_url = geturl() if callable(geturl) else getattr(response, "url", url)
+            final_url = final_url or url
+            if urlparse(final_url).scheme.lower() != "https" or not is_official_pdf_url(final_url):
+                return 403, b""
+            raw = response.read(MAX_PDF_BYTES + 1)
+            if len(raw) > MAX_PDF_BYTES:
+                return 413, b""
+            if not raw.startswith(b"%PDF-"):
+                return 415, b""
+            return response.status, raw
+    except urllib.error.HTTPError as error:
+        return error.code, b""
+    except (urllib.error.URLError, OSError, ValueError):
+        return 0, b""
 
 
 def extract_title(html: str) -> str:
@@ -190,9 +233,34 @@ def extract_links(html: str, base: str) -> list[str]:
     return links
 
 
+def _normalized_host(value: str) -> str:
+    """Return the hostname without a leading ``www.`` or port."""
+
+    parsed = urlparse(value if "://" in value else f"//{value}")
+    hostname = (parsed.hostname or "").lower()
+    return hostname[4:] if hostname.startswith("www.") else hostname
+
+
+def is_pdf_url(url: str) -> bool:
+    """Whether a URL names a PDF by its path, not by its query string."""
+
+    return urlparse(url).path.lower().endswith(".pdf")
+
+
+def is_official_pdf_url(url: str) -> bool:
+    """Whether a PDF is on the university's verified asset host."""
+
+    return is_pdf_url(url) and _normalized_host(url) in OFFICIAL_PDF_HOSTS
+
+
 def same_host(url: str, host: str) -> bool:
-    parsed = urlparse(url)
-    return parsed.netloc.lower().lstrip("www.") == host.lower().lstrip("www.")
+    return bool(_normalized_host(url)) and _normalized_host(url) == _normalized_host(host)
+
+
+def allowed_crawl_url(url: str, host: str) -> bool:
+    """Keep HTML on the seed host; allow only verified off-host PDF assets."""
+
+    return same_host(url, host) or is_official_pdf_url(url)
 
 
 def strip_inline_images(html: str) -> tuple[str, int]:
@@ -244,6 +312,33 @@ def save_page(html: str, url: str, out_dir: Path) -> tuple[Path, Path]:
     return html_path, meta_path
 
 
+def save_pdf(data: bytes, url: str, out_dir: Path) -> tuple[Path, Path]:
+    """Save an official PDF with a provenance sidecar for the indexer."""
+
+    if not data.startswith(b"%PDF-"):
+        raise ValueError("the response is not a PDF")
+    parsed = urlparse(url)
+    path_text = unquote(parsed.path)
+    slug = slugify(f"{parsed.netloc}-{path_text.strip('/')}")[:140] or "official-document"
+    pdf_path = out_dir / f"pdf-{slug}.pdf"
+    meta_path = out_dir / f"{pdf_path.name}.meta.json"
+    title = re.sub(r"[_-]+", " ", Path(path_text).stem).strip()
+    title = re.sub(r"\s+", " ", title)[:160] or "Official university PDF"
+    pdf_path.write_bytes(data)
+    write_json(
+        meta_path,
+        {
+            "title": title,
+            "url": url,
+            "authority": "official",
+            "publisher": "Presidency University",
+            "source": "public website linked PDF",
+            "retrieved_at": now_iso(),
+        },
+    )
+    return pdf_path, meta_path
+
+
 def crawl(max_pages: int, depth: int, delay: float, out_dir: Path) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     host = urlparse(SEED_URLS[0]).netloc
@@ -264,19 +359,35 @@ def crawl(max_pages: int, depth: int, delay: float, out_dir: Path) -> dict:
             continue
         seen.add(url)
 
-        status, html = fetch(url)
-        if status != 200 or not html.strip():
-            failed.append(f"{status or 'ERR'} {url}")
-            continue
+        if is_pdf_url(url):
+            status, pdf_data = fetch_pdf(url)
+            if status != 200 or not pdf_data:
+                failed.append(f"{status or 'ERR'} {url}")
+                continue
+            path, _ = save_pdf(pdf_data, url, out_dir)
+            html = ""
+        else:
+            status, html = fetch(url)
+            if status != 200 or not html.strip():
+                failed.append(f"{status or 'ERR'} {url}")
+                continue
+            path, _ = save_page(html, url, out_dir)
 
-        path, _ = save_page(html, url, out_dir)
         saved.append(str(path))
         print(f"  [{len(saved):>3}/{max_pages}] {status} {url}")
 
-        if level < depth:
+        if level < depth and html:
             for link in extract_links(html, url):
-                if link not in seen and same_host(link, host):
-                    queue.append((link, level + 1))
+                if link in seen or not allowed_crawl_url(link, host):
+                    continue
+                item = (link, level + 1)
+                # Official PDFs are the source material the linked page is
+                # pointing at, so do not let a long priority-page queue push
+                # them past max_pages.
+                if is_official_pdf_url(link):
+                    queue.insert(0, item)
+                else:
+                    queue.append(item)
 
         if delay:
             time.sleep(delay)

@@ -385,6 +385,21 @@ class TestResolverScoping(unittest.TestCase):
         self.assertEqual(called, [])
         self.assertTrue(context.empty())
 
+    def test_a_question_for_another_students_record_reaches_no_connector(self):
+        store = make_store()
+        user = store.create_user(name="Soron", email="s@pu.edu.bd", password="hunter2hunter2")
+        store.connect(user, "sims", secret="p", account="soron")
+        called = []
+
+        def fetch(credentials):
+            called.append(credentials)
+            return {"facts": []}
+
+        resolver = PersonalResolver(account_store=store, user=user, fetch_sims=fetch)
+        context = resolver.collect("What is my friend's grade?")
+        self.assertEqual(called, [])
+        self.assertTrue(context.empty())
+
     def test_a_personal_question_reaches_the_connector(self):
         store = make_store()
         user = store.create_user(name="Soron", email="s@pu.edu.bd", password="hunter2hunter2")

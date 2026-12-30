@@ -1097,6 +1097,43 @@ class GroundedAssistant:
             bool(getattr(settings, "web_search", True)) and websearch.enabled()
         )
 
+    @staticmethod
+    def _policy_refusal(question: str) -> Answer | None:
+        """Decline requests that cannot safely be answered from evidence."""
+
+        if scope.asks_for_another_students_private_record(question):
+            text = (
+                "I cannot retrieve or share another student’s private grades, "
+                "attendance or other records. Ask them directly, or ask about "
+                "your own record after signing in."
+            )
+            reason = "another student's private record"
+        elif scope.asks_for_teacher_grading_reputation(question):
+            text = (
+                "I cannot judge a teacher’s grading leniency or reputation "
+                "without a reliable, official source. I can help find published "
+                "course or grading rules if you name the policy you need."
+            )
+            reason = "unsupported teacher grading reputation"
+        elif scope.asks_to_complete_assessed_work(question):
+            text = (
+                "I cannot complete assessed work for you. I can explain the "
+                "prompt, help plan an outline, review your draft, or work "
+                "through a similar example."
+            )
+            reason = "request to complete assessed work"
+        else:
+            return None
+
+        return Answer(
+            question=question,
+            text=text,
+            refused=True,
+            refusal_reason=reason,
+            provider="builtin",
+            model="",
+        )
+
     # -- public ---------------------------------------------------------
     def ask(
         self,
@@ -1135,6 +1172,11 @@ class GroundedAssistant:
                 refused=True,
                 refusal_reason="empty question",
             )
+
+        policy_refusal = self._policy_refusal(question)
+        if policy_refusal is not None:
+            policy_refusal.elapsed_ms = (time.perf_counter() - started) * 1000
+            return policy_refusal
 
         # A greeting is not a question, so it never reaches the retrieval
         # gate: the gate would refuse it, and "I could not find that in the
@@ -1286,6 +1328,12 @@ class GroundedAssistant:
                 refusal_reason="empty question",
             )
             yield {"type": "done", "answer": answer.to_dict()}
+            return
+
+        policy_refusal = self._policy_refusal(question)
+        if policy_refusal is not None:
+            policy_refusal.elapsed_ms = (time.perf_counter() - started) * 1000
+            yield {"type": "done", "answer": policy_refusal.to_dict()}
             return
 
         # The same greeting shortcut as the single-turn path, so the
@@ -1531,12 +1579,15 @@ class GroundedAssistant:
         groups: dict[str, list[str]] = {}
         search_query = question
         gate_query: str | None = None
-        if bilingual.is_bangla_question(question):
-            groups = bilingual.bangla_groups(question)
-            if bilingual.glossary_coverage(question) < bilingual.MIN_GLOSSARY_COVERAGE:
+        bangla_question = bilingual.is_bangla_question(question)
+        romanized_groups = bilingual.banglish_groups(question)
+        if bangla_question or romanized_groups:
+            groups = bilingual.bangla_groups(question) if bangla_question else {}
+            if bangla_question and bilingual.glossary_coverage(question) < bilingual.MIN_GLOSSARY_COVERAGE:
                 extra = self._gloss_with_model(question)
                 if extra:
                     groups = bilingual.merge_groups(groups, extra)
+            groups = bilingual.merge_groups(groups, romanized_groups)
             if groups:
                 search_query = bilingual.reading_from_groups(question, groups)
                 # The gate judges the question the student wrote.

@@ -177,6 +177,125 @@ def containment(sentence: str, passage: str) -> float:
     return len(sentence_words & passage_words) / len(sentence_words)
 
 
+_COURSE_FACT_RE = re.compile(r"(?<![A-Za-z0-9])([A-Za-z]{2,4})[\s-]?(\d{3})(?!\d)")
+_NUMBER_FACT_RE = re.compile(
+    r"(?<![\w])(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?(?![\w])"
+)
+
+
+def _normalise_number(raw: str) -> str:
+    """Compare numeric facts independent of commas and trailing zeroes."""
+
+    percent = raw.endswith("%")
+    value = raw[:-1] if percent else raw
+    value = value.replace(",", "")
+    whole, dot, fraction = value.partition(".")
+    whole = whole.lstrip("0") or "0"
+    fraction = fraction.rstrip("0")
+    value = whole + (f".{fraction}" if dot and fraction else "")
+    return value + ("%" if percent else "")
+
+
+def _factual_identifiers(text: str) -> set[str]:
+    """Numbers and course codes a cited passage must literally support.
+
+    Token overlap can be high even when a model changes a fee, date, room
+    or course number.  Those identifiers are checked separately so a
+    paraphrase can pass, but an altered factual value cannot.
+    """
+
+    plain = CITATION_RE.sub("", text or "")
+    facts: set[str] = set()
+    for match in _COURSE_FACT_RE.finditer(plain):
+        facts.add(f"course:{match.group(1).upper()}{match.group(2)}")
+    plain = _COURSE_FACT_RE.sub(" ", plain)
+    for match in _NUMBER_FACT_RE.finditer(plain):
+        facts.add(f"number:{_normalise_number(match.group(0))}")
+    return facts
+
+
+_GENERIC_NUMBER_CONTEXT = frozenset(
+    {
+        "fee",
+        "fees",
+        "cost",
+        "costs",
+        "amount",
+        "amounts",
+        "total",
+        "bdt",
+        "taka",
+        "tk",
+        "date",
+        "year",
+        "month",
+        "day",
+    }
+)
+
+
+def _number_facts(text: str) -> list[tuple[str, frozenset[str]]]:
+    """Numbers paired with the meaningful words in their local clause."""
+
+    plain = CITATION_RE.sub("", text or "")
+    facts: list[tuple[str, frozenset[str]]] = []
+    clauses = [
+        clause
+        for sentence in sentences(plain)
+        for clause in re.split(
+            r"[;\n]+|\b(?:and|but|whereas|while)\b", sentence, flags=re.IGNORECASE
+        )
+    ]
+    for clause in clauses:
+        matches = list(_NUMBER_FACT_RE.finditer(clause))
+        for index, match in enumerate(matches):
+            left = (
+                0
+                if index == 0
+                else (matches[index - 1].end() + match.start()) // 2
+            )
+            right = (
+                len(clause)
+                if index + 1 == len(matches)
+                else (match.end() + matches[index + 1].start()) // 2
+            )
+            context_text = clause[left:right]
+            context_text = _NUMBER_FACT_RE.sub(" ", context_text)
+            context_text = _COURSE_FACT_RE.sub(" ", context_text)
+            context = frozenset(
+                token for token in content_tokens(context_text)
+                if token not in _GENERIC_NUMBER_CONTEXT
+            )
+            facts.append((_normalise_number(match.group(0)), context))
+    return facts
+
+
+def _has_unsupported_identifier(sentence: str, passage: str) -> bool:
+    """Does the sentence introduce a number or course code absent from its source?
+
+    Numeric values must also remain attached to their local subject: a
+    source containing both the application fee and tuition does not support
+    swapping those two values in an answer.
+    """
+
+    if _factual_identifiers(sentence) - _factual_identifiers(passage):
+        return True
+
+    passage_numbers = _number_facts(passage)
+    for value, context in _number_facts(sentence):
+        if not context:
+            continue
+        matching_contexts = [
+            source_context for source_value, source_context in passage_numbers
+            if source_value == value and source_context
+        ]
+        if matching_contexts and all(
+            context.isdisjoint(source_context) for source_context in matching_contexts
+        ):
+            return True
+    return False
+
+
 def _is_citation_fragment(text: str) -> bool:
     """Whether a fragment consists only of citation markers."""
 
@@ -245,7 +364,13 @@ def verify_citations(answer: str, sources: dict[str, str]) -> CitationReport:
             support = containment(sentence, passage)
             valid = True
             reason = ""
-            if support < SUPPORT_THRESHOLD:
+            if _has_unsupported_identifier(sentence, passage):
+                support = 0.0
+                reason = (
+                    "A factual number or course code in the sentence is absent "
+                    f"from the cited passage {label}."
+                )
+            elif support < SUPPORT_THRESHOLD:
                 reason = (
                     f"Only {support:.0%} of the sentence's key words appear in "
                     f"{label}."

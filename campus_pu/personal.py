@@ -491,6 +491,8 @@ def detect_topics(question: str) -> list[str]:
 
     lowered = (question or "").lower()
     words = {word.strip(".,?!:;\"'()[]") for word in lowered.split() if word}
+    for aliases in bilingual.banglish_groups(question).values():
+        words.update(word.lower() for word in aliases)
     topics: list[str] = []
     for topic, triggers in TOPICS.items():
         for trigger in triggers:
@@ -1120,6 +1122,9 @@ def _has_question_word(question: str) -> bool:
     for word in _BANGLA_WORD.findall(question or ""):
         if word in bilingual.QUESTION_WORDS or stem(word) in bilingual.QUESTION_STEMS:
             return True
+    for word in re.findall(r"[a-z]+", (question or "").lower()):
+        if word in bilingual.QUESTION_WORDS or stem(word) in bilingual.QUESTION_STEMS:
+            return True
     return False
 
 
@@ -1536,7 +1541,7 @@ def _is_personal(question: str) -> bool:
                 return False
 
     personal_words = (
-        "my", "mine", "myself",
+        "my", "mine", "myself", "amar", "amr", "amader",
         # The same words in Bangla.  A student who writes "আমার ফলাফল"
         # is asking about their own results, and the corpus's answer --
         # "results are published after the semester ends" -- is not it.
@@ -1568,7 +1573,7 @@ def _is_personal(question: str) -> bool:
     # to look.
     topics = detect_topics(question)
     if topics and len(words) <= 4:
-        if bilingual.is_bangla_question(question):
+        if bilingual.is_bangla_question(question) or bilingual.is_banglish_question(question):
             # In Bangla the word count misfires.  A whole sentence can
             # be four words long, and "পরীক্ষার ফি কত টাকা?" -- "how
             # much is the exam fee?" -- is a question about the
@@ -1889,6 +1894,9 @@ class PersonalResolver:
         """
 
         context = PersonalContext()
+        # Another student's records are never read through this account.
+        if scope.asks_for_another_students_private_record(question):
+            return context
         if self.user is None:
             return context
         self._skip_live_refresh = set(skip_live_refresh or ())

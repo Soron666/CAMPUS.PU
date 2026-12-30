@@ -313,14 +313,34 @@ _BANGLA_QUESTION_WORDS = (
     "কোন", "কোনো", "কোনটা", "কোনটার", "কতটা", "কতো",
 )
 
+#: A bounded set of common Banglish spellings.  It is deliberately not
+#: a general transliterator: only these student-domain forms are expanded,
+#: and they are used for retrieval, never as evidence or answer text.
+BANGLISH_GLOSSARY: dict[str, tuple[str, ...]] = {
+    "porikkha": ("exam", "examination"),
+    "porikkhar": ("exam", "examination"),
+    "porikkhay": ("exam", "examination"),
+    "parikkha": ("exam", "examination"),
+    "parikkhar": ("exam", "examination"),
+    "vorti": ("admission", "enrollment"),
+    "vortir": ("admission", "enrollment"),
+    "bhorti": ("admission", "enrollment"),
+    "bhortir": ("admission", "enrollment"),
+    "bivag": ("department",),
+    "bibhag": ("department",),
+}
+_BANGLISH_QUESTION_WORDS = (
+    "koto", "kobe", "ki", "kee", "kon", "konta", "kivabe", "keno", "kothay",
+)
+
 #: The same words, public.  They are the words a question is built
 #: around, and a question that is made of nothing else is a question
 #: about the subject it names rather than a question about the student.
-QUESTION_WORDS = frozenset(_BANGLA_QUESTION_WORDS)
+QUESTION_WORDS = frozenset((*_BANGLA_QUESTION_WORDS, *_BANGLISH_QUESTION_WORDS))
 
 #: The same words, stemmed.  The light stemmer takes "কোনটা" to
 #: "কোনট", and a question word has to be recognised either way.
-QUESTION_STEMS = frozenset(stem(word) for word in _BANGLA_QUESTION_WORDS)
+QUESTION_STEMS = frozenset(stem(word) for word in QUESTION_WORDS)
 
 
 def is_question_word(token: str) -> bool:
@@ -335,9 +355,20 @@ def is_question_word(token: str) -> bool:
     do with whether the corpus holds the answer.
     """
 
-    return token in QUESTION_WORDS or stem(token) in QUESTION_STEMS
+    return token.lower() in QUESTION_WORDS or stem(token) in QUESTION_STEMS
 
 _BANGLA_RUN = re.compile(r"[\u0980-\u09FF]+")
+
+
+def is_banglish_question(text: str) -> bool:
+    """Does the text contain a known romanised Bangla term or question word?
+
+    This is only a trigger for the bounded local glossary.  Unknown
+    spellings are left untouched and still have to pass the evidence gate.
+    """
+
+    words = set(re.findall(r"[a-z]+", (text or "").lower()))
+    return bool(words & (set(BANGLISH_GLOSSARY) | set(_BANGLISH_QUESTION_WORDS)))
 
 
 def is_bangla_question(text: str) -> bool:
@@ -543,6 +574,26 @@ def bangla_groups(text: str) -> dict[str, list[str]]:
     return groups
 
 
+def banglish_groups(text: str) -> dict[str, list[str]]:
+    """Map known romanised Bangla words to English evidence terms.
+
+    The original words remain in the query.  These groups only let the
+    retriever search and judge their explicitly listed equivalents.
+    """
+
+    groups: dict[str, list[str]] = {}
+    for raw in re.findall(r"[a-z]+", (text or "").lower()):
+        english = BANGLISH_GLOSSARY.get(raw) or BANGLISH_GLOSSARY.get(stem(raw))
+        if not english:
+            continue
+        key = stem(raw)
+        values = groups.setdefault(key, [])
+        for word in english:
+            if word not in values:
+                values.append(word)
+    return groups
+
+
 def glossary_coverage(text: str) -> float:
     """How much of a Bangla text the glossary can read.
 
@@ -573,6 +624,10 @@ def english_reading(text: str) -> str:
     """
 
     terms = glossary_terms(text)
+    for values in banglish_groups(text).values():
+        for word in values:
+            if word not in terms:
+                terms.append(word)
     if not terms:
         return text
     return text + " " + " ".join(terms)

@@ -914,6 +914,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         student is answered from the corpus or refused.
         """
 
+        # Do not refresh even this student's connectors for a question
+        # that asks for somebody else's private record.
+        if scope.asks_for_another_students_private_record(question):
+            return None
+
         user = accounts.current_user(request)
         if user is None:
             # A personal question asked while signed out still deserves an

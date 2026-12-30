@@ -10,8 +10,8 @@ from campus_pu.config import Settings
 from campus_pu.corpus.models import Chunk, Document
 from campus_pu.corpus.store import CorpusIndex
 from campus_pu.retrieval.dense import HashEmbeddingBackend
-from campus_pu.retrieval.hybrid import HybridRetriever
-from campus_pu.textproc import content_tokens
+from campus_pu.retrieval.hybrid import HybridRetriever, _official_acronym_aliases
+from campus_pu.textproc import content_tokens, stem
 
 
 def build_corpus() -> CorpusIndex:
@@ -69,6 +69,26 @@ class TestHybridRetriever(unittest.TestCase):
         self.settings.refuse_min_lexical = 0.02
         self.index = build_corpus()
         self.retriever = HybridRetriever(self.index, self.settings)
+
+    def test_acronyms_are_expanded_only_from_official_definitions(self):
+        definition = "The Department of Computer Science and Engineering (CSE) teaches students."
+        official = Chunk(
+            chunk_id="official#0",
+            doc_id="official",
+            title="CSE Department",
+            text=definition,
+            authority="official",
+        )
+        supplied = Chunk(
+            chunk_id="supplied#0",
+            doc_id="supplied",
+            title="Student note",
+            text=definition,
+            authority="supplied",
+        )
+        expected = tuple(stem(word) for word in ("Computer", "Science", "Engineering"))
+        self.assertEqual(_official_acronym_aliases([official]).get("cse"), expected)
+        self.assertNotIn("cse", _official_acronym_aliases([supplied]))
 
     def test_finds_the_right_document(self):
         result = self.retriever.search("When does the hostel allocation open?")

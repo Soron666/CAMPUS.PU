@@ -456,6 +456,42 @@ def _document_kinds(index: CorpusIndex) -> dict[str, str]:
     return kinds
 
 
+_ACRONYM_DEFINITION_RE = re.compile(
+    r"\b(?P<phrase>[A-Z][A-Za-z&-]*(?:\s+(?:(?:and|of|the|for|in|at|on)\s+)?[A-Z][A-Za-z&-]*)+)"
+    r"\s*\((?P<acronym>[A-Z]{2,8})\)"
+)
+_ACRONYM_CONNECTORS = frozenset({"and", "of", "the", "for", "in", "at", "on"})
+
+
+def _official_acronym_aliases(chunks: Iterable[Chunk]) -> dict[str, tuple[str, ...]]:
+    """Read acronym expansions only from explicitly defining official text.
+
+    A parenthetical initialism is accepted only when its letters match a
+    suffix of the phrase's meaningful words (for example, CSE from
+    "Computer Science and Engineering").  Supplied notes never create an
+    official alias, and an expansion only widens retrieval/coverage.
+    """
+
+    aliases: dict[str, tuple[str, ...]] = {}
+    for chunk in chunks:
+        authority = (getattr(chunk, "authority", "") or "").strip().lower()
+        if authority not in OFFICIAL_AUTHORITIES:
+            continue
+        for match in _ACRONYM_DEFINITION_RE.finditer(getattr(chunk, "text", "") or ""):
+            words = re.findall(r"[A-Za-z]+", match.group("phrase"))
+            acronym = match.group("acronym").lower()
+            for start in range(len(words)):
+                phrase_words = [
+                    word for word in words[start:]
+                    if word.lower() not in _ACRONYM_CONNECTORS
+                ]
+                initials = "".join(word[0] for word in phrase_words).lower()
+                if len(phrase_words) > 1 and initials == acronym:
+                    aliases.setdefault(acronym, tuple(stem(word) for word in phrase_words))
+                    break
+    return aliases
+
+
 class HybridRetriever:
     """The retrieval stage of CAMPUS.PU."""
 
@@ -493,6 +529,9 @@ class HybridRetriever:
         self.vocabulary = Vocabulary(
             frequencies=_surface_frequencies(index.chunks)
         )
+
+        # Only a phrase-defined acronym in an official passage may widen the query.
+        self._official_acronyms = _official_acronym_aliases(index.chunks)
 
         self._matrix: np.ndarray | None = None
         #: The kind of schedule each document declares, read from its own
@@ -795,6 +834,20 @@ class HybridRetriever:
         # question: the passage has to hold the answer to the question
         # as it was asked.
         expanded = self.vocabulary.expand(tokens)
+        effective_groups = {
+            key: list(values) for key, values in (gate_groups or {}).items()
+        }
+        for token in tokens:
+            alias = self._official_acronyms.get(token.lower())
+            if not alias:
+                continue
+            values = effective_groups.setdefault(token.lower(), [])
+            for word in alias:
+                if word not in values:
+                    values.append(word)
+                if word not in expanded:
+                    expanded.append(word)
+
         # The search carries the words the **university** uses for the
         # words the **student** uses.
         #
@@ -1090,7 +1143,7 @@ class HybridRetriever:
             content=content,
             hits=hits,
             min_coverage=min_coverage,
-            groups=gate_groups,
+            groups=effective_groups,
         )
 
         timings["total"] = (time.perf_counter() - started) * 1000

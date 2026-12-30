@@ -437,5 +437,28 @@ class TestBanglaPersonalQuestions(unittest.TestCase):
         self.assertTrue(_is_personal("my dues"))
 
 
+class TestBoundedBanglish(unittest.TestCase):
+    """Common romanised terms widen retrieval without widening evidence."""
+
+    def test_known_terms_are_mapped_and_unknown_words_are_left_alone(self):
+        question = "porikkhar fee koto?"
+        groups = bilingual.banglish_groups(question)
+        self.assertTrue(bilingual.is_banglish_question(question))
+        self.assertIn("exam", groups[stem("porikkhar")])
+        self.assertTrue(bilingual.is_question_word("koto"))
+        self.assertFalse(bilingual.banglish_groups("my qxyz fee"))
+
+    def test_public_banglish_question_is_not_misrouted_to_the_record(self):
+        self.assertFalse(_is_personal("porikkhar fee koto?"))
+        self.assertTrue(_is_personal("amar result koto?"))
+
+    def test_the_answerer_carries_banglish_groups_into_retrieval(self):
+        assistant = make_assistant(RecordingProvider())
+        prepared = assistant._prepare("porikkhar fee koto?")
+        self.assertIn(stem("porikkhar"), prepared.groups)
+        self.assertIn("exam", prepared.groups[stem("porikkhar")])
+        self.assertIn("exam", prepared.search.query.lower())
+
+
 if __name__ == "__main__":
     unittest.main()
