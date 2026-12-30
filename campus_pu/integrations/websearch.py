@@ -49,8 +49,11 @@ from ..textproc import stem, tokenize
 
 #: Where the search goes.  DuckDuckGo's HTML endpoint needs no key, and
 #: no account, which matters for a project that must run on a student's
-#: own machine with nothing configured.
+#: own machine with nothing configured.  Bing is the second engine: the
+#: two are tried in order and the first that returns results wins, so a
+#: question does not die when one engine answers with a bot challenge.
 ENDPOINT = "https://html.duckduckgo.com/html/"
+BING_ENDPOINT = "https://www.bing.com/search"
 
 #: How long to wait for the search before giving up.  A student waiting
 #: for an answer would rather have the corpus answer in ten seconds than
@@ -814,51 +817,23 @@ def search(query: str, *, max_results: int = MAX_RESULTS) -> WebSearch:
                 results.insert(0, weather)
             return WebSearch(query=query, results=results)
 
-    data = urllib.parse.urlencode({"q": query}).encode()
-    request = urllib.request.Request(
-        ENDPOINT,
-        data=data,
-        headers={
-            "User-Agent": _USER_AGENT,
-            "Accept": "text/html",
-            "Accept-Language": "en-US,en;q=0.9",
-        },
-    )
-
-    # The search endpoint throttles bursts.  A student asking one
-    # question at a time does not notice it; a student asking three
-    # questions in a row did, and the third was refused with "the web
-    # search returned nothing" while the same question worked a minute
-    # later.  So the search is made twice when the first one comes back
-    # empty, with a pause between the two.
+    # The engine is asked in turn.  DuckDuckGo's HTML endpoint answers
+    # most of the time and a bot challenge the rest -- a challenge is a
+    # page with no results in it, and one challenge used to end the
+    # whole search.  Bing is asked next: it answers the same questions
+    # and needs no key.  The first engine that returns results wins, so
+    # one engine going down does not take the web with it.
     last_error = ""
-    body = ""
-    for attempt in range(2):
-        try:
-            with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
-                body = response.read().decode("utf-8", errors="replace")
-        except (urllib.error.URLError, OSError, TimeoutError) as error:
-            last_error = f"the web search failed: {error}"
-            body = ""
-        if body:
+    results: list[WebResult] = []
+    for endpoint in (ENDPOINT, BING_ENDPOINT):
+        body = _fetch_search_page(endpoint, query)
+        if not body:
+            last_error = last_error or "the web search failed"
+            continue
+        results = _parse(body, max_results=max_results, endpoint=endpoint)
+        if results:
             break
-        if attempt == 0:
-            time.sleep(RETRY_PAUSE)
-    if not body:
-        return WebSearch(query=query, error=last_error or "the web search failed")
 
-    results = _parse(body, max_results=max_results)
-    if not results:
-        # One more try: the page may have come back without its results.
-        time.sleep(RETRY_PAUSE)
-        try:
-            with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
-                body = response.read().decode("utf-8", errors="replace")
-        except (urllib.error.URLError, OSError, TimeoutError) as error:
-            body = ""
-            last_error = f"the web search failed: {error}"
-        if body:
-            results = _parse(body, max_results=max_results)
     if not results:
         return WebSearch(
             query=query, error=last_error or "the web search returned nothing"
@@ -957,8 +932,89 @@ def _read_page(url: str) -> str:
     return _read_plain(url)
 
 
-def _parse(body: str, *, max_results: int) -> list[WebResult]:
-    """Read the results out of the search page."""
+def _fetch_search_page(endpoint: str, query: str) -> str:
+    """The HTML of one search engine's result page, or "".
+
+    The endpoint throttles bursts.  A student asking one question at a
+    time does not notice it; a student asking three questions in a row
+    did, and the third was refused with "the web search returned
+    nothing" while the same question worked a minute later.  So the
+    page is fetched twice when the first fetch comes back empty, with
+    a pause between the two.
+    """
+    data = urllib.parse.urlencode({"q": query}).encode()
+    request = urllib.request.Request(
+        endpoint,
+        data=data,
+        headers={
+            "User-Agent": _USER_AGENT,
+            "Accept": "text/html",
+            "Accept-Language": "en-US,en;q=0.9",
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+    )
+    for attempt in range(2):
+        try:
+            with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+                body = response.read().decode("utf-8", errors="replace")
+        except (urllib.error.URLError, OSError, TimeoutError):
+            body = ""
+        if body:
+            return body
+        if attempt == 0:
+            time.sleep(RETRY_PAUSE)
+    return ""
+
+
+def _parse_bing(body: str, *, max_results: int) -> list[WebResult]:
+    """Read the results out of a Bing result page.
+
+    Each result is a <li class="b_algo"> holding an h2 with the title
+    and link, and a paragraph with the snippet.
+    """
+    results: list[WebResult] = []
+    seen: set[str] = set()
+    blocks = re.findall(r'<li class="b_algo"[^>]*>(.*?)</li>', body, re.DOTALL)
+    for block in blocks:
+        title_match = re.search(r'<h2[^>]*><a[^>]*>(.*?)</a>', block, re.DOTALL)
+        url_match = re.search(r'href="([^"]+)"', block)
+        if not title_match or not url_match:
+            continue
+        url = _bing_url(url_match.group(1))
+        if not url or url in seen:
+            continue
+        snippet = ""
+        snippet_match = re.search(r'<p[^>]*>(.*?)</p>', block, re.DOTALL)
+        if snippet_match:
+            snippet = _clean(snippet_match.group(1))
+        if not snippet:
+            snippet = _clean(block)[:MAX_SNIPPET]
+        seen.add(url)
+        results.append(
+            WebResult(
+                title=_clean(title_match.group(1))[:160],
+                url=url,
+                snippet=snippet[:MAX_SNIPPET],
+                source=_source_of(url),
+            )
+        )
+        if len(results) >= max_results:
+            break
+    return results
+
+
+def _parse(body: str, *, max_results: int, endpoint: str = ENDPOINT) -> list[WebResult]:
+    """Read the results out of the search page.
+
+    The two engines mark their results differently: DuckDuckGo uses the
+    result__a / result__snippet classes and Bing uses b_algo list
+    items.  The page is read by whichever shape it is, so one parser
+    serves both and a new engine needs one more shape, not one more
+    function.
+    """
+
+    if "b_algo" in body:
+        return _parse_bing(body, max_results=max_results)
 
     results: list[WebResult] = []
     seen: set[str] = set()
@@ -1016,6 +1072,50 @@ def _absolute(href: str) -> str:
         if values and values[0].startswith("http"):
             return values[0]
     return ""
+
+
+def _bing_url(href: str) -> str:
+    """The real URL behind a Bing result link.
+
+    Bing wraps every result link in a redirect (bing.com/ck/a?...) and
+    sometimes serves a style-sheet URL where the link should be.  The
+    redirect carries the real address in its u parameter, and a link
+    that is not a redirect is taken as it is.
+    """
+    href = html.unescape(href or "")
+    if not href or href.endswith(".css"):
+        return ""
+    if href.startswith("//"):
+        href = "https:" + href
+    if not href.startswith("http"):
+        return ""
+    parsed = urllib.parse.urlparse(href)
+    host = parsed.netloc.lower()
+    if host.endswith("bing.com") and parsed.path.startswith("/ck/"):
+        # The redirect carries the real address in its u parameter,
+        # base64 and URL-encoded.  Anything else on a bing.com host is
+        # a style sheet or a tracking pixel, not a result.
+        values = urllib.parse.parse_qs(parsed.query).get("u")
+        if not values:
+            return ""
+        value = values[0]
+        if value.startswith("http"):
+            return value
+        # Bing base64-encodes the real address in the u parameter,
+        # with a one-character prefix ("a1" for https, "a2" for http).
+        import base64
+        # The value carries a two-character scheme prefix ("a1" for
+        # https, "a2" for http) in front of the base64 of the real
+        # address.  The prefix is dropped and the rest is decoded.
+        body = value[2:] if value[:2] in ("a1", "a2") else value
+        try:
+            decoded = base64.b64decode(body + "=" * (-len(body) % 4)).decode("utf-8", "replace")
+        except (ValueError, UnicodeDecodeError):
+            return ""
+        if decoded.startswith("http"):
+            return decoded
+        return ""
+    return href
 
 
 def _source_of(url: str) -> str:

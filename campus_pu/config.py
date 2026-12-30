@@ -264,8 +264,12 @@ class Settings:
     # Share of the question's content words that must appear in the
     # retrieved evidence.  Two-thirds of the question's meaning words is
     # the bar; a question about the "exam fee" is not answered by a
-    # passage that never mentions fees.
-    refuse_min_coverage: float = 0.65
+    # passage that never mentions fees.  A short question has few words
+    # to cover, so one uncovered term can sink the ratio below the bar
+    # even when the best passage is plainly about the question -- so the
+    # bar is set at just over half, which still refuses a passage that
+    # never mentions the subject but lets a two-word question through.
+    refuse_min_coverage: float = 0.55
 
     # --- chunking ----------------------------------------------------------
     chunk_chars: int = 900
