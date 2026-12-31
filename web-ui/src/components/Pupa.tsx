@@ -24,8 +24,12 @@ const FREE_STATES = [
 const IDLE_ACTS = ['stroll', 'stroll', 'stroll', 'sit', 'sit', 'lick', 'sleep']
 
 export function outfitForTheDay(): PupaCostume {
-  const hour = new Date().getHours()
-  if (hour >= 22 || hour < 6) return 'nightcap'
+  const date = new Date()
+  const month = date.getMonth() + 1 // 1-12
+  const hour = date.getHours()
+  if (hour >= 22 || hour < 5) return 'nightcap'
+  if (month >= 6 && month <= 9) return 'sweater'
+  if (month === 12 || month <= 2) return 'raincoat'
   return 'everyday'
 }
 
@@ -446,11 +450,11 @@ export const Pupa: React.FC<PupaProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Tap her: she says what she can do.
+  // Tap her: she says hello, exactly as the old app did.
   const onTap = () => {
     if (!FREE_STATES.includes(stateRef.current)) return
     setCatState('happy')
-    say('I answer from Presidency University documents, and every answer names its source.', 4200)
+    say('Hello, I am PUPA. How can I help you?', 4200)
     window.setTimeout(() => { if (stateRef.current === 'happy') setCatState('idle') }, 4200)
   }
 
@@ -563,7 +567,8 @@ export const Pupa: React.FC<PupaProps> = ({
   }
 
   const onCatPointerMove = (e: React.PointerEvent) => {
-    // Petting: a short movement of the mouse over her.
+    // Petting: a short movement of the mouse over her. Fingers/touch must not count.
+    if (e.nativeEvent.pointerType !== 'mouse') return
     const now = performance.now()
     if (petLast.current && now - petLast.current < 400) {
       petDistance.current += Math.abs(e.movementX) + Math.abs(e.movementY)

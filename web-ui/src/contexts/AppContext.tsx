@@ -11,6 +11,9 @@ interface AppContextType extends ChatState {
   unlock: (password: string) => Promise<void>
   createConversation: () => string
   selectConversation: (id: string) => Promise<void>
+  refreshConversations: () => Promise<void>
+  takeNextQueuedQuestion: () => { question: string; sessionId: string } | null
+  clearHandoffQuestion: () => void
   addMessage: (msg: Partial<Message>) => string
   updateMessage: (id: string, patch: Partial<Message>) => void
   setStreaming: (streaming: boolean) => void
@@ -26,7 +29,6 @@ interface AppContextType extends ChatState {
   deleteAllConversations: () => Promise<void>
   runCommand: (name: string, question?: string) => Promise<void>
   queueNextQuestion: (question: string) => void
-  runNextQueuedQuestion: () => void
 }
 
 const API = typeof window !== 'undefined' ? (window as any).CAMPUS_PU_API_URL || '' : ''
@@ -82,6 +84,7 @@ type Action =
   | { type: 'QUEUE_QUESTION'; payload: { question: string; sessionId: string } }
   | { type: 'DEQUEUE_QUESTION' }
   | { type: 'QUESTION_HANDOFF'; payload: string }
+  | { type: 'CLEAR_HANDOFF' }
   | { type: 'CLEAR_MESSAGES' }
 
 function reducer(state: ChatState, action: Action): ChatState {
@@ -110,6 +113,7 @@ function reducer(state: ChatState, action: Action): ChatState {
     case 'QUEUE_QUESTION': return { ...state, queuedQuestions: [...state.queuedQuestions, action.payload] }
     case 'DEQUEUE_QUESTION': return { ...state, queuedQuestions: state.queuedQuestions.slice(1) }
     case 'QUESTION_HANDOFF': return { ...state, handoffQuestion: action.payload }
+    case 'CLEAR_HANDOFF': return { ...state, handoffQuestion: null }
     case 'CLEAR_MESSAGES': return { ...state, messages: [] }
     default: return state
   }
@@ -268,9 +272,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json()
       const turns = data.turns || []
       const msgs: Message[] = []
+      let msgId = 0
       for (const turn of turns) {
-        msgs.push({ id: 'u_' + Math.random().toString(36).slice(2, 11), role: 'user', content: turn.question || '', createdAt: Date.now(), sources: [] })
-        msgs.push({ id: 'a_' + Math.random().toString(36).slice(2, 11), role: 'assistant', content: turn.answer || '', createdAt: Date.now(), sources: turn.sources || [], citations: turn.citations || {} })
+        const qAt = turn.question_at ? new Date(turn.question_at).getTime() : Date.now()
+        const aAt = turn.answer_at ? new Date(turn.answer_at).getTime() : qAt + 1000
+        msgs.push({ id: 'u_' + msgId++, role: 'user', content: turn.question || '', createdAt: qAt, sources: [] })
+        msgs.push({ id: 'a_' + msgId++, role: 'assistant', content: turn.answer || '', createdAt: aAt, sources: turn.sources || [], citations: turn.citations || {} })
       }
       dispatch({ type: 'SET_MESSAGES', payload: msgs })
     } catch {}
@@ -405,6 +412,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     dispatch({ type: 'QUEUE_QUESTION', payload: { question, sessionId: state.sessionId || '' } })
   }, [state.sessionId])
 
+  const takeNextQueuedQuestion = useCallback(() => {
+    const next = state.queuedQuestions[0] || null
+    if (next) dispatch({ type: 'DEQUEUE_QUESTION' })
+    return next
+  }, [state.queuedQuestions])
+
+  const clearHandoffQuestion = useCallback(() => {
+    dispatch({ type: 'CLEAR_HANDOFF' })
+  }, [])
+
   const value = {
     ...state,
     theme,
@@ -432,6 +449,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     fetchConversations,
     runCommand,
     queueNextQuestion,
+    takeNextQueuedQuestion,
+    clearHandoffQuestion,
   }
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

@@ -1,0 +1,2049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notices & Events - Presidency University</title>
+        <link rel="icon" type="image/png" href="https://pu.edu.bd/images/1786432701_Fav-icon.png">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Swiper/11.0.5/swiper-bundle.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #14467c;
+            --secondary: #a01e21;
+            --accent: #dd5928;
+            --primary-dark: #0d2f54;
+            --primary-light: #1a5a9e;
+        }
+        body { font-family: 'Inter','Noto Sans Bengali',sans-serif; margin:0; padding:0; }
+        * { box-sizing: border-box; }
+        .hero-slider-wrapper { margin-top:0; }
+
+        /* ===== TOP HEADER ===== */
+        .top-header { background: var(--primary-dark); font-size: 0.8rem; margin:0; padding:0; transition: transform 0.3s ease; }
+        .top-header a { color: rgba(255,255,255,0.8); text-decoration: none; transition: color 0.2s; }
+        .top-header a:hover { color: var(--accent); }
+        .top-header .contact-info i { color: var(--accent); }
+        .top-links a { background: rgba(255,255,255,0.08); padding: 4px 10px; border-radius: 3px; font-size: 0.75rem; font-weight: 600; }
+        .top-links a:hover { background: var(--accent) !important; color: #fff !important; }
+        .btn-apply-top { background: var(--secondary) !important; color: #fff !important; }
+        .lang-switcher { background: rgba(255,255,255,0.1); border-radius: 4px; padding: 2px; }
+        .lang-btn { padding: 3px 10px; border-radius: 3px; font-size: 0.72rem; font-weight: 700; color: rgba(255,255,255,0.7); text-decoration: none; }
+        .lang-btn.active { background: var(--accent); color: #fff; }
+
+        /* ===== MAIN NAVBAR ===== */
+        .main-navbar { background: var(--primary); box-shadow: none !important; border: none !important; border-bottom: none !important; margin: 0 !important; padding-bottom: 0 !important; }
+        .main-navbar .navbar-brand img { height: 56px; }
+        .main-navbar .nav-link {
+            color: rgba(255,255,255,0.92) !important;
+            font-size: 0.855rem;
+            font-weight: 600;
+            padding: 20px 13px !important;
+            position: relative;
+            white-space: nowrap;
+        }
+        .main-navbar .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 3px;
+            background: var(--accent);
+            transform: scaleX(0);
+            transition: transform 0.3s;
+        }
+        .main-navbar .nav-link:hover { color: #fff !important; }
+        .main-navbar .nav-link:hover::after,
+        .main-navbar .nav-item.active > .nav-link::after { transform: scaleX(1); }
+        .main-navbar .navbar-toggler { border-color: rgba(255,255,255,0.3); }
+        .main-navbar .navbar-toggler-icon { filter: invert(1); }
+
+        /* ===== REGULAR DROPDOWN ===== */
+        .main-navbar .dropdown-menu {
+            border-top: 3px solid var(--accent);
+            border-left: none; border-right: none; border-bottom: none;
+            border-radius: 0 0 10px 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            margin-top: 0 !important;
+            padding: 6px 0;
+        }
+        .main-navbar .dropdown-item {
+            font-size: 0.845rem;
+            padding: 9px 20px;
+            border-bottom: 1px solid #f8fafc;
+            color: #1e293b;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .main-navbar .dropdown-item i { color: var(--accent); font-size: 0.75rem; width: 14px; }
+        .main-navbar .dropdown-item:hover { background: #f1f5f9; color: var(--primary); padding-left: 26px; }
+        .main-navbar .dropdown-item:last-child { border-bottom: none; }
+
+        /* ===== MEGA MENU ===== */
+        .mega-menu {
+            position: static !important;
+        }
+        @media(min-width:992px){
+            .main-navbar .nav-item.dropdown:hover > .dropdown-menu,
+            .main-navbar .nav-item.mega-menu:hover > .dropdown-menu { display:block !important; }
+        }
+        .mega-dropdown {
+            position: absolute !important;
+            left: 0 !important;
+            right: 0 !important;
+            width: 100% !important;
+            border-top: 3px solid var(--accent);
+            border-left: none; border-right: none; border-bottom: none;
+            border-radius: 0 0 12px 12px;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.15);
+            padding: 28px 0;
+            margin-top: 0 !important;
+            z-index: 9999;
+        }
+        .mega-dropdown > .row { max-width: 1200px; margin: 0 auto; padding: 0 40px; }
+        .mega-col-title {
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--primary);
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .mega-col-title i { color: var(--accent); }
+        .mega-link {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 0;
+            font-size: 0.845rem;
+            color: #374151;
+            text-decoration: none;
+            border-bottom: 1px solid #f9fafb;
+            transition: all 0.2s;
+        }
+        .mega-link i { color: var(--accent); font-size: 0.72rem; width: 14px; }
+        .mega-link:hover { color: var(--primary); padding-left: 6px; }
+        .mega-link:last-child { border-bottom: none; }
+        .mega-highlight {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            border-radius: 10px;
+            padding: 20px;
+            color: #fff;
+            height: 100%;
+        }
+        .mega-highlight h5 { font-size: 0.95rem; font-weight: 700; margin-bottom: 8px; }
+        .mega-highlight p { font-size: 0.8rem; opacity: 0.85; line-height: 1.6; margin-bottom: 14px; }
+        .mega-highlight a { background: var(--accent); color: #fff; padding: 7px 16px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; text-decoration: none; display: inline-block; transition: all 0.2s; }
+        .mega-highlight a:hover { background: #fff; color: var(--primary); }
+
+        /* ===== HERO SLIDER ===== */
+        .hero-slider-wrapper { position: relative; width: 100%; overflow: hidden; height: var(--slider-height, 85vh); min-height: 350px; max-width: 100vw; }
+        .hero-slide { width: 100%; height: 100%; position: relative; overflow: hidden; background: transparent; }
+        .heroSwiper { position: absolute; inset: 0; z-index: 2; height: 100% !important; }
+        .heroSwiper .swiper-wrapper { height: 100% !important; }
+        .heroSwiper .swiper-slide { height: 100% !important; background: transparent !important; }
+        .hero-slide img, .hero-slide video {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            object-fit: cover; object-position: center center; z-index: 0;
+        }
+        .hero-slider-wrapper > video {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            object-fit: cover; object-position: center center; z-index: 0;
+        }
+        .hero-overlay { position: absolute; inset: 0; z-index: 1; }
+        .hero-content { position: absolute; inset: 0; display: flex; align-items: center; z-index: 3; }
+        .hero-title {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.3rem, 4vw, 3.5rem);
+            font-weight: 700; color: #fff; line-height: 1.2;
+            margin-bottom: 12px; text-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        .hero-subtitle {
+            font-size: clamp(0.82rem, 2vw, 1.1rem);
+            color: rgba(255,255,255,0.92); margin-bottom: 20px;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.3); line-height: 1.6;
+        }
+        .btn-hero-primary {
+            background: var(--secondary); color: #fff;
+            padding: clamp(8px,1.5vw,12px) clamp(14px,2.5vw,26px);
+            border-radius: 8px; text-decoration: none; font-weight: 700;
+            transition: all 0.3s; display: inline-flex; align-items: center; gap: 8px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+            font-size: clamp(0.78rem, 1.5vw, 0.95rem);
+            white-space: nowrap;
+        }
+        .btn-hero-primary:hover { background: #c02428; color: #fff; transform: translateY(-2px); }
+        .btn-hero-outline {
+            border: 2px solid rgba(255,255,255,0.85); color: #fff;
+            padding: clamp(7px,1.5vw,11px) clamp(14px,2.5vw,26px);
+            border-radius: 8px; text-decoration: none; font-weight: 600;
+            transition: all 0.3s; backdrop-filter: blur(4px);
+            background: rgba(255,255,255,0.08);
+            font-size: clamp(0.78rem, 1.5vw, 0.95rem);
+            white-space: nowrap;
+        }
+        .btn-hero-outline:hover { background: rgba(255,255,255,0.2); color: #fff; }
+        .hero-prev, .hero-next {
+            position: absolute; top: 50%; transform: translateY(-50%); z-index: 10;
+            background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.25);
+            color: #fff; width: 44px; height: 44px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: all 0.3s;
+        }
+        .hero-prev { left: 16px; }
+        .hero-next { right: 16px; }
+        .hero-prev:hover, .hero-next:hover { background: var(--accent); border-color: var(--accent); }
+        .swiper-pagination-bullet { background: rgba(255,255,255,0.5) !important; opacity: 1 !important; }
+        .swiper-pagination-bullet-active { background: var(--accent) !important; }
+
+        /* ===== NOTICE BAR ===== */
+        .notice-bar { background: #f1f5f9; border-top: 3px solid var(--secondary); border-bottom: 1px solid #e2e8f0; padding: 10px 0; overflow: hidden; }
+        .notice-label { background: var(--secondary); color: #fff; padding: 4px 14px; font-size: 0.75rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; border-radius: 3px; white-space: nowrap; flex-shrink: 0; }
+        .notice-ticker { overflow: hidden; flex: 1; }
+        .notice-ticker-inner { display: flex; gap: 60px; animation: ticker 45s linear infinite; white-space: nowrap; }
+        .notice-ticker-inner:hover { animation-play-state: paused; }
+        .notice-item { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; color: #1e293b; }
+        .notice-item a { color: inherit; text-decoration: none; }
+        .notice-item a:hover { color: var(--primary); }
+        .notice-item i { color: var(--accent); font-size: 0.6rem; }
+        @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+        /* ===== QUICK LINKS ===== */
+        .quick-link-card { text-align: center; padding: 22px 12px; border-radius: 16px; text-decoration: none; transition: all 0.3s; border: 2px solid #f1f5f9; background: #fff; display: block; }
+        .quick-link-card:hover { transform: translateY(-6px); box-shadow: 0 12px 30px rgba(0,0,0,0.1); border-color: var(--card-color, var(--primary)); }
+        .quick-link-icon { width: 62px; height: 62px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 11px; font-size: 1.45rem; color: #fff; transition: all 0.3s; }
+        .quick-link-card:hover .quick-link-icon { transform: scale(1.1) rotate(-5deg); }
+        .quick-link-card span { display: block; font-size: 0.82rem; font-weight: 700; color: #1e293b; line-height: 1.3; }
+
+        /* ===== SECTIONS ===== */
+        .section-label { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+        .section-title { font-family: 'Playfair Display', serif; font-size: clamp(1.5rem,2.5vw,2.1rem); font-weight: 700; color: var(--primary); line-height: 1.2; }
+        .section-title span { color: var(--secondary); }
+        .section-divider { width: 48px; height: 3px; background: var(--accent); margin-top: 10px; }
+        .section-divider.mx-auto { margin-left: auto; margin-right: auto; }
+        .btn-view-all { color: var(--primary); font-weight: 700; font-size: 0.875rem; text-decoration: none; border: 2px solid var(--primary); padding: 8px 18px; border-radius: 8px; transition: all 0.3s; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-view-all:hover { background: var(--primary); color: #fff; }
+
+        /* ===== CHAIRMAN ===== */
+        .chairman-img-wrap { position: relative; }
+        .chairman-img-wrap img { border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.15); }
+        .chairman-badge { position: absolute; bottom: -14px; right: -14px; background: var(--primary); color: #fff; padding: 12px 16px; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.15); }
+        .chairman-badge strong { display: block; font-size: 0.9rem; }
+        .chairman-badge span { font-size: 0.7rem; opacity: 0.8; }
+        .quote-mark { font-family: 'Playfair Display', serif; font-size: 5rem; color: var(--accent); line-height: 0.5; display: block; margin-bottom: 16px; }
+        .chairman-text p { font-size: 1rem; line-height: 1.8; color: #475569; }
+        .chairman-sig { font-family: 'Playfair Display', serif; font-size: 1.4rem; color: var(--primary); }
+
+        /* ===== STATS ===== */
+        .stats-section { background: var(--primary); }
+        .stat-card { text-align: center; padding: 28px 16px; border-radius: 16px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); transition: all 0.3s; }
+        .stat-card:hover { background: rgba(255,255,255,0.12); transform: translateY(-4px); }
+        .stat-icon { font-size: 1.8rem; color: var(--accent); margin-bottom: 10px; }
+        .stat-value { font-family: 'Playfair Display', serif; font-size: 2.5rem; font-weight: 800; color: #fff; line-height: 1; }
+        .stat-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 2px; color: rgba(255,255,255,0.6); margin-top: 6px; text-transform: uppercase; }
+
+        /* ===== NOTICE BOARD ===== */
+        .notice-list { list-style: none; padding: 0; margin: 0; }
+        .notice-list li { padding: 11px 0; border-bottom: 1px solid #f1f5f9; display: flex; gap: 12px; }
+        .notice-list li:last-child { border-bottom: none; }
+        .notice-date-box { background: var(--primary); color: #fff; text-align: center; padding: 6px 9px; border-radius: 8px; min-width: 44px; flex-shrink: 0; }
+        .notice-date-box .day { display: block; font-size: 1rem; font-weight: 700; line-height: 1; }
+        .notice-date-box .mon { display: block; font-size: 0.6rem; font-weight: 600; text-transform: uppercase; margin-top: 2px; }
+        .notice-info a { color: #1e293b; text-decoration: none; font-size: 0.875rem; font-weight: 600; line-height: 1.4; display: block; margin-bottom: 3px; }
+        .notice-info a:hover { color: var(--primary); }
+
+        /* ===== EVENT CARD ===== */
+        .event-card { display: flex; gap: 12px; padding: 11px; border-radius: 8px; border: 1px solid #f1f5f9; transition: all 0.3s; margin-bottom: 10px; }
+        .event-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+        .event-card img { width: 84px; height: 64px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
+        .event-info h6 { font-size: 0.875rem; font-weight: 700; margin-bottom: 4px; }
+        .event-info h6 a { color: #1e293b; text-decoration: none; }
+        .event-info h6 a:hover { color: var(--primary); }
+        .event-meta { font-size: 0.76rem; color: #475569; }
+        .event-meta i { color: var(--accent); }
+
+        /* ===== PROGRAM CARD ===== */
+        .program-card { background: #fff; border-radius: 16px; padding: 24px; border: 1px solid #e2e8f0; transition: all 0.3s; position: relative; overflow: hidden; height: 100%; }
+        .program-card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--primary); transition: width 0.3s; }
+        .program-card:hover::before { width: 7px; }
+        .program-card:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0,0,0,0.1); }
+        .program-icon { width: 50px; height: 50px; background: linear-gradient(135deg, var(--primary), var(--primary-light)); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; color: #fff; margin-bottom: 13px; }
+        .program-badge-type { display: inline-block; padding: 3px 10px; background: #f1f5f9; color: #475569; font-size: 0.7rem; font-weight: 700; border-radius: 20px; text-transform: uppercase; margin-bottom: 8px; }
+        .program-card h5 { font-size: 0.97rem; font-weight: 700; color: #1e293b; margin-bottom: 7px; }
+        .program-card p { font-size: 0.84rem; color: #475569; line-height: 1.6; margin-bottom: 13px; }
+        .program-link { color: var(--primary); font-size: 0.84rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+        .program-link:hover { gap: 10px; color: var(--secondary); }
+
+        /* ===== FACULTY CARD ===== */
+        .faculty-card { border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0; transition: all 0.3s; height: 100%; }
+        .faculty-card:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0,0,0,0.1); }
+        .faculty-card-img { height: 160px; background: linear-gradient(135deg, var(--primary), var(--primary-light)); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .faculty-card-img img { width: 100%; height: 100%; object-fit: cover; }
+        .faculty-card-img i { font-size: 3.5rem; color: rgba(255,255,255,0.2); }
+        .faculty-card-body { padding: 16px; }
+        .faculty-card-body h5 { font-size: 0.97rem; font-weight: 700; color: #1e293b; margin-bottom: 5px; }
+        .faculty-card-body p { font-size: 0.83rem; color: #475569; line-height: 1.5; margin-bottom: 10px; }
+        .faculty-link { color: var(--primary); font-size: 0.83rem; font-weight: 700; text-decoration: none; }
+
+        /* ===== FACILITY CARD ===== */
+        .facility-card { background: #fff; border-radius: 16px; padding: 26px 20px; text-align: center; border: 1px solid #e2e8f0; transition: all 0.3s; height: 100%; }
+        .facility-card:hover { transform: translateY(-6px); box-shadow: 0 12px 30px rgba(0,0,0,0.1); border-color: var(--primary); }
+        .facility-icon { width: 64px; height: 64px; margin: 0 auto 13px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--primary-light)); display: flex; align-items: center; justify-content: center; font-size: 1.65rem; color: #fff; transition: all 0.3s; }
+        .facility-card:hover .facility-icon { background: linear-gradient(135deg, var(--secondary), #c02428); }
+        .facility-card h5 { font-size: 0.97rem; font-weight: 700; margin-bottom: 8px; color: #1e293b; }
+        .facility-card p { font-size: 0.84rem; color: #475569; line-height: 1.6; margin: 0; }
+
+        /* ===== CLUB CARD ===== */
+        .club-card { border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0; transition: all 0.3s; text-decoration: none; display: block; height: 100%; }
+        .club-card:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0,0,0,0.1); }
+        .club-card-img { height: 140px; background: linear-gradient(135deg, var(--primary), var(--accent)); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .club-card-img img { width: 100%; height: 100%; object-fit: cover; }
+        .club-card-img i { font-size: 2.8rem; color: rgba(255,255,255,0.25); }
+        .club-card-body { padding: 14px; }
+        .club-card-body h6 { font-size: 0.9rem; font-weight: 700; color: #1e293b; margin-bottom: 4px; }
+        .club-card-body p { font-size: 0.8rem; color: #475569; line-height: 1.5; margin: 0; }
+
+        /* ===== GALLERY ===== */
+        .gallery-item { position: relative; overflow: hidden; border-radius: 8px; cursor: pointer; }
+        .gallery-item img { width: 100%; height: 180px; object-fit: cover; transition: transform 0.5s; display: block; }
+        .gallery-item:hover img { transform: scale(1.08); }
+        .gallery-overlay { position: absolute; inset: 0; background: rgba(20,70,124,0.7); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s; }
+        .gallery-overlay i { color: #fff; font-size: 1.5rem; }
+        .gallery-item:hover .gallery-overlay { opacity: 1; }
+
+        /* ===== MEDIA CARD ===== */
+        .media-card { border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0; transition: all 0.3s; height: 100%; }
+        .media-card:hover { box-shadow: 0 8px 20px rgba(0,0,0,0.1); transform: translateY(-3px); }
+        .media-card img { width: 100%; height: 130px; object-fit: cover; }
+        .media-card-body { padding: 13px; }
+        .media-source { font-size: 0.7rem; font-weight: 700; color: var(--accent); text-transform: uppercase; margin-bottom: 5px; }
+        .media-card-body h6 { font-size: 0.875rem; font-weight: 700; color: #1e293b; line-height: 1.4; margin-bottom: 7px; }
+        .media-card-body a { color: var(--primary); font-size: 0.8rem; font-weight: 600; text-decoration: none; }
+
+        /* ===== ALUMNI ===== */
+        .alumni-card { background: #fff; border-radius: 16px; padding: 24px; border: 1px solid #e2e8f0; text-align: center; margin: 4px; }
+        .alumni-avatar { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary); margin: 0 auto 11px; display: block; }
+        .alumni-avatar-placeholder { width: 72px; height: 72px; border-radius: 50%; background: var(--primary); margin: 0 auto 11px; display: flex; align-items: center; justify-content: center; }
+        .alumni-card blockquote { font-size: 0.875rem; color: #475569; line-height: 1.7; font-style: italic; margin-bottom: 12px; }
+        .alumni-card h6 { font-size: 0.92rem; font-weight: 700; color: #1e293b; margin-bottom: 2px; }
+        .alumni-card .alumni-role { font-size: 0.78rem; color: #475569; }
+        .alumni-batch { color: var(--accent); font-size: 0.72rem; font-weight: 700; }
+
+        /* ===== FOOTER ===== */
+        .footer { background: var(--primary-dark); color: rgba(255,255,255,0.75); }
+        .footer h5 { color: #fff; font-size: 0.92rem; font-weight: 700; padding-bottom: 9px; border-bottom: 2px solid var(--accent); display: inline-block; margin-bottom: 16px; }
+        .footer p { font-size: 0.855rem; line-height: 1.7; }
+        .footer-links { list-style: none; padding: 0; }
+        .footer-links li { margin-bottom: 8px; }
+        .footer-links a { color: rgba(255,255,255,0.7); text-decoration: none; font-size: 0.855rem; display: flex; align-items: center; gap: 8px; transition: all 0.2s; }
+        .footer-links a:hover { color: var(--accent); padding-left: 4px; }
+        .footer-links a i { color: var(--accent); font-size: 0.65rem; }
+        .footer-contact li { margin-bottom: 10px; display: flex; gap: 10px; font-size: 0.855rem; align-items: flex-start; }
+        .footer-contact li i { color: var(--accent); margin-top: 3px; flex-shrink: 0; }
+        .social-links a { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.1); display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 0.82rem; text-decoration: none; transition: all 0.3s; margin-right: 6px; }
+        .social-links a:hover { background: var(--accent); transform: translateY(-3px); }
+        .footer-bottom { border-top: 1px solid rgba(255,255,255,0.1); font-size: 0.78rem; }
+        .footer-logo img { height: 46px; }
+
+        /* NEW TEACHER CARD */
+        .teacher-card-new { background:#fff; border-radius:16px; box-shadow:0 2px 12px rgba(0,0,0,0.08); overflow:hidden; transition:all 0.3s; text-align:center; height:100%; position:relative; }
+        .teacher-card-new:hover { transform:translateY(-6px); box-shadow:0 12px 36px rgba(0,0,0,0.12); }
+        .teacher-top-bar { height:6px; width:100%; }
+        .teacher-avatar-new { padding:24px 0 8px; display:flex; justify-content:center; }
+        .teacher-info-new { padding:0 16px 20px; }
+        .teacher-name { font-size:0.92rem; font-weight:700; color:#1e293b; margin-bottom:4px; }
+        .teacher-designation { font-size:0.8rem; font-weight:600; margin-bottom:4px; }
+        .teacher-dept { font-size:0.75rem; color:#64748b; margin-bottom:4px; }
+        .teacher-contacts { display:flex; justify-content:center; gap:6px; margin:10px 0; }
+        .teacher-contacts a { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.72rem; text-decoration:none; transition:all 0.2s; }
+        .teacher-contacts a:hover { transform:scale(1.2); }
+        .teacher-profile-btn-new { display:inline-block; padding:7px 18px; color:#fff; border-radius:6px; font-size:0.78rem; font-weight:700; text-decoration:none; transition:all 0.2s; margin-top:4px; }
+        .teacher-profile-btn-new:hover { opacity:0.85; color:#fff; }
+
+        /* NEW FACULTY CARD */
+        .faculty-card-new { background:#fff; border-radius:16px; box-shadow:0 2px 16px rgba(0,0,0,0.08); overflow:hidden; transition:all 0.3s; height:100%; display:flex; flex-direction:column; }
+        .faculty-card-new:hover { transform:translateY(-6px); box-shadow:0 12px 36px rgba(0,0,0,0.12); }
+        .faculty-icon-area { padding:28px 20px 20px; display:flex; justify-content:center; }
+        .faculty-content-new { padding:0 20px 20px; flex:1; display:flex; flex-direction:column; text-align:center; }
+        .faculty-name-new { font-size:0.95rem; font-weight:700; color:#1e293b; margin-bottom:6px; line-height:1.3; }
+        .faculty-badge-new { display:inline-block; padding:3px 10px; border-radius:20px; font-size:0.72rem; font-weight:700; margin-bottom:8px; }
+        .faculty-dean-new { font-size:0.78rem; color:#64748b; margin-bottom:6px; }
+        .faculty-desc-new { font-size:0.8rem; color:#64748b; line-height:1.6; flex:1; margin-bottom:14px; }
+        .faculty-btn-new { display:inline-block; padding:8px 18px; border-radius:8px; font-size:0.8rem; font-weight:700; text-decoration:none; transition:all 0.2s; }
+        .faculty-btn-new:hover { opacity:0.85; color:#fff; transform:translateX(3px); }
+
+        /* NEW ALUMNI CARD */
+        .alumni-card-new { background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); border-radius:16px; padding:24px; position:relative; backdrop-filter:blur(10px); transition:all 0.3s; height:100%; }
+        .alumni-card-new:hover { background:rgba(255,255,255,0.12); transform:translateY(-4px); }
+        .alumni-story-new { color:rgba(255,255,255,0.88); font-size:0.9rem; line-height:1.7; font-style:italic; margin-bottom:0; }
+
+        /* Faculty Swiper */
+        .facultySwiper .swiper-slide { height: auto; }
+        .faculty-pagination .swiper-pagination-bullet { background: var(--primary); }
+        .alumni-pagination .swiper-pagination-bullet { background: rgba(255,255,255,0.5); }
+        .alumni-pagination .swiper-pagination-bullet-active { background: var(--accent); }
+
+        @media (max-width: 991px) {
+            @media(min-width:992px){
+            .main-navbar .nav-item.dropdown:hover > .dropdown-menu,
+            .main-navbar .nav-item.mega-menu:hover > .dropdown-menu { display:block !important; }
+        }
+        .mega-dropdown { position: relative !important; box-shadow: none; border: none; padding: 10px 0; }
+            .mega-highlight { display: none; }
+        }
+        @media (max-width: 768px) {
+            .hero-slider-wrapper { height: 60vh !important; min-height: 300px !important; }
+            .top-header .contact-info { display: none !important; }
+            .hero-prev, .hero-next { display: none !important; }
+            .hero-title { font-size: clamp(1.3rem, 5.5vw, 2rem) !important; }
+            .hero-subtitle { font-size: clamp(0.8rem, 3vw, 1rem) !important; margin-bottom: 14px !important; }
+        }
+        @media (max-width: 480px) {
+            .hero-slider-wrapper { height: 55vh !important; min-height: 260px !important; }
+            .hero-title { font-size: clamp(1.1rem, 5vw, 1.6rem) !important; margin-bottom: 8px !important; }
+            .hero-subtitle { font-size: clamp(0.75rem, 3vw, 0.9rem) !important; margin-bottom: 12px !important; }
+            .btn-hero-primary, .btn-hero-outline { padding: 8px 14px !important; font-size: 0.78rem !important; }
+            .hero-content .container-xl { padding-left: 14px; padding-right: 14px; }
+            .d-flex.gap-3 { gap: 8px !important; }
+        }
+    
+        #pu-flyout{display:none;position:absolute;width:230px;background:#fff;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,0.22);border:1px solid #e2e8f0;border-left:3px solid var(--accent);padding:8px 0;z-index:999999;}
+        #pu-flyout.open{display:block;}
+        .pu-flyout-title{padding:6px 14px 8px;font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#94a3b8;border-bottom:1px solid #f1f5f9;margin-bottom:3px;}
+        #pu-flyout a{display:flex;align-items:center;gap:8px;padding:7px 14px;font-size:13px;color:#374151;text-decoration:none;transition:all 0.15s;white-space:nowrap;}
+        #pu-flyout a:hover{background:#f1f5f9;color:var(--primary);padding-left:20px;}
+        #pu-flyout a i{color:var(--accent);font-size:10px;width:14px;flex-shrink:0;}
+        .pu-dept-sub-mob{display:none;}
+        .pu-dept-sub-mob.open{display:block;}
+    
+        /* Footer logo fix */
+        .pu-footer img, footer img, .footer img, .footer-brand-logo {
+            filter: none !important;
+        }
+        .main-navbar .navbar-brand img {
+            filter: none !important;
+        }
+    </style>
+
+    <style>
+        /* TOPBAR SEARCH */
+        .topbar-search{position:relative;display:flex;align-items:center;}
+        .search-toggle-btn{background:none;border:none;color:rgba(255,255,255,.85);cursor:pointer;padding:0 4px;font-size:.85rem;line-height:1;}
+        .search-toggle-btn:hover{color:var(--accent,#dd5928);}
+        .topbar-search-form{position:absolute;right:0;top:100%;margin-top:8px;display:none;background:#fff;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:5px;z-index:1070;}
+        .topbar-search-form.active{display:flex;}
+        .topbar-search-form input{border:none;outline:none;padding:7px 10px;font-size:.8rem;width:230px;color:#1e293b;border-radius:6px 0 0 6px;}
+        .topbar-search-form button{border:none;background:var(--accent,#dd5928);color:#fff;padding:0 12px;border-radius:0 6px 6px 0;font-size:.8rem;}
+        @media(max-width:575px){.topbar-search-form input{width:160px;}}
+    </style>
+</head>
+<body>
+
+<!-- TOP HEADER -->
+<div class="top-header py-1" id="topHeader" style="position:fixed;top:0;left:0;right:0;z-index:1060;overflow:hidden;">
+    <div class="container-xl">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
+            <div class="contact-info d-flex gap-3">
+                <a href="tel:+880 1766554433"><i class="fas fa-phone-alt me-1"></i>+880 1766554433</a>
+                <a href="mailto:info@pu.edu.bd"><i class="fas fa-envelope me-1"></i>info@pu.edu.bd</a>
+                <a href="#"><i class="fas fa-map-marker-alt me-1"></i>House 11/A, Road 92, Gulshan-2, Dhaka 1212</a>
+            </div>
+            <div class="d-flex align-items-center gap-1 top-links flex-wrap">
+                <a href="/admissions" class="btn-apply-top">Apply Now</a>
+                <a href="/student-portal">Student Portal</a>
+                <a href="/library">Library</a>
+                <a href="/transport">Transport</a>
+                <a href="/careers">Career</a>
+                <a href="/alumni">Alumni</a>
+                <a href="/contact">Contact</a>
+                <div class="topbar-search">
+                    <button type="button" class="search-toggle-btn" onclick="toggleTopSearch(this)" aria-label="Search">
+                        <i class="fas fa-search"></i>
+                    </button>
+                    <form action="https://pu.edu.bd/search" method="GET" class="topbar-search-form">
+                        <input type="text" name="q" placeholder="Search..." autocomplete="off">
+                        <button type="submit"><i class="fas fa-search"></i></button>
+                    </form>
+                </div>
+                <div class="lang-switcher d-flex ms-1">
+                    <a href="https://pu.edu.bd/lang/en" class="lang-btn active">EN</a>
+                    <a href="https://pu.edu.bd/lang/bn" class="lang-btn ">বাং</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MAIN NAVBAR WITH MEGA MENU -->
+<nav class="navbar navbar-expand-lg main-navbar" id="mainNavbar" style="position:fixed;top:0;left:0;right:0;z-index:1050;overflow:visible;">
+
+    <div class="container-xl" style="position:relative;">
+        <a class="navbar-brand" href="/">
+                            <img src="/images/1777885523_logo-white.png" alt="Presidency University" onerror="this.src='/images/PNG_LOGO.png'">
+                    </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav ms-auto">
+
+                <!-- ABOUT - Mega Menu -->
+                <li class="nav-item dropdown mega-menu d-none d-lg-block">
+                    <a class="nav-link dropdown-toggle" href="#">About</a>
+                    <div class="dropdown-menu mega-dropdown"><div class="mega-dropdown-inner">
+                        <div class="row g-4">
+                            <div class="col-lg-3">
+                                <div class="mega-col-title"><i class="fas fa-university"></i> About University</div>
+                                <a href="/about/history" class="mega-link"><i class="fas fa-chevron-right"></i> History & Heritage</a>
+                                <a href="/about/vision-mission" class="mega-link"><i class="fas fa-chevron-right"></i> Vision & Mission</a>
+                                <a href="/about/core-values" class="mega-link"><i class="fas fa-chevron-right"></i> Core Values</a>
+                                <a href="/about/accreditation" class="mega-link"><i class="fas fa-chevron-right"></i> Accreditation</a>
+                                <a href="/about/ranking" class="mega-link"><i class="fas fa-chevron-right"></i> University Ranking</a>
+                            </div>
+                            <div class="col-lg-3">
+                                <div class="mega-col-title"><i class="fas fa-users"></i> Leadership</div>
+                                <a href="/about/chancellor" class="mega-link"><i class="fas fa-chevron-right"></i> Chancellor</a>
+                                <a href="/about/vice-chancellor" class="mega-link"><i class="fas fa-chevron-right"></i> Vice Chancellor</a>
+                                <a href="/about/administration" class="mega-link"><i class="fas fa-chevron-right"></i> Administration</a>
+                                <a href="/about/board-of-trustees" class="mega-link"><i class="fas fa-chevron-right"></i> Board of Trustees</a>
+                                <a href="/about/syndicate" class="mega-link"><i class="fas fa-chevron-right"></i> Syndicate</a>
+                            </div>
+                            <div class="col-lg-3">
+                                <div class="mega-col-title"><i class="fas fa-file-alt"></i> Policies & Reports</div>
+                                <a href="/about/annual-report" class="mega-link"><i class="fas fa-chevron-right"></i> Annual Report</a>
+                                <a href="/about/policies" class="mega-link"><i class="fas fa-chevron-right"></i> University Policies</a>
+                                <a href="/about/iqac" class="mega-link"><i class="fas fa-chevron-right"></i> IQAC</a>
+                                <a href="/about/ugc" class="mega-link"><i class="fas fa-chevron-right"></i> UGC Compliance</a>
+                                <a href="/about/disclosure" class="mega-link"><i class="fas fa-chevron-right"></i> Disclosure</a>
+                            </div>
+                            <div class="col-lg-3">
+                                <div class="mega-highlight">
+                                    <h5><i class="fas fa-award me-2"></i>Established 2003</h5>
+                                    <p>Presidency University has been shaping future leaders with quality education for over two decades.</p>
+                                    <a href="/about">Explore More</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div></div>
+                </li>
+
+                <!-- ADMISSIONS - Mega Menu -->
+                <li class="nav-item dropdown mega-menu d-none d-lg-block">
+                    <a class="nav-link dropdown-toggle" href="#">Admissions</a>
+                    <div class="dropdown-menu mega-dropdown"><div class="mega-dropdown-inner">
+                        <div class="row g-4">
+                            <div class="col-lg-3">
+                                <div class="mega-col-title"><i class="fas fa-user-plus"></i> How to Apply</div>
+                                <a href="/admissions/apply/apply-now" class="mega-link"><i class="fas fa-chevron-right"></i> Apply Now</a>
+                                <a href="/admissions/apply/requirements" class="mega-link"><i class="fas fa-chevron-right"></i> Admission Requirements</a>
+                                <a href="/admissions/apply/procedure" class="mega-link"><i class="fas fa-chevron-right"></i> Admission Procedure</a>
+                                <a href="/admissions/apply/academic-calendar" class="mega-link"><i class="fas fa-chevron-right"></i> Academic Calendar</a>
+                                <a href="/admissions/apply/faq" class="mega-link"><i class="fas fa-chevron-right"></i> Admission FAQ</a>
+                            </div>
+                            <div class="col-lg-3">
+                                <div class="mega-col-title"><i class="fas fa-money-bill"></i> Fees & Aid</div>
+                                <a href="/admissions/apply/tuition-fee" class="mega-link"><i class="fas fa-chevron-right"></i> Tuition Fee & Waiver</a>
+                                <a href="/admissions/apply/scholarship" class="mega-link"><i class="fas fa-chevron-right"></i> Scholarship & Financial Aid</a>
+                                <a href="/admissions/apply/programs" class="mega-link"><i class="fas fa-chevron-right"></i> Programs Offering</a>
+                            </div>
+                            <div class="col-lg-3">
+                                <div class="mega-col-title"><i class="fas fa-info-circle"></i> Other Info</div>
+                                <a href="/admissions/apply/credit-transfer" class="mega-link"><i class="fas fa-chevron-right"></i> Credit Transfer Policy</a>
+                                <a href="/admissions/apply/admission-team" class="mega-link"><i class="fas fa-chevron-right"></i> Admission Team</a>
+                            </div>
+                            <div class="col-lg-3">
+                                <div class="mega-highlight">
+                                    <h5><i class="fas fa-calendar-check me-2"></i>Admission Open</h5>
+                                    <p>Summer Semester 2026 admission is now open. Apply before the deadline.</p>
+                                    <a href="/admissions/apply/apply-now">Apply Now</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div></div>
+                </li>
+
+                <!-- ADMINISTRATION - Mega Menu -->
+                <li class="nav-item dropdown mega-menu d-none d-lg-block">
+                    <a class="nav-link dropdown-toggle" href="#">Administration</a>
+                    <div class="dropdown-menu mega-dropdown"><div class="mega-dropdown-inner">
+                        <div class="row g-4">
+                            <div class="col-lg-3">
+                                <div class="mega-col-title"><i class="fas fa-user-tie"></i> Leadership</div>
+                                <a href="/about/vice-chancellor" class="mega-link"><i class="fas fa-chevron-right"></i> Vice Chancellor</a>
+                                <a href="/administration/treasurer" class="mega-link"><i class="fas fa-chevron-right"></i> Treasurer</a>
+                                <a href="/about/syndicate" class="mega-link"><i class="fas fa-chevron-right"></i> Syndicate Members</a>
+                                <a href="/administration/academic-council" class="mega-link"><i class="fas fa-chevron-right"></i> Academic Council</a>
+                                <a href="/administration/dean-of-faculties" class="mega-link"><i class="fas fa-chevron-right"></i> Dean of Faculties</a>
+                                <a href="/administration/proctorial-body" class="mega-link"><i class="fas fa-chevron-right"></i> Proctorial Body</a>
+                            </div>
+                            <div class="col-lg-3">
+                                <div class="mega-col-title"><i class="fas fa-building"></i> Administrative Offices</div>
+                                <a href="/administration/registrar" class="mega-link"><i class="fas fa-chevron-right"></i> Office of the Registrar</a>
+                                <a href="/administration/controller-of-examinations" class="mega-link"><i class="fas fa-chevron-right"></i> Controller of Examinations</a>
+                                <a href="/administration/finance-accounts" class="mega-link"><i class="fas fa-chevron-right"></i> Finance & Accounts</a>
+                                <a href="/administration/student-affairs" class="mega-link"><i class="fas fa-chevron-right"></i> Student Affairs</a>
+                                <a href="/administration/admin-logistics" class="mega-link"><i class="fas fa-chevron-right"></i> Admin & Logistics</a>
+                                <a href="/administration/ict-office" class="mega-link"><i class="fas fa-chevron-right"></i> IT/IS Office</a>
+                                <a href="/administration/library" class="mega-link"><i class="fas fa-chevron-right"></i> Office of the Library</a>
+                            </div>
+                            <div class="col-lg-3">
+                                <div class="mega-col-title"><i class="fas fa-sitemap"></i> Quick Access</div>
+                                <a href="/about/board-of-trustees" class="mega-link"><i class="fas fa-chevron-right"></i> Board of Trustees</a>
+                                <a href="/about/administration" class="mega-link"><i class="fas fa-chevron-right"></i> Administration Overview</a>
+                                <a href="/about/chancellor" class="mega-link"><i class="fas fa-chevron-right"></i> Chancellor</a>
+                            </div>
+                            <div class="col-lg-3">
+                                <div class="mega-highlight">
+                                    <h5><i class="fas fa-users-cog me-2"></i>Administration</h5>
+                                    <p>Presidency University is governed by a dedicated team committed to academic excellence since 2003.</p>
+                                    <a href="/about/administration">Learn More</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div></div>
+                </li>
+
+                <!-- ACADEMICS - Mega Menu -->
+                <li class="nav-item dropdown mega-menu d-none d-lg-block">
+                    <a class="nav-link dropdown-toggle" href="/academics">Academics</a>
+                    <div class="dropdown-menu mega-dropdown" style="padding:0 !important;overflow:visible !important;">
+                        <style>
+                        .pu-acad-inner{display:flex;max-width:1240px;margin:0 auto;padding:24px 32px;gap:0;align-items:stretch;min-height:300px;}
+                        .pu-acad-c1{flex:1;padding-right:20px;border-right:1px solid #f1f5f9;}
+                        .pu-acad-c2{flex:1;padding:0 20px;border-right:1px solid #f1f5f9;}
+                        .pu-acad-c3{flex:1;padding:0 20px;border-right:1px solid #f1f5f9;position:relative;overflow:visible;}
+                        .pu-acad-c4{flex:1;padding:0 20px;border-right:1px solid #f1f5f9;}
+                        .pu-acad-c5{flex:0 0 200px;padding-left:20px;display:flex;flex-direction:column;}
+                        .pu-mega-title{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;color:var(--primary);margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--accent);display:flex;align-items:center;gap:7px;}
+                        @media(max-width:991px){.dropdown-menu{position:static !important;width:100% !important;box-shadow:none !important;border-radius:0 !important;} .nav-item.d-none.d-lg-flex{display:none !important;}}
+                        .pu-mega-title i{color:var(--accent);}
+                        .pu-mlink{display:flex;align-items:center;gap:7px;padding:6px 0;font-size:13px;color:#374151;text-decoration:none;border-bottom:1px solid #f9fafb;transition:all 0.18s;}
+                        .pu-mlink:last-child{border-bottom:none;}
+                        .pu-mlink i{color:var(--accent);font-size:10px;width:12px;}
+                        .pu-mlink:hover{color:var(--primary);padding-left:5px;}
+                        /* Department hover */
+                        .pu-dept{position:relative;}
+                        .pu-dept-a{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:8px;text-decoration:none;color:#1e293b;transition:background 0.15s;cursor:pointer;}
+                        .pu-dept-a:hover{background:#f1f5f9;}
+                        .pu-dept-a:hover .pu-darr{color:var(--accent);}
+                        .pu-dicon{width:27px;height:27px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+                        .pu-dname{font-size:12.5px;font-weight:600;flex:1;line-height:1.3;}
+                        .pu-darr{color:#cbd5e1;font-size:9px;transition:color 0.15s;}
+                        /* Flyout */
+                        .pu-sub{
+                            display:none;
+                            position:absolute;
+                            left:100%;
+                            top:0;
+                            width:210px;
+                            background:#fff;
+                            border-radius:10px;
+                            box-shadow:0 8px 28px rgba(0,0,0,0.13);
+                            border:1px solid #e2e8f0;
+                            border-left:3px solid var(--accent);
+                            padding:8px 0;
+                            z-index:99999;
+                        }
+                        .pu-dept:hover .pu-sub{display:block;}
+                        .pu-sub-title{padding:5px 14px 7px;font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#94a3b8;border-bottom:1px solid #f1f5f9;margin-bottom:3px;}
+                        .pu-sub a{display:flex;align-items:center;gap:8px;padding:6px 14px;font-size:12.5px;color:#374151;text-decoration:none;transition:all 0.15s;}
+                        .pu-sub a:hover{background:#f8f9fc;color:var(--primary);padding-left:18px;}
+                        .pu-sub a i{color:var(--accent);font-size:10px;width:14px;flex-shrink:0;}
+                        /* Stats box */
+                        .pu-sbox{background:linear-gradient(135deg,#0d2f54,#1a5a9e);border-radius:12px;padding:20px;color:#fff;}
+                        .pu-sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;flex-grow:1;align-content:start;}
+                        .pu-sitem{background:rgba(255,255,255,0.12);border-radius:8px;padding:10px;text-align:center;}
+                        .pu-snum{font-size:24px;font-weight:800;color:#dd5928;line-height:1;}
+                        .pu-slbl{font-size:10px;opacity:0.8;margin-top:2px;}
+                        .pu-sbtn{display:block;padding:8px;border-radius:7px;font-size:12px;font-weight:700;text-decoration:none;text-align:center;margin-bottom:7px;}
+                        /* Mobile */
+                        @media(max-width:991px){
+                            .pu-acad-inner{flex-direction:column;padding:14px 16px;}
+                            .pu-acad-c1,.pu-acad-c2,.pu-acad-c3,.pu-acad-c4{flex:none;width:100%;padding:10px 0;border-right:none;border-bottom:1px solid #f1f5f9;}
+                            .pu-acad-c4{display:none;}
+                            .pu-acad-c5{display:none;}
+                            /* Mobile flyout: show below instead of right */
+                            .pu-sub{position:static;display:none;box-shadow:none;border-radius:8px;border:none;border-left:3px solid var(--accent);background:#f8f9fc;margin:3px 0 3px 36px;width:auto;}
+                            .pu-dept:hover .pu-sub{display:none;}
+                            .pu-dept.mob-open .pu-sub{display:block !important;}
+                            .pu-sub-title{display:none;}
+                            .pu-sub a{padding:5px 12px;font-size:12px;}
+                            .pu-sub a:hover{padding-left:12px;}
+                            .pu-dept-a.mob-open .pu-darr{transform:rotate(90deg);color:var(--accent);}
+                        }
+                        </style>
+
+                        <div class="pu-acad-inner">
+
+                            
+                            <div class="pu-acad-c1">
+                                <div class="pu-mega-title"><i class="fas fa-graduation-cap"></i> Programs</div>
+                                <a href="/academics/business-administration/programs#bba" class="pu-mlink"><i class="fas fa-chevron-right"></i> Undergraduate</a>
+                                <a href="/academics/business-administration/programs#mba" class="pu-mlink"><i class="fas fa-chevron-right"></i> Post Graduate</a>
+                                <a href="/academics/business-administration/programs#emba" class="pu-mlink"><i class="fas fa-chevron-right"></i> Executive Programs</a>
+                                <a href="/academics/programs" class="pu-mlink"><i class="fas fa-chevron-right"></i> All Programs</a>
+                                <a href="/academics/certificate" class="pu-mlink"><i class="fas fa-chevron-right"></i> Certificate</a>
+                            </div>
+
+                            
+                            <div class="pu-acad-c2">
+                                <div class="pu-mega-title"><i class="fas fa-calendar-alt"></i> Resources</div>
+                                <a href="/academics/calendar" class="pu-mlink"><i class="fas fa-chevron-right"></i> Academic Calendar</a>
+                                <a href="/class-routine" class="pu-mlink"><i class="fas fa-chevron-right"></i> Class Routine</a>
+                                <a href="/exam-schedule" class="pu-mlink"><i class="fas fa-chevron-right"></i> Exam Schedule</a>
+                                <a href="/results" class="pu-mlink"><i class="fas fa-chevron-right"></i> Results</a>
+                                <a href="/notices" class="pu-mlink"><i class="fas fa-chevron-right"></i> Notice Board</a>
+                                <a href="/library" class="pu-mlink"><i class="fas fa-chevron-right"></i> E-Library</a>
+                                <a href="/student-portal" class="pu-mlink"><i class="fas fa-chevron-right"></i> Student Portal</a>
+                            </div>
+
+                            
+                            <div class="pu-acad-c3">
+                                <div class="pu-mega-title"><i class="fas fa-building"></i> Faculties & Departments</div>
+                                                                                                <div class="pu-dept" id="pus-engineering" onmouseenter="puFlySchoolShow('engineering')" onmouseleave="puFlyHide()">
+                                    <a href="#" class="pu-dept-a" onclick="if(window.innerWidth<=991){puMobToggle('engineering',event);}else{return false;}">
+                                        <span class="pu-dicon" style="background:#0d3b2e"><i class="fas fa-drafting-compass" style="color:#fff;font-size:10px;"></i></span>
+                                        <span class="pu-dname">School of Engineering</span>
+                                        <i class="fas fa-chevron-right pu-darr"></i>
+                                    </a>
+                                    <div class="pu-dept-sub-mob" id="mob-sub-engineering">
+                                                                                <a href="/academics/cse"><i class="fas fa-laptop-code" style="color:#0d3b2e"></i> Computer Science (CSE)</a>
+                                                                                <a href="/academics/civil"><i class="fas fa-hard-hat" style="color:#422006"></i> Civil Engineering (CE)</a>
+                                                                                <a href="/academics/eee"><i class="fas fa-bolt" style="color:#1e1b4b"></i> Electrical &amp; Electronic (EEE)</a>
+                                                                            </div>
+                                </div>
+                                                                <div class="pu-dept" id="pus-business" onmouseenter="puFlySchoolShow('business')" onmouseleave="puFlyHide()">
+                                    <a href="#" class="pu-dept-a" onclick="if(window.innerWidth<=991){puMobToggle('business',event);}else{return false;}">
+                                        <span class="pu-dicon" style="background:#0d2f54"><i class="fas fa-briefcase" style="color:#fff;font-size:10px;"></i></span>
+                                        <span class="pu-dname">School of Business Studies</span>
+                                        <i class="fas fa-chevron-right pu-darr"></i>
+                                    </a>
+                                    <div class="pu-dept-sub-mob" id="mob-sub-business">
+                                                                                <a href="/academics/business-administration"><i class="fas fa-briefcase" style="color:#0d2f54"></i> Business Administration</a>
+                                                                            </div>
+                                </div>
+                                                                <div class="pu-dept" id="pus-arts" onmouseenter="puFlySchoolShow('arts')" onmouseleave="puFlyHide()">
+                                    <a href="#" class="pu-dept-a" onclick="if(window.innerWidth<=991){puMobToggle('arts',event);}else{return false;}">
+                                        <span class="pu-dicon" style="background:#1e3a5f"><i class="fas fa-palette" style="color:#fff;font-size:10px;"></i></span>
+                                        <span class="pu-dname">School of Arts and Social Science</span>
+                                        <i class="fas fa-chevron-right pu-darr"></i>
+                                    </a>
+                                    <div class="pu-dept-sub-mob" id="mob-sub-arts">
+                                                                                <a href="/academics/english"><i class="fas fa-book-open" style="color:#1e3a5f"></i> Arts in English</a>
+                                                                                <a href="/academics/economics"><i class="fas fa-chart-line" style="color:#0f2722"></i> Economics</a>
+                                                                            </div>
+                                </div>
+                                                                <div class="pu-dept" id="pus-law" onmouseenter="puFlySchoolShow('law')" onmouseleave="puFlyHide()">
+                                    <a href="#" class="pu-dept-a" onclick="if(window.innerWidth<=991){puMobToggle('law',event);}else{return false;}">
+                                        <span class="pu-dicon" style="background:#1a0a2e"><i class="fas fa-balance-scale" style="color:#fff;font-size:10px;"></i></span>
+                                        <span class="pu-dname">School of Law</span>
+                                        <i class="fas fa-chevron-right pu-darr"></i>
+                                    </a>
+                                    <div class="pu-dept-sub-mob" id="mob-sub-law">
+                                                                                <a href="/academics/laws"><i class="fas fa-balance-scale" style="color:#1a0a2e"></i> Law</a>
+                                                                            </div>
+                                </div>
+                                                            </div>
+
+                            
+                            <div class="pu-acad-c4">
+                                <div class="pu-mega-title"><i class="fas fa-bolt"></i> Quick Access</div>
+                                <a href="/class-routine" class="pu-mlink"><i class="fas fa-calendar-check"></i> Class Routine</a>
+                                <a href="/exam-schedule" class="pu-mlink"><i class="fas fa-file-alt"></i> Exam Schedule</a>
+                                <a href="/notices" class="pu-mlink"><i class="fas fa-bell"></i> Notice Board</a>
+                                <a href="/results" class="pu-mlink"><i class="fas fa-poll"></i> Results</a>
+                                <a href="/student-portal" class="pu-mlink"><i class="fas fa-user-graduate"></i> Student Portal</a>
+                                <a href="/library" class="pu-mlink"><i class="fas fa-book"></i> E-Library</a>
+                                <a href="/alumni" class="pu-mlink"><i class="fas fa-award"></i> Alumni</a>
+                                <a href="/contact" class="pu-mlink"><i class="fas fa-phone"></i> Contact</a>
+                            </div>
+
+                            
+                            <div class="pu-acad-c5">
+                                <div class="pu-sbox">
+                                    <div style="font-size:13px;font-weight:700;margin-bottom:4px;"><i class="fas fa-university me-1"></i>Presidency University</div>
+                                    <div style="font-size:11px;opacity:0.7;margin-bottom:2px;">UGC Approved · Est. 2003</div>
+                                    <div class="pu-sgrid">
+                                        <div class="pu-sitem"><div class="pu-snum">7</div><div class="pu-slbl">Departments</div></div>
+                                        <div class="pu-sitem"><div class="pu-snum">13+</div><div class="pu-slbl">Programs</div></div>
+                                    </div>
+                                    <a href="/academics/programs" class="pu-sbtn" style="background:#dd5928;color:#fff;">View All Programs →</a>
+                                    <a href="/admissions/apply/apply-now" class="pu-sbtn" style="background:rgba(255,255,255,0.15);color:#fff;">Apply Now →</a>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </li>
+                <script>
+                var PU_SCHOOLS = {
+                    "engineering": {"label":"School of Engineering","depts":[
+                        {"s":"cse","l":"Computer Science (CSE)","i":"fa-laptop-code","c":"#0d3b2e"},
+                        {"s":"civil","l":"Civil Engineering (CE)","i":"fa-hard-hat","c":"#422006"},
+                        {"s":"eee","l":"Electrical & Electronic (EEE)","i":"fa-bolt","c":"#1e1b4b"}
+                    ]},
+                    "business": {"label":"School of Business Studies","depts":[
+                        {"s":"business-administration","l":"Business Administration","i":"fa-briefcase","c":"#0d2f54"}
+                    ]},
+                    "arts": {"label":"School of Arts and Social Science","depts":[
+                        {"s":"english","l":"Arts in English","i":"fa-book-open","c":"#1e3a5f"},
+                        {"s":"economics","l":"Economics","i":"fa-chart-line","c":"#0f2722"}
+                    ]},
+                    "law": {"label":"School of Law","depts":[
+                        {"s":"laws","l":"Law","i":"fa-balance-scale","c":"#1a0a2e"}
+                    ]}
+                };
+                (function(){
+                    var hideTimer=null;
+                    var f=document.createElement("div");
+                    f.id="pu-flyout";
+                    f.onmouseenter=function(){clearTimeout(hideTimer);};
+                    f.onmouseleave=function(){closeFly();};
+                    document.body.appendChild(f);
+                    function closeFly(){f.classList.remove("open");document.querySelectorAll(".pu-dept-a").forEach(function(a){a.classList.remove("active");});}
+                    window.puFlySchoolShow=function(key){
+                        if(window.innerWidth<=991)return;
+                        clearTimeout(hideTimer);
+                        var school=PU_SCHOOLS[key];
+                        if(!school)return;
+                        var html='<div class="pu-flyout-title">'+school.label+'</div>';
+                        school.depts.forEach(function(d){html+='<a href="/academics/'+d.s+'"><i class="fas '+d.i+'" style="color:'+d.c+'"></i> '+d.l+'</a>';});
+                        f.innerHTML=html;
+                        var row=document.getElementById("pus-"+key);
+                        var rect=row.getBoundingClientRect();
+                        var top=rect.top+window.scrollY;
+                        var left=rect.right+8;
+                        if(rect.right+260>window.innerWidth){left=rect.left-260;}
+                        var maxTop=window.scrollY+window.innerHeight-(school.depts.length*34+42)-10;
+                        if(top>maxTop)top=maxTop;
+                        f.style.position="absolute";f.style.top=top+"px";f.style.left=left+"px";
+                        f.classList.add("open");
+                        document.querySelectorAll(".pu-dept-a").forEach(function(a){a.classList.remove("active");});
+                        row.querySelector(".pu-dept-a").classList.add("active");
+                    };
+                    window.puFlyHide=function(){hideTimer=setTimeout(closeFly,150);};
+                    window.puMobToggle=function(key,e){
+                        if(window.innerWidth>991)return;
+                        e.preventDefault();
+                        var sub=document.getElementById("mob-sub-"+key);
+                        var row=document.getElementById("pus-"+key);
+                        var open=sub&&sub.classList.contains("open");
+                        document.querySelectorAll(".pu-dept-sub-mob").forEach(function(s){s.classList.remove("open");});
+                        document.querySelectorAll(".pu-dept-a").forEach(function(a){a.classList.remove("mob-active");});
+                        if(!open&&sub){sub.classList.add("open");row.querySelector(".pu-dept-a").classList.add("mob-active");}
+                    };
+                })();
+                </script>
+
+
+
+
+                <!-- CAMPUS -->
+                <li class="nav-item dropdown d-none d-lg-block">
+                    <a class="nav-link dropdown-toggle" href="#">Campus</a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="/facilities"><i class="fas fa-building me-2"></i> Facilities</a></li>
+                        <li><a class="dropdown-item" href="/facilities/modern-library"><i class="fas fa-book me-2"></i> Library</a></li>
+                        <li><a class="dropdown-item" href="/facilities/computer-lab"><i class="fas fa-desktop me-2"></i> Computer Lab</a></li>
+                        <li><a class="dropdown-item" href="/facilities/sports-complex"><i class="fas fa-running me-2"></i> Sports Complex</a></li>
+                        <li><a class="dropdown-item" href="/facilities/medical-center"><i class="fas fa-heartbeat me-2"></i> Medical Center</a></li>
+                        <li><a class="dropdown-item" href="/facilities/cafeteria"><i class="fas fa-utensils me-2"></i> Cafeteria</a></li>
+                        <li><a class="dropdown-item" href="/facilities/transport-service"><i class="fas fa-bus me-2"></i> Transport</a></li>
+                        <li><a class="dropdown-item" href="/facilities/student-clubs"><i class="fas fa-users me-2"></i> Student Clubs</a></li>
+                        <li><a class="dropdown-item" href="/gallery"><i class="fas fa-images me-2"></i> Gallery</a></li>
+                        <li><a class="dropdown-item" href="/facilities/annual-festivals"><i class="fas fa-star me-2"></i> Annual Festivals</a></li>
+                    </ul>
+                </li>
+
+                <!-- RESEARCH - Regular Dropdown -->
+                <li class="nav-item dropdown d-none d-lg-block">
+                    <a class="nav-link dropdown-toggle" href="#">Research</a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="/research/centers"><i class="fas fa-microscope"></i> Research Centers</a></li>
+                        <li><a class="dropdown-item" href="/research/publications"><i class="fas fa-book"></i> Publications</a></li>
+                        <li><a class="dropdown-item" href="/research/grants"><i class="fas fa-hand-holding-usd"></i> Research Grants</a></li>
+                        <li><a class="dropdown-item" href="/research/projects"><i class="fas fa-project-diagram"></i> Ongoing Projects</a></li>
+                        <li><a class="dropdown-item" href="/research/journal"><i class="fas fa-newspaper"></i> PU Journal</a></li>
+                    </ul>
+                </li>
+
+                <!-- INTERNATIONAL - Regular Dropdown -->
+                <li class="nav-item dropdown d-none d-lg-block">
+                    <a class="nav-link dropdown-toggle" href="#">International</a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="/international/partners"><i class="fas fa-handshake"></i> Partner Universities</a></li>
+                        <li><a class="dropdown-item" href="/international/exchange"><i class="fas fa-exchange-alt"></i> Exchange Programs</a></li>
+                        <li><a class="dropdown-item" href="/international/students"><i class="fas fa-globe"></i> International Students</a></li>
+                        <li><a class="dropdown-item" href="/international/office"><i class="fas fa-building"></i> International Office</a></li>
+                    </ul>
+                </li>
+
+                <!-- FACILITIES - Regular Dropdown -->
+                <li class="nav-item dropdown d-none d-lg-block">
+                    <a class="nav-link dropdown-toggle" href="#">Facilities</a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="/facilities/modern-library"><i class="fas fa-book"></i> Modern Library</a></li>
+                        <li><a class="dropdown-item" href="/facilities/computer-lab"><i class="fas fa-desktop"></i> Computer Lab</a></li>
+                        <li><a class="dropdown-item" href="/facilities/lab"><i class="fas fa-flask"></i> Laboratories</a></li>
+                        <li><a class="dropdown-item" href="/facilities/auditorium"><i class="fas fa-theater-masks"></i> Auditorium</a></li>
+                        <li><a class="dropdown-item" href="/facilities/mosque"><i class="fas fa-mosque"></i> Mosque</a></li>
+                        <li><a class="dropdown-item" href="/facilities/sports-complex"><i class="fas fa-running"></i> Sports Complex</a></li>
+                        <li><a class="dropdown-item" href="/facilities/medical-center"><i class="fas fa-heartbeat"></i> Medical Center</a></li>
+                        <li><a class="dropdown-item" href="/facilities/cafeteria"><i class="fas fa-utensils"></i> Cafeteria</a></li>
+                        <li><a class="dropdown-item" href="/facilities/transport-service"><i class="fas fa-bus"></i> Transport Service</a></li>
+                        <li><a class="dropdown-item" href="/facilities/student-clubs"><i class="fas fa-users"></i> Student Clubs</a></li>
+                        <li><a class="dropdown-item" href="/facilities/annual-festivals"><i class="fas fa-star"></i> Annual Festivals</a></li>
+                    </ul>
+                </li>
+
+                <!-- ARCHIVE - Regular Dropdown -->
+                <li class="nav-item dropdown d-none d-lg-block">
+                    <a class="nav-link dropdown-toggle" href="#">Archive</a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="/notices"><i class="fas fa-bell"></i> Notice Board</a></li>
+                        <li><a class="dropdown-item" href="/events"><i class="fas fa-calendar-alt"></i> News & Events</a></li>
+                        <li><a class="dropdown-item" href="/notices?view=media"><i class="fas fa-newspaper"></i> Media Presence</a></li>
+                        <li><a class="dropdown-item" href="/gallery"><i class="fas fa-images"></i> Gallery</a></li>
+                        <li><a class="dropdown-item" href="/alumni"><i class="fas fa-user-graduate"></i> Alumni</a></li>
+                    </ul>
+                </li>
+
+
+                
+
+                
+                <li class="nav-item d-lg-none">
+                    <div class="mob-wrap">
+                        <div class="mob-header" onclick="mobT('m-about')">
+                            <span>About</span>
+                            <i class="fas fa-chevron-down mob-arr" id="arr-m-about"></i>
+                        </div>
+                        <div class="mob-panel" id="m-about">
+                            <div class="mob-sec" onclick="mobT('m-about-uni')"><i class="fas fa-university"></i> About University <i class="fas fa-chevron-down mob-arr-s" id="arr-m-about-uni"></i></div>
+                            <div class="mob-sub" id="m-about-uni">
+                                <a href="/about/history" class="mob-l"><i class="fas fa-chevron-right"></i> History & Heritage</a>
+                                <a href="/about/vision-mission" class="mob-l"><i class="fas fa-chevron-right"></i> Vision & Mission</a>
+                                <a href="/about/core-values" class="mob-l"><i class="fas fa-chevron-right"></i> Core Values</a>
+                                <a href="/about/accreditation" class="mob-l"><i class="fas fa-chevron-right"></i> Accreditation</a>
+                                <a href="/about/ranking" class="mob-l"><i class="fas fa-chevron-right"></i> University Ranking</a>
+                            </div>
+                            <div class="mob-sec" onclick="mobT('m-about-lead')"><i class="fas fa-users"></i> Leadership <i class="fas fa-chevron-down mob-arr-s" id="arr-m-about-lead"></i></div>
+                            <div class="mob-sub" id="m-about-lead">
+                                <a href="/about/chancellor" class="mob-l"><i class="fas fa-chevron-right"></i> Chancellor</a>
+                                <a href="/about/vice-chancellor" class="mob-l"><i class="fas fa-chevron-right"></i> Vice Chancellor</a>
+                                <a href="/about/administration" class="mob-l"><i class="fas fa-chevron-right"></i> Administration</a>
+                                <a href="/about/board-of-trustees" class="mob-l"><i class="fas fa-chevron-right"></i> Board of Trustees</a>
+                                <a href="/about/syndicate" class="mob-l"><i class="fas fa-chevron-right"></i> Syndicate</a>
+                            </div>
+                            <div class="mob-sec" onclick="mobT('m-about-pol')"><i class="fas fa-file-alt"></i> Policies & Reports <i class="fas fa-chevron-down mob-arr-s" id="arr-m-about-pol"></i></div>
+                            <div class="mob-sub" id="m-about-pol">
+                                <a href="/about/annual-report" class="mob-l"><i class="fas fa-chevron-right"></i> Annual Report</a>
+                                <a href="/about/policies" class="mob-l"><i class="fas fa-chevron-right"></i> University Policies</a>
+                                <a href="/about/iqac" class="mob-l"><i class="fas fa-chevron-right"></i> IQAC</a>
+                                <a href="/about/ugc" class="mob-l"><i class="fas fa-chevron-right"></i> UGC Compliance</a>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+
+                
+                <li class="nav-item d-lg-none">
+                    <div class="mob-wrap">
+                        <div class="mob-header" onclick="mobT('m-admissions')">
+                            <span>Admissions</span>
+                            <i class="fas fa-chevron-down mob-arr" id="arr-m-admissions"></i>
+                        </div>
+                        <div class="mob-panel" id="m-admissions">
+                            <div class="mob-sec" onclick="mobT('m-adm-apply')"><i class="fas fa-user-plus"></i> How to Apply <i class="fas fa-chevron-down mob-arr-s" id="arr-m-adm-apply"></i></div>
+                            <div class="mob-sub" id="m-adm-apply">
+                                <a href="/admissions/apply/apply-now" class="mob-l"><i class="fas fa-chevron-right"></i> Apply Now</a>
+                                <a href="/admissions/apply/requirements" class="mob-l"><i class="fas fa-chevron-right"></i> Requirements</a>
+                                <a href="/admissions/apply/procedure" class="mob-l"><i class="fas fa-chevron-right"></i> Procedure</a>
+                                <a href="/admissions/apply/academic-calendar" class="mob-l"><i class="fas fa-chevron-right"></i> Academic Calendar</a>
+                                <a href="/admissions/apply/faq" class="mob-l"><i class="fas fa-chevron-right"></i> FAQ</a>
+                            </div>
+                            <div class="mob-sec" onclick="mobT('m-adm-fees')"><i class="fas fa-money-bill"></i> Fees & Aid <i class="fas fa-chevron-down mob-arr-s" id="arr-m-adm-fees"></i></div>
+                            <div class="mob-sub" id="m-adm-fees">
+                                <a href="/admissions/apply/tuition-fee" class="mob-l"><i class="fas fa-chevron-right"></i> Tuition Fee & Waiver</a>
+                                <a href="/admissions/apply/scholarship" class="mob-l"><i class="fas fa-chevron-right"></i> Scholarship</a>
+                                <a href="/admissions/apply/programs" class="mob-l"><i class="fas fa-chevron-right"></i> Programs Offering</a>
+                                <a href="/admissions/apply/credit-transfer" class="mob-l"><i class="fas fa-chevron-right"></i> Credit Transfer</a>
+                                <a href="/admissions/apply/admission-team" class="mob-l"><i class="fas fa-chevron-right"></i> Admission Team</a>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+
+                
+                <li class="nav-item d-lg-none">
+                    <div class="mob-wrap">
+                        <div class="mob-header" onclick="mobT('m-admin')">
+                            <span>Administration</span>
+                            <i class="fas fa-chevron-down mob-arr" id="arr-m-admin"></i>
+                        </div>
+                        <div class="mob-panel" id="m-admin">
+                            <div class="mob-sec" onclick="mobT('m-adm-lead')"><i class="fas fa-user-tie"></i> Leadership <i class="fas fa-chevron-down mob-arr-s" id="arr-m-adm-lead"></i></div>
+                            <div class="mob-sub" id="m-adm-lead">
+                                <a href="/about/vice-chancellor" class="mob-l"><i class="fas fa-chevron-right"></i> Vice Chancellor</a>
+                                <a href="/administration/treasurer" class="mob-l"><i class="fas fa-chevron-right"></i> Treasurer</a>
+                                <a href="/about/syndicate" class="mob-l"><i class="fas fa-chevron-right"></i> Syndicate Members</a>
+                                <a href="/administration/academic-council" class="mob-l"><i class="fas fa-chevron-right"></i> Academic Council</a>
+                                <a href="/administration/dean-of-faculties" class="mob-l"><i class="fas fa-chevron-right"></i> Dean of Faculties</a>
+                                <a href="/administration/proctorial-body" class="mob-l"><i class="fas fa-chevron-right"></i> Proctorial Body</a>
+                            </div>
+                            <div class="mob-sec" onclick="mobT('m-adm-offices')"><i class="fas fa-building"></i> Offices <i class="fas fa-chevron-down mob-arr-s" id="arr-m-adm-offices"></i></div>
+                            <div class="mob-sub" id="m-adm-offices">
+                                <a href="/administration/registrar" class="mob-l"><i class="fas fa-chevron-right"></i> Office of the Registrar</a>
+                                <a href="/administration/controller-of-examinations" class="mob-l"><i class="fas fa-chevron-right"></i> Controller of Examinations</a>
+                                <a href="/administration/finance-accounts" class="mob-l"><i class="fas fa-chevron-right"></i> Finance & Accounts</a>
+                                <a href="/administration/student-affairs" class="mob-l"><i class="fas fa-chevron-right"></i> Student Affairs</a>
+                                <a href="/administration/admin-logistics" class="mob-l"><i class="fas fa-chevron-right"></i> Admin & Logistics</a>
+                                <a href="/administration/ict-office" class="mob-l"><i class="fas fa-chevron-right"></i> IT/IS Office</a>
+                                <a href="/administration/library" class="mob-l"><i class="fas fa-chevron-right"></i> Library Office</a>
+                                <a href="/administration/admission-promotion-team" class="mob-l"><i class="fas fa-chevron-right"></i> Admission & Promotion</a>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+
+                
+                <li class="nav-item d-lg-none">
+                    <div class="mob-wrap">
+                        <div class="mob-header" onclick="mobT('m-academics')">
+                            <span>Academics</span>
+                            <i class="fas fa-chevron-down mob-arr" id="arr-m-academics"></i>
+                        </div>
+                        <div class="mob-panel" id="m-academics">
+                            <div class="mob-sec" onclick="mobT('m-ac-programs')"><i class="fas fa-graduation-cap"></i> Programs <i class="fas fa-chevron-down mob-arr-s" id="arr-m-ac-programs"></i></div>
+                            <div class="mob-sub" id="m-ac-programs">
+                                <a href="/academics/business-administration/programs#bba" class="mob-l"><i class="fas fa-chevron-right"></i> Undergraduate</a>
+                                <a href="/academics/business-administration/programs#mba" class="mob-l"><i class="fas fa-chevron-right"></i> Post Graduate</a>
+                                <a href="/academics/business-administration/programs#emba" class="mob-l"><i class="fas fa-chevron-right"></i> Executive Programs</a>
+                                <a href="/academics/programs" class="mob-l"><i class="fas fa-chevron-right"></i> All Programs</a>
+                                <a href="/academics/certificate" class="mob-l"><i class="fas fa-chevron-right"></i> Certificate</a>
+                            </div>
+                            <div class="mob-sec" onclick="mobT('m-ac-resources')"><i class="fas fa-calendar-alt"></i> Resources <i class="fas fa-chevron-down mob-arr-s" id="arr-m-ac-resources"></i></div>
+                            <div class="mob-sub" id="m-ac-resources">
+                                <a href="/academics/calendar" class="mob-l"><i class="fas fa-chevron-right"></i> Academic Calendar</a>
+                                <a href="/class-routine" class="mob-l"><i class="fas fa-chevron-right"></i> Class Routine</a>
+                                <a href="/exam-schedule" class="mob-l"><i class="fas fa-chevron-right"></i> Exam Schedule</a>
+                                <a href="/results" class="mob-l"><i class="fas fa-chevron-right"></i> Results</a>
+                                <a href="/notices" class="mob-l"><i class="fas fa-chevron-right"></i> Notice Board</a>
+                                <a href="/library" class="mob-l"><i class="fas fa-chevron-right"></i> E-Library</a>
+                                <a href="/student-portal" class="mob-l"><i class="fas fa-chevron-right"></i> Student Portal</a>
+                            </div>
+                            <div class="mob-sec" onclick="mobT('m-ac-depts')"><i class="fas fa-building"></i> Departments <i class="fas fa-chevron-down mob-arr-s" id="arr-m-ac-depts"></i></div>
+                            <div class="mob-sub" id="m-ac-depts">
+                                <div class="mob-school-label"><i class="fas fa-drafting-compass"></i> School of Engineering</div>
+                                <div class="mob-dept-item">
+                                    <div class="mob-dept-header" onclick="mobT('m-dept-cse')">
+                                        <i class="fas fa-laptop-code" style="color:#dd5928;width:13px;font-size:10px;"></i>
+                                        <span>Computer Science (CSE)</span>
+                                        <i class="fas fa-chevron-down mob-arr-s" id="arr-m-dept-cse" style="margin-left:auto;"></i>
+                                    </div>
+                                    <div class="mob-sub" id="m-dept-cse">
+                                        <a href="/academics/cse" class="mob-l"><i class="fas fa-home"></i> Department Home</a>
+                                        <a href="/academics/cse#faculty" class="mob-l"><i class="fas fa-users"></i> Faculty Members</a>
+                                        <a href="/academics/cse/programs" class="mob-l"><i class="fas fa-graduation-cap"></i> Programs</a>
+                                        <a href="/academics/cse/curriculum" class="mob-l"><i class="fas fa-file-alt"></i> Curriculum</a>
+                                        <a href="/academics/cse/notices" class="mob-l"><i class="fas fa-bell"></i> Notice Board</a>
+                                        <a href="/academics/cse/gallery" class="mob-l"><i class="fas fa-images"></i> Gallery</a>
+                                        <a href="/academics/cse/mou-partners" class="mob-l"><i class="fas fa-handshake"></i> MOU Partners</a>
+                                    </div>
+                                </div>
+                                <div class="mob-dept-item">
+                                    <div class="mob-dept-header" onclick="mobT('m-dept-civil')">
+                                        <i class="fas fa-hard-hat" style="color:#dd5928;width:13px;font-size:10px;"></i>
+                                        <span>Civil Engineering (CE)</span>
+                                        <i class="fas fa-chevron-down mob-arr-s" id="arr-m-dept-civil" style="margin-left:auto;"></i>
+                                    </div>
+                                    <div class="mob-sub" id="m-dept-civil">
+                                        <a href="/academics/civil" class="mob-l"><i class="fas fa-home"></i> Department Home</a>
+                                        <a href="/academics/civil#faculty" class="mob-l"><i class="fas fa-users"></i> Faculty Members</a>
+                                        <a href="/academics/civil/programs" class="mob-l"><i class="fas fa-graduation-cap"></i> Programs</a>
+                                        <a href="/academics/civil/curriculum" class="mob-l"><i class="fas fa-file-alt"></i> Curriculum</a>
+                                        <a href="/academics/civil/notices" class="mob-l"><i class="fas fa-bell"></i> Notice Board</a>
+                                        <a href="/academics/civil/gallery" class="mob-l"><i class="fas fa-images"></i> Gallery</a>
+                                        <a href="/academics/civil/mou-partners" class="mob-l"><i class="fas fa-handshake"></i> MOU Partners</a>
+                                    </div>
+                                </div>
+                                <div class="mob-dept-item">
+                                    <div class="mob-dept-header" onclick="mobT('m-dept-eee')">
+                                        <i class="fas fa-bolt" style="color:#dd5928;width:13px;font-size:10px;"></i>
+                                        <span>Electrical & Electronic (EEE)</span>
+                                        <i class="fas fa-chevron-down mob-arr-s" id="arr-m-dept-eee" style="margin-left:auto;"></i>
+                                    </div>
+                                    <div class="mob-sub" id="m-dept-eee">
+                                        <a href="/academics/eee" class="mob-l"><i class="fas fa-home"></i> Department Home</a>
+                                        <a href="/academics/eee#faculty" class="mob-l"><i class="fas fa-users"></i> Faculty Members</a>
+                                        <a href="/academics/eee/programs" class="mob-l"><i class="fas fa-graduation-cap"></i> Programs</a>
+                                        <a href="/academics/eee/curriculum" class="mob-l"><i class="fas fa-file-alt"></i> Curriculum</a>
+                                        <a href="/academics/eee/notices" class="mob-l"><i class="fas fa-bell"></i> Notice Board</a>
+                                        <a href="/academics/eee/gallery" class="mob-l"><i class="fas fa-images"></i> Gallery</a>
+                                        <a href="/academics/eee/mou-partners" class="mob-l"><i class="fas fa-handshake"></i> MOU Partners</a>
+                                    </div>
+                                </div>
+
+                                <div class="mob-school-label"><i class="fas fa-briefcase"></i> School of Business Studies</div>
+                                <div class="mob-dept-item">
+                                    <div class="mob-dept-header" onclick="mobT('m-dept-bba')">
+                                        <i class="fas fa-briefcase" style="color:#dd5928;width:13px;font-size:10px;"></i>
+                                        <span>Business Administration</span>
+                                        <i class="fas fa-chevron-down mob-arr-s" id="arr-m-dept-bba" style="margin-left:auto;"></i>
+                                    </div>
+                                    <div class="mob-sub" id="m-dept-bba">
+                                        <a href="/academics/business-administration" class="mob-l"><i class="fas fa-home"></i> Department Home</a>
+                                        <a href="/academics/business-administration#faculty" class="mob-l"><i class="fas fa-users"></i> Faculty Members</a>
+                                        <a href="/academics/business-administration/programs" class="mob-l"><i class="fas fa-graduation-cap"></i> Programs</a>
+                                        <a href="/academics/business-administration/curriculum" class="mob-l"><i class="fas fa-file-alt"></i> Curriculum</a>
+                                        <a href="/academics/business-administration/notices" class="mob-l"><i class="fas fa-bell"></i> Notice Board</a>
+                                        <a href="/academics/business-administration/gallery" class="mob-l"><i class="fas fa-images"></i> Gallery</a>
+                                        <a href="/academics/business-administration/mou-partners" class="mob-l"><i class="fas fa-handshake"></i> MOU Partners</a>
+                                    </div>
+                                </div>
+
+                                <div class="mob-school-label"><i class="fas fa-palette"></i> School of Arts and Social Science</div>
+                                <div class="mob-dept-item">
+                                    <div class="mob-dept-header" onclick="mobT('m-dept-english')">
+                                        <i class="fas fa-book-open" style="color:#dd5928;width:13px;font-size:10px;"></i>
+                                        <span>Arts in English</span>
+                                        <i class="fas fa-chevron-down mob-arr-s" id="arr-m-dept-english" style="margin-left:auto;"></i>
+                                    </div>
+                                    <div class="mob-sub" id="m-dept-english">
+                                        <a href="/academics/english" class="mob-l"><i class="fas fa-home"></i> Department Home</a>
+                                        <a href="/academics/english#faculty" class="mob-l"><i class="fas fa-users"></i> Faculty Members</a>
+                                        <a href="/academics/english/programs" class="mob-l"><i class="fas fa-graduation-cap"></i> Programs</a>
+                                        <a href="/academics/english/curriculum" class="mob-l"><i class="fas fa-file-alt"></i> Curriculum</a>
+                                        <a href="/academics/english/notices" class="mob-l"><i class="fas fa-bell"></i> Notice Board</a>
+                                        <a href="/academics/english/gallery" class="mob-l"><i class="fas fa-images"></i> Gallery</a>
+                                        <a href="/academics/english/mou-partners" class="mob-l"><i class="fas fa-handshake"></i> MOU Partners</a>
+                                    </div>
+                                </div>
+                                <div class="mob-dept-item">
+                                    <div class="mob-dept-header" onclick="mobT('m-dept-econ')">
+                                        <i class="fas fa-chart-line" style="color:#dd5928;width:13px;font-size:10px;"></i>
+                                        <span>Economics</span>
+                                        <i class="fas fa-chevron-down mob-arr-s" id="arr-m-dept-econ" style="margin-left:auto;"></i>
+                                    </div>
+                                    <div class="mob-sub" id="m-dept-econ">
+                                        <a href="/academics/economics" class="mob-l"><i class="fas fa-home"></i> Department Home</a>
+                                        <a href="/academics/economics#faculty" class="mob-l"><i class="fas fa-users"></i> Faculty Members</a>
+                                        <a href="/academics/economics/programs" class="mob-l"><i class="fas fa-graduation-cap"></i> Programs</a>
+                                        <a href="/academics/economics/curriculum" class="mob-l"><i class="fas fa-file-alt"></i> Curriculum</a>
+                                        <a href="/academics/economics/notices" class="mob-l"><i class="fas fa-bell"></i> Notice Board</a>
+                                        <a href="/academics/economics/gallery" class="mob-l"><i class="fas fa-images"></i> Gallery</a>
+                                        <a href="/academics/economics/mou-partners" class="mob-l"><i class="fas fa-handshake"></i> MOU Partners</a>
+                                    </div>
+                                </div>
+
+                                <div class="mob-school-label"><i class="fas fa-balance-scale"></i> School of Law</div>
+                                <div class="mob-dept-item">
+                                    <div class="mob-dept-header" onclick="mobT('m-dept-laws')">
+                                        <i class="fas fa-balance-scale" style="color:#dd5928;width:13px;font-size:10px;"></i>
+                                        <span>Law</span>
+                                        <i class="fas fa-chevron-down mob-arr-s" id="arr-m-dept-laws" style="margin-left:auto;"></i>
+                                    </div>
+                                    <div class="mob-sub" id="m-dept-laws">
+                                        <a href="/academics/laws" class="mob-l"><i class="fas fa-home"></i> Department Home</a>
+                                        <a href="/academics/laws#faculty" class="mob-l"><i class="fas fa-users"></i> Faculty Members</a>
+                                        <a href="/academics/laws/programs" class="mob-l"><i class="fas fa-graduation-cap"></i> Programs</a>
+                                        <a href="/academics/laws/curriculum" class="mob-l"><i class="fas fa-file-alt"></i> Curriculum</a>
+                                        <a href="/academics/laws/notices" class="mob-l"><i class="fas fa-bell"></i> Notice Board</a>
+                                        <a href="/academics/laws/gallery" class="mob-l"><i class="fas fa-images"></i> Gallery</a>
+                                        <a href="/academics/laws/mou-partners" class="mob-l"><i class="fas fa-handshake"></i> MOU Partners</a>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mob-sec" onclick="mobT('m-ac-quick')"><i class="fas fa-bolt"></i> Quick Access <i class="fas fa-chevron-down mob-arr-s" id="arr-m-ac-quick"></i></div>
+                            <div class="mob-sub" id="m-ac-quick">
+                                <a href="/class-routine" class="mob-l"><i class="fas fa-calendar-check"></i> Class Routine</a>
+                                <a href="/exam-schedule" class="mob-l"><i class="fas fa-file-alt"></i> Exam Schedule</a>
+                                <a href="/results" class="mob-l"><i class="fas fa-poll"></i> Results</a>
+                                <a href="/notices" class="mob-l"><i class="fas fa-bell"></i> Notice Board</a>
+                                <a href="/student-portal" class="mob-l"><i class="fas fa-user-graduate"></i> Student Portal</a>
+                                <a href="/library" class="mob-l"><i class="fas fa-book"></i> E-Library</a>
+                                <a href="/alumni" class="mob-l"><i class="fas fa-award"></i> Alumni</a>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+
+                
+                <li class="nav-item d-lg-none">
+                    <div class="mob-wrap">
+                        <div class="mob-header" onclick="mobT('m-campus')">
+                            <span>Campus</span>
+                            <i class="fas fa-chevron-down mob-arr" id="arr-m-campus"></i>
+                        </div>
+                        <div class="mob-panel" id="m-campus">
+                            <a href="/facilities" class="mob-l"><i class="fas fa-building"></i> Facilities</a>
+                            <a href="/facilities/student-clubs" class="mob-l"><i class="fas fa-users"></i> Student Clubs</a>
+                            <a href="/gallery" class="mob-l"><i class="fas fa-images"></i> Gallery</a>
+                            <a href="/facilities/cafeteria" class="mob-l"><i class="fas fa-utensils"></i> Cafeteria</a>
+                            <a href="/facilities/transport-service" class="mob-l"><i class="fas fa-bus"></i> Transport</a>
+                            <a href="/facilities/medical-center" class="mob-l"><i class="fas fa-heartbeat"></i> Medical Center</a>
+                        </div>
+                    </div>
+                </li>
+
+                
+                <li class="nav-item d-lg-none">
+                    <div class="mob-wrap">
+                        <div class="mob-header" onclick="mobT('m-research')">
+                            <span>Research</span>
+                            <i class="fas fa-chevron-down mob-arr" id="arr-m-research"></i>
+                        </div>
+                        <div class="mob-panel" id="m-research">
+                            <a href="/research/centers" class="mob-l"><i class="fas fa-microscope"></i> Research Centers</a>
+                            <a href="/research/publications" class="mob-l"><i class="fas fa-book"></i> Publications</a>
+                            <a href="/research/grants" class="mob-l"><i class="fas fa-hand-holding-usd"></i> Research Grants</a>
+                            <a href="/research/projects" class="mob-l"><i class="fas fa-flask"></i> Ongoing Projects</a>
+                            <a href="/research/journal" class="mob-l"><i class="fas fa-newspaper"></i> PU Journal</a>
+                            <a href="/research/faculty-publications" class="mob-l"><i class="fas fa-user-graduate"></i> Faculty Publications</a>
+                        </div>
+                    </div>
+                </li>
+
+                
+                <li class="nav-item d-lg-none">
+                    <div class="mob-wrap">
+                        <div class="mob-header" onclick="mobT('m-intl')">
+                            <span>International</span>
+                            <i class="fas fa-chevron-down mob-arr" id="arr-m-intl"></i>
+                        </div>
+                        <div class="mob-panel" id="m-intl">
+                            <a href="/international/partners" class="mob-l"><i class="fas fa-handshake"></i> Partner Universities</a>
+                            <a href="/international/exchange" class="mob-l"><i class="fas fa-exchange-alt"></i> Exchange Programs</a>
+                            <a href="/international/students" class="mob-l"><i class="fas fa-globe"></i> International Students</a>
+                            <a href="/international/office" class="mob-l"><i class="fas fa-building"></i> International Office</a>
+                        </div>
+                    </div>
+                </li>
+
+                
+                <li class="nav-item d-lg-none">
+                    <div class="mob-wrap">
+                        <div class="mob-header" onclick="mobT('m-facilities')">
+                            <span>Facilities</span>
+                            <i class="fas fa-chevron-down mob-arr" id="arr-m-facilities"></i>
+                        </div>
+                        <div class="mob-panel" id="m-facilities">
+                            <a href="/facilities/modern-library" class="mob-l"><i class="fas fa-book"></i> Modern Library</a>
+                            <a href="/facilities/computer-lab" class="mob-l"><i class="fas fa-desktop"></i> Computer Lab</a>
+                            <a href="/facilities/lab" class="mob-l"><i class="fas fa-flask"></i> Laboratories</a>
+                            <a href="/facilities/auditorium" class="mob-l"><i class="fas fa-theater-masks"></i> Auditorium</a>
+                            <a href="/facilities/mosque" class="mob-l"><i class="fas fa-mosque"></i> Mosque</a>
+                            <a href="/facilities/sports-complex" class="mob-l"><i class="fas fa-running"></i> Sports Complex</a>
+                            <a href="/facilities/medical-center" class="mob-l"><i class="fas fa-heartbeat"></i> Medical Center</a>
+                            <a href="/facilities/cafeteria" class="mob-l"><i class="fas fa-utensils"></i> Cafeteria</a>
+                            <a href="/facilities/transport-service" class="mob-l"><i class="fas fa-bus"></i> Transport Service</a>
+                            <a href="/facilities/student-clubs" class="mob-l"><i class="fas fa-users"></i> Student Clubs</a>
+                            <a href="/facilities/annual-festivals" class="mob-l"><i class="fas fa-star"></i> Annual Festivals</a>
+                        </div>
+                    </div>
+                </li>
+
+                
+                <li class="nav-item d-lg-none">
+                    <div class="mob-wrap">
+                        <div class="mob-header" onclick="mobT('m-archive')">
+                            <span>Archive</span>
+                            <i class="fas fa-chevron-down mob-arr" id="arr-m-archive"></i>
+                        </div>
+                        <div class="mob-panel" id="m-archive">
+                            <a href="/notices" class="mob-l"><i class="fas fa-bell"></i> Notice Board</a>
+                            <a href="/events" class="mob-l"><i class="fas fa-calendar"></i> News & Events</a>
+                            <a href="/notices?view=media" class="mob-l"><i class="fas fa-newspaper"></i> Media Presence</a>
+                            <a href="/gallery" class="mob-l"><i class="fas fa-images"></i> Gallery</a>
+                            <a href="/alumni" class="mob-l"><i class="fas fa-user-graduate"></i> Alumni</a>
+                        </div>
+                    </div>
+                </li>
+
+                <style>
+                /* ── MOBILE MENU STYLES ── */
+                @media(max-width:991px){
+                    /* Hide desktop nav items on mobile */
+                    .navbar-nav > .nav-item:not(.d-lg-none):not(.d-none) { display:none !important; }
+                    .mob-wrap{border-bottom:1px solid rgba(255,255,255,0.08);}
+                    .mob-dept-item{border-bottom:1px solid rgba(255,255,255,0.05);}
+                    .mob-school-label{display:flex;align-items:center;gap:7px;padding:10px 24px 5px;font-size:10.5px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;color:#dd5928;opacity:0.9;}
+                    .mob-school-label i{font-size:10px;}
+                    .mob-dept-header{
+                        display:flex;align-items:center;gap:8px;
+                        padding:10px 48px;font-size:13px;font-weight:600;
+                        color:rgba(255,255,255,0.8);cursor:pointer;
+                        transition:background 0.15s;
+                    }
+                    .mob-dept-header:hover{background:rgba(255,255,255,0.04);}
+                    .mob-dept-header span{flex:1;}
+                    .mob-header{
+                        display:flex;align-items:center;justify-content:space-between;
+                        padding:13px 20px;color:#fff;font-size:14px;font-weight:600;
+                        cursor:pointer;width:100%;background:transparent;border:none;
+                        font-family:inherit;
+                    }
+                    .mob-header:hover{background:rgba(255,255,255,0.05);}
+                    .mob-panel{
+                        max-height:0;overflow:hidden;
+                        transition:max-height 0.35s cubic-bezier(0.4,0,0.2,1);
+                        background:rgba(255,255,255,0.04);
+                    }
+                    .mob-panel.open{max-height:2000px;}
+                    .mob-sec{
+                        display:flex;align-items:center;gap:8px;
+                        padding:11px 24px;font-size:12.5px;font-weight:700;
+                        color:rgba(255,255,255,0.85);cursor:pointer;
+                        border-bottom:1px solid rgba(255,255,255,0.07);
+                    }
+                    .mob-sec:hover{background:rgba(255,255,255,0.05);}
+                    .mob-sec > i:first-child{color:#dd5928;font-size:12px;width:14px;}
+                    .mob-arr{font-size:11px;transition:transform 0.25s;color:rgba(255,255,255,0.6);}
+                    .mob-arr-s{font-size:10px;transition:transform 0.25s;color:rgba(255,255,255,0.4);margin-left:auto;}
+                    .mob-arr.open,.mob-arr-s.open{transform:rotate(180deg);}
+                    .mob-sub{
+                        max-height:0;overflow:hidden;
+                        transition:max-height 0.3s cubic-bezier(0.4,0,0.2,1);
+                        background:rgba(255,255,255,0.03);
+                    }
+                    .mob-sub.open{max-height:1000px;}
+                    .mob-l{
+                        display:flex;align-items:center;gap:8px;
+                        padding:9px 36px;font-size:13px;color:rgba(255,255,255,0.75);
+                        text-decoration:none;border-bottom:1px solid rgba(255,255,255,0.05);
+                        transition:all 0.15s;
+                    }
+                    .mob-l:hover{color:#fff;padding-left:40px;background:rgba(255,255,255,0.05);}
+                    .mob-l i{color:#dd5928;font-size:10px;width:13px;}
+                }
+                </style>
+
+                <script>
+                function mobT(id){
+                    var el=document.getElementById(id);
+                    var arr=document.getElementById('arr-'+id);
+                    if(!el)return;
+                    var open=el.classList.contains('open');
+                    el.classList.toggle('open',!open);
+                    if(arr)arr.classList.toggle('open',!open);
+                }
+                </script>
+
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- NOTICES & EVENTS PAGE -->
+
+<style>
+/* ── PAGE STYLES ── */
+.notices-page { background: #f4f6f9; }
+
+/* Site nav (Daffodil style) */
+.notices-sitenav { background: #fff; border-bottom: 2px solid #e2e8f0; }
+.notices-sitenav .container-xl { display: flex; align-items: center; gap: 0; overflow-x: auto; scrollbar-width: none; }
+.notices-sitenav a { color: #64748b; text-decoration: none; font-size: 0.84rem; font-weight: 600; padding: 13px 18px; display: inline-block; border-bottom: 3px solid transparent; white-space: nowrap; transition: all 0.2s; }
+.notices-sitenav a:hover, .notices-sitenav a.active { color: var(--primary); border-bottom-color: var(--accent); }
+
+/* ── HERO FEATURED ── */
+.n-hero { background: #fff; padding: 28px 0; border-bottom: 1px solid #e2e8f0; }
+.n-hero-main { position: relative; border-radius: 16px; overflow: hidden; height: 400px; cursor: pointer; }
+.n-hero-main img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; }
+.n-hero-main:hover img { transform: scale(1.04); }
+.n-hero-bg { width: 100%; height: 100%; background: linear-gradient(135deg, var(--primary-dark), var(--primary)); display: flex; align-items: center; justify-content: center; }
+.n-hero-bg i { font-size: 5rem; color: rgba(255,255,255,0.12); }
+.n-hero-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(8,20,45,0.95) 0%, rgba(8,20,45,0.4) 55%, transparent 100%); }
+.n-hero-content { position: absolute; bottom: 0; left: 0; right: 0; padding: 22px 24px; }
+.n-hero-cat { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+.n-hero-title { color: #fff; font-size: 1.45rem; font-weight: 800; line-height: 1.3; margin-bottom: 8px; font-family: 'Playfair Display', serif; }
+.n-hero-title a { color: inherit; text-decoration: none; }
+.n-hero-excerpt { color: rgba(255,255,255,0.78); font-size: 0.84rem; line-height: 1.5; margin-bottom: 10px; }
+.n-hero-meta { display: flex; align-items: center; gap: 14px; }
+.n-hero-meta span { color: rgba(255,255,255,0.6); font-size: 0.75rem; }
+.n-hero-read { color: var(--accent); font-size: 0.8rem; font-weight: 700; text-decoration: none; }
+.n-hero-read:hover { color: #fff; }
+
+/* Side notice cards */
+.n-side-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; display: flex; margin-bottom: 10px; transition: all 0.2s; }
+.n-side-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); transform: translateX(3px); }
+.n-side-img { width: 90px; min-width: 90px; height: 76px; overflow: hidden; }
+.n-side-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s; }
+.n-side-card:hover .n-side-img img { transform: scale(1.08); }
+.n-side-img-ph { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+.n-side-body { padding: 10px 12px; flex: 1; }
+.n-side-badge { font-size: 0.64rem; font-weight: 700; padding: 2px 8px; border-radius: 20px; background: rgba(20,70,124,0.1); color: var(--primary); display: inline-block; margin-bottom: 4px; }
+.n-side-title { font-size: 0.82rem; font-weight: 700; color: #1e293b; line-height: 1.35; }
+.n-side-title a { color: inherit; text-decoration: none; }
+.n-side-title a:hover { color: var(--primary); }
+.n-side-date { font-size: 0.7rem; color: #94a3b8; margin-top: 4px; }
+
+/* ── SEARCH + FILTER ── */
+.n-filter-bar { background: #fff; padding: 18px 0; border-bottom: 1px solid #e2e8f0; }
+.n-search { display: flex; max-width: 560px; }
+.n-search input { flex: 1; border: 2px solid #e2e8f0; border-right: none; border-radius: 8px 0 0 8px; padding: 10px 18px; font-size: 0.875rem; outline: none; font-family: inherit; }
+.n-search input:focus { border-color: var(--primary); }
+.n-search button { background: var(--primary); color: #fff; border: none; border-radius: 0 8px 8px 0; padding: 10px 20px; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+.n-search button:hover { background: var(--primary-dark); }
+.cat-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.cat-pill { padding: 5px 15px; border-radius: 25px; font-size: 0.79rem; font-weight: 600; text-decoration: none; border: 2px solid #e2e8f0; color: #475569; background: #fff; transition: all 0.2s; display: inline-flex; align-items: center; gap: 5px; }
+.cat-pill:hover { border-color: var(--primary); color: var(--primary); }
+.cat-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.cat-pill .cnt { font-size: 0.67rem; background: rgba(255,255,255,0.25); padding: 1px 6px; border-radius: 10px; }
+.cat-pill:not(.active) .cnt { background: #f1f5f9; color: #64748b; }
+
+/* ── SECTION HEADERS ── */
+.sec-header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 22px; }
+.sec-title { font-size: 1.5rem; font-weight: 800; color: var(--primary-dark); font-family: 'Playfair Display', serif; position: relative; padding-bottom: 8px; }
+.sec-title::after { content: ''; position: absolute; bottom: 0; left: 0; width: 48px; height: 3px; background: var(--accent); border-radius: 2px; }
+.sec-subtitle { color: #64748b; font-size: 0.84rem; margin-top: 6px; }
+.sec-more { color: var(--primary); font-size: 0.82rem; font-weight: 700; text-decoration: none; border: 2px solid var(--primary); padding: 6px 18px; border-radius: 20px; transition: all 0.2s; white-space: nowrap; }
+.sec-more:hover { background: var(--primary); color: #fff; }
+
+/* ── NEWS CARD ── */
+.n-card { background: #fff; border-radius: 14px; overflow: hidden; border: 1px solid #e2e8f0; transition: all 0.25s; height: 100%; display: flex; flex-direction: column; }
+.n-card:hover { box-shadow: 0 10px 32px rgba(0,0,0,0.1); transform: translateY(-4px); }
+.n-card-img { height: 190px; overflow: hidden; position: relative; }
+.n-card-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.45s; }
+.n-card:hover .n-card-img img { transform: scale(1.07); }
+.n-card-img-ph { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; }
+.n-card-date-tag { position: absolute; bottom: 10px; left: 10px; background: rgba(8,20,45,0.82); color: #fff; font-size: 0.68rem; font-weight: 700; padding: 4px 10px; border-radius: 20px; backdrop-filter: blur(4px); }
+.n-card-cat-tag { position: absolute; top: 10px; right: 10px; font-size: 0.64rem; font-weight: 700; padding: 3px 10px; border-radius: 20px; }
+.n-card-body { padding: 16px; flex: 1; display: flex; flex-direction: column; }
+.n-card-title { font-size: 0.92rem; font-weight: 700; color: #1e293b; line-height: 1.4; margin-bottom: 8px; flex: 1; }
+.n-card-title a { color: inherit; text-decoration: none; }
+.n-card-title a:hover { color: var(--primary); }
+.n-card-excerpt { font-size: 0.79rem; color: #64748b; line-height: 1.55; margin-bottom: 12px; }
+.n-card-foot { display: flex; align-items: center; justify-content: space-between; }
+.n-read { font-size: 0.78rem; font-weight: 700; color: var(--secondary); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; transition: gap 0.2s; }
+.n-read:hover { gap: 7px; color: var(--primary); }
+.n-dl { font-size: 0.75rem; font-weight: 600; color: var(--accent); text-decoration: none; }
+
+/* ── NOTICE LIST (for filtered view) ── */
+.n-list-item { background: #fff; border-radius: 12px; padding: 16px 20px; margin-bottom: 12px; border: 1px solid #e2e8f0; display: flex; gap: 14px; align-items: flex-start; transition: all 0.2s; border-left: 4px solid transparent; }
+.n-list-item:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.07); border-left-color: var(--primary); transform: translateX(2px); }
+.n-list-date { width: 54px; min-width: 54px; background: var(--primary); border-radius: 10px; text-align: center; padding: 9px 4px; color: #fff; }
+.n-list-date .d { font-size: 1.35rem; font-weight: 800; line-height: 1; display: block; font-family: 'Playfair Display', serif; }
+.n-list-date .m { font-size: 0.58rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; opacity: 0.85; display: block; }
+.n-list-date .y { font-size: 0.55rem; opacity: 0.65; display: block; }
+.n-list-body { flex: 1; min-width: 0; }
+.n-list-badge { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 0.66rem; font-weight: 700; margin-bottom: 5px; background: rgba(20,70,124,0.08); color: var(--primary); }
+.n-list-badge.new { background: rgba(16,185,129,0.1); color: #059669; }
+.n-list-badge.event { background: rgba(160,30,33,0.1); color: var(--secondary); }
+.n-list-title { font-size: 0.93rem; font-weight: 700; color: #1e293b; line-height: 1.4; margin-bottom: 5px; }
+.n-list-title a { color: inherit; text-decoration: none; }
+.n-list-title a:hover { color: var(--primary); }
+.n-list-excerpt { font-size: 0.8rem; color: #64748b; line-height: 1.5; margin-bottom: 8px; }
+.n-list-actions { display: flex; gap: 12px; }
+.n-list-read { font-size: 0.78rem; font-weight: 700; color: var(--primary); text-decoration: none; }
+.n-list-dl { font-size: 0.76rem; font-weight: 600; color: var(--accent); text-decoration: none; }
+
+/* ── EVENT BANNER ── */
+.event-banner { background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%); border-radius: 16px; padding: 32px; margin-bottom: 40px; position: relative; overflow: hidden; }
+.event-banner::after { content: ''; position: absolute; right: -40px; top: -40px; width: 250px; height: 250px; border-radius: 50%; background: rgba(255,255,255,0.05); }
+.event-banner h3 { color: #fff; font-family: 'Playfair Display', serif; font-size: 1.6rem; font-weight: 800; margin-bottom: 6px; }
+.event-banner p { color: rgba(255,255,255,0.72); font-size: 0.875rem; margin: 0; }
+.event-mini-card { background: rgba(255,255,255,0.1); border-radius: 12px; padding: 14px; backdrop-filter: blur(4px); transition: all 0.2s; border: 1px solid rgba(255,255,255,0.1); }
+.event-mini-card:hover { background: rgba(255,255,255,0.18); transform: translateY(-2px); }
+.event-mini-date { color: rgba(255,255,255,0.65); font-size: 0.72rem; margin-bottom: 5px; }
+.event-mini-title { color: #fff; font-weight: 700; font-size: 0.84rem; line-height: 1.35; }
+.event-mini-venue { color: rgba(255,255,255,0.55); font-size: 0.72rem; margin-top: 4px; }
+
+/* ── UPCOMING EVENTS SECTION ── */
+.event-card { background: #fff; border-radius: 14px; border: 1px solid #e2e8f0; overflow: hidden; transition: all 0.25s; height: 100%; }
+.event-card:hover { box-shadow: 0 8px 28px rgba(0,0,0,0.1); transform: translateY(-3px); }
+.event-card-img { height: 180px; overflow: hidden; position: relative; }
+.event-card-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.45s; }
+.event-card:hover .event-card-img img { transform: scale(1.07); }
+.event-card-img-ph { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; }
+.event-card-date-badge { position: absolute; top: 10px; left: 10px; background: var(--secondary); color: #fff; font-size: 0.7rem; font-weight: 700; padding: 4px 12px; border-radius: 20px; }
+.event-card-body { padding: 16px; }
+.event-card-title { font-size: 0.9rem; font-weight: 700; color: #1e293b; line-height: 1.4; margin-bottom: 8px; }
+.event-card-title a { color: inherit; text-decoration: none; }
+.event-card-title a:hover { color: var(--secondary); }
+.event-card-meta { font-size: 0.76rem; color: #64748b; display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; }
+.event-card-meta i { color: var(--accent); width: 14px; }
+
+/* ── SUBSCRIBE BANNER ── */
+.subscribe-banner { background: linear-gradient(135deg, var(--secondary), #c12327); border-radius: 16px; padding: 40px; text-align: center; margin: 40px 0; }
+.subscribe-banner h3 { color: #fff; font-family: 'Playfair Display', serif; font-size: 1.8rem; margin-bottom: 10px; }
+.subscribe-banner p { color: rgba(255,255,255,0.8); margin-bottom: 20px; }
+.subscribe-form { display: flex; max-width: 460px; margin: 0 auto; }
+.subscribe-form input { flex: 1; border: none; border-radius: 8px 0 0 8px; padding: 12px 18px; font-size: 0.875rem; outline: none; }
+.subscribe-form button { background: var(--primary-dark); color: #fff; border: none; border-radius: 0 8px 8px 0; padding: 12px 24px; font-weight: 700; cursor: pointer; }
+
+/* ── PAGINATION ── */
+.pagination .page-link { color: var(--primary); border-color: #e2e8f0; border-radius: 8px !important; margin: 0 3px; font-size: 0.875rem; }
+.pagination .page-item.active .page-link { background: var(--primary); border-color: var(--primary); }
+
+/* ── FOOTER ── */
+.footer { background: var(--primary-dark); color: rgba(255,255,255,0.75); }
+.footer h5 { color: #fff; font-size: 0.92rem; font-weight: 700; padding-bottom: 9px; border-bottom: 2px solid var(--accent); display: inline-block; margin-bottom: 16px; }
+.footer p { font-size: 0.855rem; line-height: 1.7; }
+.footer-links { list-style: none; padding: 0; }
+.footer-links li { margin-bottom: 8px; }
+.footer-links a { color: rgba(255,255,255,0.7); text-decoration: none; font-size: 0.855rem; display: flex; align-items: center; gap: 8px; transition: all 0.2s; }
+.footer-links a:hover { color: var(--accent); padding-left: 4px; }
+.footer-links a i { color: var(--accent); font-size: 0.65rem; }
+.footer-contact li { margin-bottom: 10px; display: flex; gap: 10px; font-size: 0.855rem; align-items: flex-start; }
+.footer-contact li i { color: var(--accent); margin-top: 3px; flex-shrink: 0; }
+.social-links a { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.1); display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 0.82rem; text-decoration: none; transition: all 0.3s; margin-right: 6px; }
+.social-links a:hover { background: var(--accent); transform: translateY(-3px); }
+.footer-bottom { border-top: 1px solid rgba(255,255,255,0.1); font-size: 0.78rem; }
+.footer-logo img { height: 46px; }
+@media(max-width: 768px) {
+    .n-hero-main { height: 260px; }
+    .n-hero-title { font-size: 1.1rem; }
+    .sec-title { font-size: 1.2rem; }
+}
+</style>
+
+<!-- SITE NAV -->
+<div class="notices-sitenav">
+    <div class="container-xl">
+        <a href="/">Home</a>
+        <a href="/notices" class="active">Notices & Events</a>
+                <a href="/notices?category=upcomming" class="">Upcomming</a>
+                <a href="/notices?category=top-scroll-notice" class="">Top Scroll Notice</a>
+                <a href="/notices?category=blog" class="">Blog</a>
+                <a href="/notices?view=media" class=""><i class="fas fa-newspaper me-1"></i>Media Presence</a>
+        <a href="/events">All Events</a>
+    </div>
+</div>
+
+<!-- HERO FEATURED SECTION -->
+<div class="n-hero">
+    <div class="container-xl">
+        <div class="row g-4">
+            <!-- Main Featured -->
+            <div class="col-lg-7">
+                <div class="n-hero-main">
+                                        <div class="n-hero-bg"><i class="fas fa-bullhorn"></i></div>
+                                        <div class="n-hero-overlay"></div>
+                    <div class="n-hero-content">
+                                                <span class="n-hero-cat" style="background:#14467c;color:#fff;">
+                            Top Scroll Notice
+                        </span>
+                                                <h2 class="n-hero-title">
+                            <a href="/notices/holiday-notice">Holiday Notice- জাতীয় বিপ্লব ও সংহতি দিবস</a>
+                        </h2>
+                                                <p class="n-hero-excerpt"></p>
+                                                <div class="n-hero-meta">
+                            <span><i class="fas fa-calendar me-1"></i>06 Nov, 2026</span>
+                            <a href="/notices/holiday-notice" class="n-hero-read">Read More <i class="fas fa-arrow-right ms-1"></i></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Side Cards -->
+            <div class="col-lg-5">
+                                                <div class="n-side-card">
+                    <div class="n-side-img" style="background:linear-gradient(135deg,#14467c,#a01e21);">
+                                                <div class="n-side-img-ph"><i class="fas fa-bell" style="color:rgba(255,255,255,0.35);font-size:1.4rem;"></i></div>
+                                            </div>
+                    <div class="n-side-body">
+                        <span class="n-side-badge">Top Scroll Notice</span>                        <div class="n-side-title">
+                            <a href="/notices/durga-puja-holiday-notice">Durga Puja Holiday Notice</a>
+                        </div>
+                        <div class="n-side-date"><i class="fas fa-calendar me-1"></i>16 Oct, 2026</div>
+                    </div>
+                </div>
+                                                <div class="n-side-card">
+                    <div class="n-side-img" style="background:linear-gradient(135deg,#a01e21,#dd5928);">
+                                                <div class="n-side-img-ph"><i class="fas fa-bell" style="color:rgba(255,255,255,0.35);font-size:1.4rem;"></i></div>
+                                            </div>
+                    <div class="n-side-body">
+                        <span class="n-side-badge">Top Scroll Notice</span>                        <div class="n-side-title">
+                            <a href="/notices/notice-regarding-tobacco-control-amendment-act-2026">Notice: Regarding Tobacco Control (Amendment) Act, 2026</a>
+                        </div>
+                        <div class="n-side-date"><i class="fas fa-calendar me-1"></i>07 Sep, 2026</div>
+                    </div>
+                </div>
+                                                <div class="n-side-card">
+                    <div class="n-side-img" style="background:linear-gradient(135deg,#dd5928,#0891b2);">
+                                                <div class="n-side-img-ph"><i class="fas fa-bell" style="color:rgba(255,255,255,0.35);font-size:1.4rem;"></i></div>
+                                            </div>
+                    <div class="n-side-body">
+                        <span class="n-side-badge">Top Scroll Notice</span>                        <div class="n-side-title">
+                            <a href="/notices/noticesummer-vacation-and-janmashtami">Notice:Summer Vacation and Janmashtami</a>
+                        </div>
+                        <div class="n-side-date"><i class="fas fa-calendar me-1"></i>01 Sep, 2026</div>
+                    </div>
+                </div>
+                                                <div class="n-side-card">
+                    <div class="n-side-img" style="background:linear-gradient(135deg,#0891b2,#059669);">
+                                                <img src="https://pu.edu.bd/images/notices/images/content/1788076211_6a93e0b3447a4.jpeg" alt="Presidency University Fall Admission Fest 2026: Scholarships, Waivers &amp; Exclusive Gifts">
+                                            </div>
+                    <div class="n-side-body">
+                        <span class="n-side-badge">Blog</span>                        <div class="n-side-title">
+                            <a href="/notices/presidency-university-fall-admission-fest-2026-scholarships-waivers-exclusive-gifts">Presidency University Fall Admission Fest 2026: Scholarships, Waivers &amp;...</a>
+                        </div>
+                        <div class="n-side-date"><i class="fas fa-calendar me-1"></i>30 Aug, 2026</div>
+                    </div>
+                </div>
+                                                <div class="n-side-card">
+                    <div class="n-side-img" style="background:linear-gradient(135deg,#059669,#14467c);">
+                                                <div class="n-side-img-ph"><i class="fas fa-bell" style="color:rgba(255,255,255,0.35);font-size:1.4rem;"></i></div>
+                                            </div>
+                    <div class="n-side-body">
+                        <span class="n-side-badge">Top Scroll Notice</span>                        <div class="n-side-title">
+                            <a href="/notices/holiday-notice-eid-e-milad-un-nabi">Holiday Notice: Eid-e-Milad-un-Nabi</a>
+                        </div>
+                        <div class="n-side-date"><i class="fas fa-calendar me-1"></i>25 Aug, 2026</div>
+                    </div>
+                </div>
+                                            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FILTER BAR -->
+<div class="n-filter-bar">
+    <div class="container-xl">
+        <form method="GET" action="/notices" class="n-search">
+                        <input type="text" name="q" placeholder="Search notices and announcements..." value="">
+            <button type="submit"><i class="fas fa-search me-1"></i> Search</button>
+        </form>
+        <div class="cat-pills">
+            <a href="/notices" class="cat-pill active">
+                <i class="fas fa-th"></i> All <span class="cnt">79</span>
+            </a>
+                        <a href="/notices?category=upcomming" class="cat-pill ">
+                Upcomming <span class="cnt">0</span>
+            </a>
+                        <a href="/notices?category=top-scroll-notice" class="cat-pill ">
+                Top Scroll Notice <span class="cnt">12</span>
+            </a>
+                        <a href="/notices?category=blog" class="cat-pill ">
+                Blog <span class="cnt">1</span>
+            </a>
+                    </div>
+    </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="notices-page">
+<div class="container-xl py-4">
+
+        <!-- DEFAULT FULL PAGE VIEW (Daffodil style) -->
+
+    <!-- LATEST NOTICES GRID -->
+    <div class="mb-5 mt-2">
+        <div class="sec-header">
+            <div>
+                <div class="sec-title">Latest Notices</div>
+                <p class="sec-subtitle">Recent announcements from Presidency University</p>
+            </div>
+            <a href="/notices?all=1" class="sec-more">See All <i class="fas fa-arrow-right ms-1"></i></a>
+        </div>
+        <div class="row g-4">
+                                    <div class="col-md-6 col-lg-4">
+                <div class="n-card">
+                    <div class="n-card-img" style="background:linear-gradient(135deg,var(--primary),#1a5a9e);">
+                                                <div class="n-card-img-ph"><i class="fas fa-bullhorn" style="color:rgba(255,255,255,0.2);"></i></div>
+                                                <span class="n-card-date-tag"><i class="fas fa-calendar me-1"></i>06 Nov 2026</span>
+                                                <span class="n-card-cat-tag" style="background:#14467c;color:#fff;">Top Scroll Notice</span>
+                                            </div>
+                    <div class="n-card-body">
+                        <div class="n-card-title"><a href="/notices/holiday-notice">Holiday Notice- জাতীয় বিপ্লব ও সংহতি দিবস</a></div>
+                        <p class="n-card-excerpt"></p>                        <div class="n-card-foot">
+                            <a href="/notices/holiday-notice" class="n-read">Read More <i class="fas fa-arrow-right"></i></a>
+                            <a href="https://pu.edu.bd/uploads/notices/1793938412_জাতীয় বিপ্লব ও সংহতি দিবস’.pdf" class="n-dl" download><i class="fas fa-download me-1"></i>PDF</a>                        </div>
+                    </div>
+                </div>
+            </div>
+                                    <div class="col-md-6 col-lg-4">
+                <div class="n-card">
+                    <div class="n-card-img" style="background:linear-gradient(135deg,var(--primary),#1a5a9e);">
+                                                <div class="n-card-img-ph"><i class="fas fa-bullhorn" style="color:rgba(255,255,255,0.2);"></i></div>
+                                                <span class="n-card-date-tag"><i class="fas fa-calendar me-1"></i>16 Oct 2026</span>
+                                                <span class="n-card-cat-tag" style="background:#14467c;color:#fff;">Top Scroll Notice</span>
+                                            </div>
+                    <div class="n-card-body">
+                        <div class="n-card-title"><a href="/notices/durga-puja-holiday-notice">Durga Puja Holiday Notice</a></div>
+                        <p class="n-card-excerpt"></p>                        <div class="n-card-foot">
+                            <a href="/notices/durga-puja-holiday-notice" class="n-read">Read More <i class="fas fa-arrow-right"></i></a>
+                            <a href="https://pu.edu.bd/uploads/notices/1792122163_Durga Puja Notice_0001.pdf" class="n-dl" download><i class="fas fa-download me-1"></i>PDF</a>                        </div>
+                    </div>
+                </div>
+            </div>
+                                    <div class="col-md-6 col-lg-4">
+                <div class="n-card">
+                    <div class="n-card-img" style="background:linear-gradient(135deg,var(--primary),#1a5a9e);">
+                                                <div class="n-card-img-ph"><i class="fas fa-bullhorn" style="color:rgba(255,255,255,0.2);"></i></div>
+                                                <span class="n-card-date-tag"><i class="fas fa-calendar me-1"></i>07 Sep 2026</span>
+                                                <span class="n-card-cat-tag" style="background:#14467c;color:#fff;">Top Scroll Notice</span>
+                                            </div>
+                    <div class="n-card-body">
+                        <div class="n-card-title"><a href="/notices/notice-regarding-tobacco-control-amendment-act-2026">Notice: Regarding Tobacco Control (Amendment) Act, 2026</a></div>
+                        <p class="n-card-excerpt"></p>                        <div class="n-card-foot">
+                            <a href="/notices/notice-regarding-tobacco-control-amendment-act-2026" class="n-read">Read More <i class="fas fa-arrow-right"></i></a>
+                            <a href="https://pu.edu.bd/uploads/notices/1788784499_নোটিশ-ধূমপান ও তামাকজাত দ্রব্য ব্যবহার (নিয়ন্ত্রণ) (সংশোধন) আইন, ২০২৬”-এর ধারা ৫-এর উপ-ধারা (৩).pdf" class="n-dl" download><i class="fas fa-download me-1"></i>PDF</a>                        </div>
+                    </div>
+                </div>
+            </div>
+                                    <div class="col-md-6 col-lg-4">
+                <div class="n-card">
+                    <div class="n-card-img" style="background:linear-gradient(135deg,var(--primary),#1a5a9e);">
+                                                <div class="n-card-img-ph"><i class="fas fa-bullhorn" style="color:rgba(255,255,255,0.2);"></i></div>
+                                                <span class="n-card-date-tag"><i class="fas fa-calendar me-1"></i>01 Sep 2026</span>
+                                                <span class="n-card-cat-tag" style="background:#14467c;color:#fff;">Top Scroll Notice</span>
+                                            </div>
+                    <div class="n-card-body">
+                        <div class="n-card-title"><a href="/notices/noticesummer-vacation-and-janmashtami">Notice:Summer Vacation and Janmashtami</a></div>
+                        <p class="n-card-excerpt"></p>                        <div class="n-card-foot">
+                            <a href="/notices/noticesummer-vacation-and-janmashtami" class="n-read">Read More <i class="fas fa-arrow-right"></i></a>
+                            <a href="https://pu.edu.bd/uploads/notices/1788253006_NOTICE_0001.pdf" class="n-dl" download><i class="fas fa-download me-1"></i>PDF</a>                        </div>
+                    </div>
+                </div>
+            </div>
+                                    <div class="col-md-6 col-lg-4">
+                <div class="n-card">
+                    <div class="n-card-img" style="background:linear-gradient(135deg,var(--primary),#1a5a9e);">
+                                                <img src="https://pu.edu.bd/images/notices/images/content/1788076211_6a93e0b3447a4.jpeg" alt="Presidency University Fall Admission Fest 2026: Scholarships, Waivers &amp; Exclusive Gifts">
+                                                <span class="n-card-date-tag"><i class="fas fa-calendar me-1"></i>30 Aug 2026</span>
+                                                <span class="n-card-cat-tag" style="background:#14467c;color:#fff;">Blog</span>
+                                            </div>
+                    <div class="n-card-body">
+                        <div class="n-card-title"><a href="/notices/presidency-university-fall-admission-fest-2026-scholarships-waivers-exclusive-gifts">Presidency University Fall Admission Fest 2026: Scholarships, Waivers &amp; Exclusiv...</a></div>
+                        <p class="n-card-excerpt">Presidency University unfolds a new chapter of possibilities with Fall Admission Fest 20...</p>                        <div class="n-card-foot">
+                            <a href="/notices/presidency-university-fall-admission-fest-2026-scholarships-waivers-exclusive-gifts" class="n-read">Read More <i class="fas fa-arrow-right"></i></a>
+                                                    </div>
+                    </div>
+                </div>
+            </div>
+                                    <div class="col-md-6 col-lg-4">
+                <div class="n-card">
+                    <div class="n-card-img" style="background:linear-gradient(135deg,var(--primary),#1a5a9e);">
+                                                <div class="n-card-img-ph"><i class="fas fa-bullhorn" style="color:rgba(255,255,255,0.2);"></i></div>
+                                                <span class="n-card-date-tag"><i class="fas fa-calendar me-1"></i>25 Aug 2026</span>
+                                                <span class="n-card-cat-tag" style="background:#14467c;color:#fff;">Top Scroll Notice</span>
+                                            </div>
+                    <div class="n-card-body">
+                        <div class="n-card-title"><a href="/notices/holiday-notice-eid-e-milad-un-nabi">Holiday Notice: Eid-e-Milad-un-Nabi</a></div>
+                        <p class="n-card-excerpt"></p>                        <div class="n-card-foot">
+                            <a href="/notices/holiday-notice-eid-e-milad-un-nabi" class="n-read">Read More <i class="fas fa-arrow-right"></i></a>
+                            <a href="https://pu.edu.bd/uploads/notices/1787636407_Eid-e-Milad-un-Nabi.Holiday Notice_0001.pdf" class="n-dl" download><i class="fas fa-download me-1"></i>PDF</a>                        </div>
+                    </div>
+                </div>
+            </div>
+                    </div>
+    </div>
+
+    <!-- UPCOMING EVENTS BANNER -->
+    
+    <!-- LATEST EVENTS SECTION -->
+        <div class="mb-5">
+        <div class="sec-header">
+            <div>
+                <div class="sec-title">Latest Events</div>
+                <p class="sec-subtitle">Recent events and activities at Presidency University</p>
+            </div>
+            <a href="/events" class="sec-more">All Events <i class="fas fa-arrow-right ms-1"></i></a>
+        </div>
+        <div class="row g-4">
+                                    <div class="col-md-4">
+                <div class="event-card">
+                    <div class="event-card-img" style="background:linear-gradient(135deg,var(--secondary),#c12327);">
+                                                <img src="https://pu.edu.bd/uploads/events/1781674789_7lbP5Qf2.jpg" alt="মাতৃভাষার সম্মানে আলোচনা সভা ২০২৬ প্রেসিডেন্সি ইউনিভার্সিটি">
+                                                <span class="event-card-date-badge"><i class="fas fa-calendar me-1"></i>03 Mar 2026</span>
+                    </div>
+                    <div class="event-card-body">
+                        <div class="event-card-title"><a href="https://pu.edu.bd/events/matrrivashar-smmane-alocna-sva-2026-presidensi-iunivarsiti">মাতৃভাষার সম্মানে আলোচনা সভা ২০২৬ প্রেসিডেন্সি ইউনিভার্সিটি</a></div>
+                        <div class="event-card-meta">
+                                                                                </div>
+                        <a href="https://pu.edu.bd/events/matrrivashar-smmane-alocna-sva-2026-presidensi-iunivarsiti" class="n-read">Read More <i class="fas fa-arrow-right"></i></a>
+                    </div>
+                </div>
+            </div>
+                                    <div class="col-md-4">
+                <div class="event-card">
+                    <div class="event-card-img" style="background:linear-gradient(135deg,var(--secondary),#c12327);">
+                                                <img src="https://pu.edu.bd/uploads/events/1785136619_Zw7vUfbC.jpg" alt="𝐓𝐡𝐢𝐧𝐤 𝐁𝐞𝐲𝐨𝐧𝐝 𝐭𝐡𝐞 𝐒𝐲𝐥𝐥𝐚𝐛𝐮𝐬 𝐰𝐢𝐭𝐡 𝐓𝐚𝐡𝐬𝐚𝐧 𝐊𝐡𝐚𝐧">
+                                                <span class="event-card-date-badge"><i class="fas fa-calendar me-1"></i>21 Jul 2025</span>
+                    </div>
+                    <div class="event-card-body">
+                        <div class="event-card-title"><a href="#">𝐓𝐡𝐢𝐧𝐤 𝐁𝐞𝐲𝐨𝐧𝐝 𝐭𝐡𝐞 𝐒𝐲𝐥𝐥𝐚𝐛𝐮𝐬 𝐰𝐢𝐭𝐡 𝐓𝐚𝐡𝐬𝐚𝐧 𝐊𝐡𝐚𝐧</a></div>
+                        <div class="event-card-meta">
+                                                                                </div>
+                        <a href="#" class="n-read">Read More <i class="fas fa-arrow-right"></i></a>
+                    </div>
+                </div>
+            </div>
+                                    <div class="col-md-4">
+                <div class="event-card">
+                    <div class="event-card-img" style="background:linear-gradient(135deg,var(--secondary),#c12327);">
+                                                <img src="https://pu.edu.bd/uploads/events/1781674621_t0KTe1tk.jpg" alt="𝐄𝐦𝐩𝐨𝐰𝐞𝐫𝐢𝐧𝐠 𝐕𝐨𝐢𝐜𝐞𝐬 𝐭𝐡𝐫𝐨𝐮𝐠𝐡 𝐅𝐫𝐞𝐞𝐝𝐨𝐦 𝐨𝐟 𝐀𝐬𝐬𝐨𝐜𝐢𝐚𝐭𝐢𝐨𝐧 𝐚𝐧𝐝 𝐖𝐨𝐫𝐤𝐞𝐫 𝐑𝐞𝐩𝐫𝐞𝐬𝐞𝐧𝐭𝐚𝐭𝐢𝐨𝐧 𝐢𝐧 𝐁𝐚𝐧𝐠𝐥𝐚𝐝𝐞𝐬𝐡’𝐬 𝐑𝐌𝐆 𝐒𝐞𝐜𝐭𝐨𝐫">
+                                                <span class="event-card-date-badge"><i class="fas fa-calendar me-1"></i>15 Jul 2025</span>
+                    </div>
+                    <div class="event-card-body">
+                        <div class="event-card-title"><a href="https://pu.edu.bd/events/-1">𝐄𝐦𝐩𝐨𝐰𝐞𝐫𝐢𝐧𝐠 𝐕𝐨𝐢𝐜𝐞𝐬 𝐭𝐡𝐫𝐨𝐮𝐠𝐡 𝐅𝐫𝐞𝐞𝐝𝐨𝐦 𝐨𝐟 𝐀𝐬𝐬𝐨𝐜𝐢𝐚𝐭𝐢𝐨𝐧 𝐚𝐧𝐝 𝐖𝐨𝐫𝐤𝐞𝐫 𝐑𝐞𝐩𝐫𝐞𝐬𝐞𝐧𝐭𝐚...</a></div>
+                        <div class="event-card-meta">
+                                                                                </div>
+                        <a href="https://pu.edu.bd/events/-1" class="n-read">Read More <i class="fas fa-arrow-right"></i></a>
+                    </div>
+                </div>
+            </div>
+                    </div>
+    </div>
+    
+    <!-- CATEGORY SECTIONS -->
+                    <div class="mb-5">
+        <div class="sec-header">
+            <div>
+                <div class="sec-title">Top Scroll Notice</div>
+                <p class="sec-subtitle">12 notices in this category</p>
+            </div>
+            <a href="/notices?category=top-scroll-notice" class="sec-more">More <i class="fas fa-arrow-right ms-1"></i></a>
+        </div>
+        <div class="row g-4">
+                                    <div class="col-md-6 col-lg-3">
+                <div class="n-card">
+                    <div class="n-card-img" style="background:linear-gradient(135deg,#14467c,#14467cbb);">
+                                                <div class="n-card-img-ph"><i class="fas fa-file-alt" style="color:rgba(255,255,255,0.2);"></i></div>
+                                                <span class="n-card-date-tag"><i class="fas fa-calendar me-1"></i>06 Nov 2026</span>
+                    </div>
+                    <div class="n-card-body">
+                        <div class="n-card-title"><a href="/notices/holiday-notice">Holiday Notice- জাতীয় বিপ্লব ও সংহতি দিবস</a></div>
+                        <div class="n-card-foot">
+                            <a href="/notices/holiday-notice" class="n-read">Read More <i class="fas fa-arrow-right"></i></a>
+                            <a href="https://pu.edu.bd/uploads/notices/1793938412_জাতীয় বিপ্লব ও সংহতি দিবস’.pdf" class="n-dl" download><i class="fas fa-download"></i></a>                        </div>
+                    </div>
+                </div>
+            </div>
+                                    <div class="col-md-6 col-lg-3">
+                <div class="n-card">
+                    <div class="n-card-img" style="background:linear-gradient(135deg,#14467c,#14467cbb);">
+                                                <div class="n-card-img-ph"><i class="fas fa-file-alt" style="color:rgba(255,255,255,0.2);"></i></div>
+                                                <span class="n-card-date-tag"><i class="fas fa-calendar me-1"></i>16 Oct 2026</span>
+                    </div>
+                    <div class="n-card-body">
+                        <div class="n-card-title"><a href="/notices/durga-puja-holiday-notice">Durga Puja Holiday Notice</a></div>
+                        <div class="n-card-foot">
+                            <a href="/notices/durga-puja-holiday-notice" class="n-read">Read More <i class="fas fa-arrow-right"></i></a>
+                            <a href="https://pu.edu.bd/uploads/notices/1792122163_Durga Puja Notice_0001.pdf" class="n-dl" download><i class="fas fa-download"></i></a>                        </div>
+                    </div>
+                </div>
+            </div>
+                                    <div class="col-md-6 col-lg-3">
+                <div class="n-card">
+                    <div class="n-card-img" style="background:linear-gradient(135deg,#14467c,#14467cbb);">
+                                                <div class="n-card-img-ph"><i class="fas fa-file-alt" style="color:rgba(255,255,255,0.2);"></i></div>
+                                                <span class="n-card-date-tag"><i class="fas fa-calendar me-1"></i>07 Sep 2026</span>
+                    </div>
+                    <div class="n-card-body">
+                        <div class="n-card-title"><a href="/notices/notice-regarding-tobacco-control-amendment-act-2026">Notice: Regarding Tobacco Control (Amendment) Act, 2026</a></div>
+                        <div class="n-card-foot">
+                            <a href="/notices/notice-regarding-tobacco-control-amendment-act-2026" class="n-read">Read More <i class="fas fa-arrow-right"></i></a>
+                            <a href="https://pu.edu.bd/uploads/notices/1788784499_নোটিশ-ধূমপান ও তামাকজাত দ্রব্য ব্যবহার (নিয়ন্ত্রণ) (সংশোধন) আইন, ২০২৬”-এর ধারা ৫-এর উপ-ধারা (৩).pdf" class="n-dl" download><i class="fas fa-download"></i></a>                        </div>
+                    </div>
+                </div>
+            </div>
+                                    <div class="col-md-6 col-lg-3">
+                <div class="n-card">
+                    <div class="n-card-img" style="background:linear-gradient(135deg,#14467c,#14467cbb);">
+                                                <div class="n-card-img-ph"><i class="fas fa-file-alt" style="color:rgba(255,255,255,0.2);"></i></div>
+                                                <span class="n-card-date-tag"><i class="fas fa-calendar me-1"></i>01 Sep 2026</span>
+                    </div>
+                    <div class="n-card-body">
+                        <div class="n-card-title"><a href="/notices/noticesummer-vacation-and-janmashtami">Notice:Summer Vacation and Janmashtami</a></div>
+                        <div class="n-card-foot">
+                            <a href="/notices/noticesummer-vacation-and-janmashtami" class="n-read">Read More <i class="fas fa-arrow-right"></i></a>
+                            <a href="https://pu.edu.bd/uploads/notices/1788253006_NOTICE_0001.pdf" class="n-dl" download><i class="fas fa-download"></i></a>                        </div>
+                    </div>
+                </div>
+            </div>
+                                    <div class="col-md-6 col-lg-3">
+                <div class="n-card">
+                    <div class="n-card-img" style="background:linear-gradient(135deg,#14467c,#14467cbb);">
+                                                <div class="n-card-img-ph"><i class="fas fa-file-alt" style="color:rgba(255,255,255,0.2);"></i></div>
+                                                <span class="n-card-date-tag"><i class="fas fa-calendar me-1"></i>25 Aug 2026</span>
+                    </div>
+                    <div class="n-card-body">
+                        <div class="n-card-title"><a href="/notices/holiday-notice-eid-e-milad-un-nabi">Holiday Notice: Eid-e-Milad-un-Nabi</a></div>
+                        <div class="n-card-foot">
+                            <a href="/notices/holiday-notice-eid-e-milad-un-nabi" class="n-read">Read More <i class="fas fa-arrow-right"></i></a>
+                            <a href="https://pu.edu.bd/uploads/notices/1787636407_Eid-e-Milad-un-Nabi.Holiday Notice_0001.pdf" class="n-dl" download><i class="fas fa-download"></i></a>                        </div>
+                    </div>
+                </div>
+            </div>
+                                    <div class="col-md-6 col-lg-3">
+                <div class="n-card">
+                    <div class="n-card-img" style="background:linear-gradient(135deg,#14467c,#14467cbb);">
+                                                <img src="https://pu.edu.bd/images/notices/1786882869_Fall Fest 2026.jpg" alt="প্রেসিডেন্সি ইউনিভার্সিটিতে শুরু হলো &quot;এডমিশন ফেস্ট, ফল–২০২৬&quot; — ভর্তিতে ৭৫% ছাড়সহ ১০০% পর্যন্ত স্কলারশিপ">
+                                                <span class="n-card-date-tag"><i class="fas fa-calendar me-1"></i>16 Aug 2026</span>
+                    </div>
+                    <div class="n-card-body">
+                        <div class="n-card-title"><a href="/notices/fall-fest-admission-2026-is-open">প্রেসিডেন্সি ইউনিভার্সিটিতে শুরু হলো &quot;এডমিশন ফেস্ট, ফল–২০২৬&quot; — ভর্তিতে ৭৫%...</a></div>
+                        <div class="n-card-foot">
+                            <a href="/notices/fall-fest-admission-2026-is-open" class="n-read">Read More <i class="fas fa-arrow-right"></i></a>
+                                                    </div>
+                    </div>
+                </div>
+            </div>
+                    </div>
+    </div>
+                <div class="mb-5">
+        <div class="sec-header">
+            <div>
+                <div class="sec-title">Blog</div>
+                <p class="sec-subtitle">1 notices in this category</p>
+            </div>
+            <a href="/notices?category=blog" class="sec-more">More <i class="fas fa-arrow-right ms-1"></i></a>
+        </div>
+        <div class="row g-4">
+                                    <div class="col-md-6 col-lg-3">
+                <div class="n-card">
+                    <div class="n-card-img" style="background:linear-gradient(135deg,#14467c,#14467cbb);">
+                                                <img src="https://pu.edu.bd/images/notices/images/content/1788076211_6a93e0b3447a4.jpeg" alt="Presidency University Fall Admission Fest 2026: Scholarships, Waivers &amp; Exclusive Gifts">
+                                                <span class="n-card-date-tag"><i class="fas fa-calendar me-1"></i>30 Aug 2026</span>
+                    </div>
+                    <div class="n-card-body">
+                        <div class="n-card-title"><a href="/notices/presidency-university-fall-admission-fest-2026-scholarships-waivers-exclusive-gifts">Presidency University Fall Admission Fest 2026: Scholarships, Waivers &amp; Exc...</a></div>
+                        <div class="n-card-foot">
+                            <a href="/notices/presidency-university-fall-admission-fest-2026-scholarships-waivers-exclusive-gifts" class="n-read">Read More <i class="fas fa-arrow-right"></i></a>
+                                                    </div>
+                    </div>
+                </div>
+            </div>
+                    </div>
+    </div>
+        
+    <!-- SUBSCRIBE BANNER -->
+    <div class="subscribe-banner">
+        <h3>Stay Updated!</h3>
+        <p>Subscribe to get the latest notices and announcements delivered to your inbox</p>
+        <div class="subscribe-form">
+            <input type="email" placeholder="Enter your email address...">
+            <button type="button">Subscribe</button>
+        </div>
+    </div>
+
+    
+</div>
+</div>
+<footer class="footer pt-5">
+    <div class="container-xl">
+        <div class="row g-4 pb-4">
+            <div class="col-lg-4">
+                <div class="footer-logo mb-3">
+                    <img src="/images/1777885523_logo-white.png" alt="Presidency University" onerror="this.src='/images/PNG_LOGO.png'">
+                </div>
+                <p>Presidency University is committed to excellence in teaching, research, and service to society since 2003.</p>
+                <div class="social-links mt-3">
+                    <a href="https://facebook.com/presidencyuniversity" target="_blank"><i class="fab fa-facebook-f"></i></a>                    <a href="https://twitter.com/presidencyuniv" target="_blank"><i class="fab fa-twitter"></i></a>                    <a href="https://youtube.com/presidencyuniversity" target="_blank"><i class="fab fa-youtube"></i></a>                    <a href="https://linkedin.com/school/presidency-university" target="_blank"><i class="fab fa-linkedin-in"></i></a>                </div>
+            </div>
+            <div class="col-6 col-lg-2">
+                <h5>Quick Links</h5>
+                <ul class="footer-links">
+                    <li><a href="/about"><i class="fas fa-chevron-right"></i>About Us</a></li>
+                    <li><a href="/admissions"><i class="fas fa-chevron-right"></i>Admissions</a></li>
+                    <li><a href="/academics"><i class="fas fa-chevron-right"></i>Academics</a></li>
+                    <li><a href="/research"><i class="fas fa-chevron-right"></i>Research</a></li>
+                    <li><a href="/notices"><i class="fas fa-chevron-right"></i>Notice Board</a></li>
+                    <li><a href="/contact"><i class="fas fa-chevron-right"></i>Contact</a></li>
+                </ul>
+            </div>
+            <div class="col-6 col-lg-2">
+                <h5>Academic</h5>
+                <ul class="footer-links">
+                    <li><a href="/student-portal"><i class="fas fa-chevron-right"></i>Student Portal</a></li>
+                    <li><a href="/library"><i class="fas fa-chevron-right"></i>E-Library</a></li>
+                    <li><a href="/results"><i class="fas fa-chevron-right"></i>Results</a></li>
+                    <li><a href="/class-routine"><i class="fas fa-chevron-right"></i>Class Routine</a></li>
+                    <li><a href="/transport"><i class="fas fa-chevron-right"></i>Transport</a></li>
+                    <li><a href="/careers"><i class="fas fa-chevron-right"></i>Career</a></li>
+                </ul>
+            </div>
+            <div class="col-lg-4">
+                <h5>Contact Us</h5>
+                <ul class="footer-contact list-unstyled">
+                    <li><i class="fas fa-map-marker-alt"></i>House 11/A, Road 92, Gulshan-2, Dhaka 1212</li>
+                    <li><i class="fas fa-phone"></i>+880 1766554433</li>
+                    <li><i class="fas fa-envelope"></i>info@pu.edu.bd</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="footer-bottom py-3">
+        <div class="container-xl text-center">
+            <p class="mb-0 text-white-50">© 2003–2026 Presidency University. All rights reserved. | Designed &amp; Developed by Md. Imran Nazir</p>
+        </div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// ══ STICKY HEADER ══
+(function() {
+    var topbar = document.getElementById('topHeader');
+    var navbar = document.getElementById('mainNavbar');
+    if (!topbar || !navbar) return;
+    function setPositions() {
+        var tbH = topbar.offsetHeight;
+        var nbH = navbar.offsetHeight;
+        navbar.style.top = tbH + 'px';
+        document.body.style.paddingTop = (tbH + nbH) + 'px';
+    }
+    setPositions();
+    window.addEventListener('resize', setPositions);
+    window.addEventListener('scroll', function() {
+        var tbH = topbar.offsetHeight;
+        var nbH = navbar.offsetHeight;
+        if (window.scrollY > tbH) {
+            topbar.style.transform = 'translateY(-100%)';
+            navbar.style.top = '0';
+        } else {
+            topbar.style.transform = 'translateY(0)';
+            navbar.style.top = tbH + 'px';
+        }
+        document.body.style.paddingTop = (tbH + nbH) + 'px';
+    }, { passive: true });
+})();
+
+// ══ TOPBAR SEARCH TOGGLE ══
+function toggleTopSearch(btn) {
+    var form = btn.nextElementSibling;
+    var wasActive = form.classList.contains('active');
+    document.querySelectorAll('.topbar-search-form.active').forEach(function(f) { f.classList.remove('active'); });
+    if (!wasActive) {
+        form.classList.add('active');
+        var input = form.querySelector('input');
+        if (input) input.focus();
+    }
+}
+document.addEventListener('click', function(e) {
+    document.querySelectorAll('.topbar-search-form.active').forEach(function(f) {
+        if (!f.parentElement.contains(e.target)) f.classList.remove('active');
+    });
+});
+</script>
+
+<!-- ══ FLOATING WHATSAPP + MESSENGER CONTACT BUTTONS ══ -->
+<style>
+.pu-float-contact{position:fixed;right:20px;bottom:84px;z-index:9970;display:flex;flex-direction:column;align-items:center;gap:12px;}
+.pu-float-contact a{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:26px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,0.28);transition:transform .2s ease,box-shadow .2s ease;}
+.pu-float-contact a:hover{transform:scale(1.1);box-shadow:0 6px 22px rgba(0,0,0,0.35);color:#fff;}
+.pu-float-whatsapp{background:#25D366;}
+.pu-float-messenger{background:linear-gradient(45deg,#00c6ff,#a033ff,#ff5b7d);}
+@media (max-width:576px){.pu-float-contact{right:14px;bottom:70px;gap:10px;}.pu-float-contact a{width:48px;height:48px;font-size:21px;}}
+</style>
+<div class="pu-float-contact">
+    <a href="https://wa.me/8801766554433" target="_blank" rel="noopener" class="pu-float-whatsapp" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+    <a href="https://m.me/presidencyuniversity" target="_blank" rel="noopener" class="pu-float-messenger" aria-label="Messenger"><i class="fab fa-facebook-messenger"></i></a>
+</div>
+
+</body>
+</html>

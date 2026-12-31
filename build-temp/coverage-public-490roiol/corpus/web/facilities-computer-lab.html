@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="6Lz3G0UubkhJEBF2IGTFg1Xr964h1QDHoCYlDMTA">
+    <title>computer-lab</title>
+    <meta name="description" content="">
+
+        <link rel="icon" type="image/png" href="https://pu.edu.bd/images/1786432701_Fav-icon.png">
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Swiper/11.0.5/swiper-bundle.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    
+    <style>
+        :root {
+            --primary: #14467c;
+            --secondary: #a01e21;
+            --accent: #dd5928;
+            --primary-dark: #0d2f54;
+            --primary-light: #1a5a9e;
+        }
+        body { font-family: 'Inter','Noto Sans Bengali',sans-serif; margin:0; padding:0; padding-top: 110px; }
+        * { box-sizing: border-box; }
+
+        /* ===== TOP HEADER ===== */
+        .top-header { background: var(--primary-dark); font-size: 0.8rem; margin:0; padding:0; transition: transform 0.3s ease; }
+        .top-header a { color: rgba(255,255,255,0.8); text-decoration: none; transition: color 0.2s; }
+        .top-header a:hover { color: var(--accent); }
+        .top-header .contact-info i { color: var(--accent); }
+        .top-links a { background: rgba(255,255,255,0.08); padding: 4px 10px; border-radius: 3px; font-size: 0.75rem; font-weight: 600; }
+        .top-links a:hover { background: var(--accent) !important; color: #fff !important; }
+        .btn-apply-top { background: var(--secondary) !important; color: #fff !important; }
+        .lang-switcher { background: rgba(255,255,255,0.1); border-radius: 4px; padding: 2px; }
+        .lang-btn { padding: 3px 10px; border-radius: 3px; font-size: 0.72rem; font-weight: 700; color: rgba(255,255,255,0.7); text-decoration: none; }
+        .lang-btn.active { background: var(--accent); color: #fff; }
+
+        /* ===== MAIN NAVBAR ===== */
+        .main-navbar { background: var(--primary); box-shadow: none !important; border: none !important; }
+        .main-navbar .navbar-brand img { height: 56px; }
+        .main-navbar .nav-link {
+            color: rgba(255,255,255,0.92) !important;
+            font-size: 0.855rem; font-weight: 600;
+            padding: 20px 13px !important;
+            position: relative; white-space: nowrap;
+        }
+        .main-navbar .nav-link::after {
+            content: ''; position: absolute;
+            bottom: 0; left: 0; right: 0; height: 3px;
+            background: var(--accent); transform: scaleX(0); transition: transform 0.3s;
+        }
+        .main-navbar .nav-link:hover { color: #fff !important; }
+        .main-navbar .nav-link:hover::after,
+        .main-navbar .nav-item.active > .nav-link::after { transform: scaleX(1); }
+        .main-navbar .navbar-toggler { border-color: rgba(255,255,255,0.3); }
+        .main-navbar .navbar-toggler-icon { filter: invert(1); }
+
+        /* ===== DROPDOWN ===== */
+        .main-navbar .dropdown-menu {
+            border-top: 3px solid var(--accent);
+            border-left: none; border-right: none; border-bottom: none;
+            border-radius: 0 0 10px 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            margin-top: 0 !important; padding: 6px 0;
+        }
+        .main-navbar .dropdown-item {
+            font-size: 0.845rem; padding: 9px 20px;
+            border-bottom: 1px solid #f8fafc; color: #1e293b; transition: all 0.2s;
+        }
+        .main-navbar .dropdown-item:hover { background: #f1f5f9; color: var(--primary); padding-left: 26px; }
+        .main-navbar .dropdown-item:last-child { border-bottom: none; }
+
+        /* ===== MEGA MENU ===== */
+        .mega-menu { position: static !important; }
+        .mega-dropdown {
+            position: absolute !important;
+            left: 0 !important;
+            right: 0 !important;
+            width: 100% !important;
+            border-top: 3px solid var(--accent);
+            border-left: none; border-right: none; border-bottom: none;
+            border-radius: 0 0 12px 12px;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.15);
+            padding: 28px 0 !important;
+            margin-top: 0 !important;
+            z-index: 9999;
+            background: rgba(255,255,255,0.97) !important;
+            backdrop-filter: blur(12px);
+            overflow: visible !important;
+        }
+        .mega-dropdown > .row {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 40px;
+        }
+        /* Hover on desktop */
+        @media(min-width:992px){
+            .main-navbar .nav-item.dropdown:hover > .dropdown-menu,
+            .main-navbar .nav-item.mega-menu:hover > .dropdown-menu {
+                display: block !important;
+            }
+        }
+        #puAcadLi.pu-acad-force > .dropdown-menu { display:block !important; }
+        .mega-col-title {
+            font-size: 0.75rem; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 1.5px; color: var(--primary); margin-bottom: 12px;
+            padding-bottom: 8px; border-bottom: 2px solid var(--accent);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .mega-col-title i { color: var(--accent); }
+        .mega-link {
+            display: flex; align-items: center; gap: 8px;
+            padding: 7px 0; font-size: 0.845rem; color: #374151;
+            text-decoration: none; border-bottom: 1px solid #f9fafb; transition: all 0.2s;
+        }
+        .mega-link i { color: var(--accent); font-size: 0.72rem; width: 14px; }
+        .mega-link:hover { color: var(--primary); padding-left: 6px; }
+        .mega-link:last-child { border-bottom: none; }
+        .mega-highlight {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            border-radius: 10px; padding: 20px; color: #fff; height: 100%;
+        }
+        .mega-highlight h5 { font-size: 0.95rem; font-weight: 700; margin-bottom: 8px; }
+        .mega-highlight p { font-size: 0.8rem; opacity: 0.85; line-height: 1.6; margin-bottom: 14px; }
+        .mega-highlight a { background: var(--accent); color: #fff; padding: 7px 16px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; text-decoration: none; display: inline-block; }
+        .mega-highlight a:hover { background: #fff; color: var(--primary); }
+
+        /* ===== PAGE BANNER ===== */
+        .page-banner { background-color: #0d2f54; padding: 36px 0 28px; }
+        .page-banner .breadcrumb-item a { color: rgba(255,255,255,0.75); text-decoration: none; }
+        .page-banner .breadcrumb-item.active { color: rgba(255,255,255,0.5); }
+        .page-banner .breadcrumb-item + .breadcrumb-item::before { color: rgba(255,255,255,0.4); }
+        .page-title { color: #fff; font-size: clamp(1.3rem, 3vw, 2rem); font-weight: 700; margin: 10px 0 0; }
+
+        /* ===== FOOTER ===== */
+        .footer { background: var(--primary-dark); color: rgba(255,255,255,0.75); }
+        .footer h5 { color: #fff; font-size: 0.92rem; font-weight: 700; padding-bottom: 9px; border-bottom: 2px solid var(--accent); display: inline-block; margin-bottom: 16px; }
+        .footer p { font-size: 0.855rem; line-height: 1.7; }
+        .footer-links { list-style: none; padding: 0; }
+        .footer-links li { margin-bottom: 8px; }
+        .footer-links a { color: rgba(255,255,255,0.7); text-decoration: none; font-size: 0.855rem; display: flex; align-items: center; gap: 8px; transition: all 0.2s; }
+        .footer-links a:hover { color: var(--accent); padding-left: 4px; }
+        .footer-links a i { color: var(--accent); font-size: 0.65rem; }
+        .footer-contact li { margin-bottom: 10px; display: flex; gap: 10px; font-size: 0.855rem; align-items: flex-start; }
+        .footer-contact li i { color: var(--accent); margin-top: 3px; flex-shrink: 0; }
+        .social-links a { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.1); display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 0.82rem; text-decoration: none; transition: all 0.3s; margin-right: 6px; }
+        .social-links a:hover { background: var(--accent); transform: translateY(-3px); }
+        .footer-bottom { border-top: 1px solid rgba(255,255,255,0.1); font-size: 0.78rem; }
+        .footer-logo img { height: 46px; }
+
+        @media (max-width: 991px) {
+            .mega-dropdown { position: relative !important; box-shadow: none; border: none; padding: 10px 0; }
+            .mega-highlight { display: none; }
+            /* Mobile nav items */
+            .main-navbar .nav-link { 
+                border-bottom: 1px solid rgba(255,255,255,0.1) !important;
+                padding: 14px 16px !important;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            .main-navbar .nav-link.dropdown-toggle::after {
+                display: inline-block !important;
+                margin-left: auto;
+                font-size: 14px;
+            }
+        }
+        @media (max-width: 768px) {
+            body { padding-top: 90px; }
+        }
+        @media (max-width: 576px) {
+            body { padding-top: 70px; }
+            .top-header .contact-info { display: none !important; }
+        }
+
+        /* ── ACADEMICS FLYOUT (appended to body) ── */
+        #pu-flyout{
+            display:none;
+            position:absolute;
+            width:230px;
+            background:#fff;
+            border-radius:10px;
+            box-shadow:0 12px 40px rgba(0,0,0,0.22);
+            border:1px solid #e2e8f0;
+            border-left:3px solid var(--accent);
+            padding:8px 0;
+            z-index:99999;
+        }
+        #pu-flyout.open{display:block;}
+        .pu-flyout-title{padding:6px 14px 8px;font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#94a3b8;border-bottom:1px solid #f1f5f9;margin-bottom:3px;}
+        #pu-flyout a{display:flex;align-items:center;gap:8px;padding:7px 14px;font-size:13px;color:#374151;text-decoration:none;transition:all 0.15s;white-space:nowrap;}
+        #pu-flyout a:hover{background:#f1f5f9;color:var(--primary);padding-left:20px;}
+        #pu-flyout a i{color:var(--accent);font-size:10px;width:14px;flex-shrink:0;}
+
+        /* ══ ACADEMICS MEGA MENU ══ */
+        .pu-acad-inner{display:flex;max-width:1240px;margin:0 auto;padding:24px 32px;gap:0;align-items:stretch;min-height:300px;overflow:visible;}
+        .pu-acad-c1{flex:1;padding-right:20px;border-right:1px solid #f1f5f9;}
+        .pu-acad-c2{flex:1;padding:0 20px;border-right:1px solid #f1f5f9;}
+        .pu-acad-c3{flex:1;padding:0 20px;border-right:1px solid #f1f5f9;position:relative;overflow:visible;}
+        .pu-acad-c4{flex:1;padding:0 20px;border-right:1px solid #f1f5f9;}
+        .pu-acad-c5{flex:0 0 200px;padding-left:20px;display:flex;flex-direction:column;}
+        .pu-mega-title{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;color:var(--primary);margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--accent);display:flex;align-items:center;gap:7px;}
+        .pu-mega-title i{color:var(--accent);}
+        .pu-mlink{display:flex;align-items:center;gap:7px;padding:6px 0;font-size:13px;color:#374151;text-decoration:none;border-bottom:1px solid #f9fafb;transition:all 0.18s;}
+        .pu-mlink:last-child{border-bottom:none;}
+        .pu-mlink i{color:var(--accent);font-size:10px;width:12px;}
+        .pu-mlink:hover{color:var(--primary);padding-left:5px;}
+        /* Dept rows */
+        .pu-dept{position:static;}
+        .pu-dept-a{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:8px;text-decoration:none;color:#1e293b;transition:background 0.15s;cursor:pointer;}
+        .pu-dept-a:hover,.pu-dept-a.active{background:#f1f5f9;}
+        .pu-dept-a.active .pu-darr,.pu-dept-a.mob-active .pu-darr{color:var(--accent);}
+        .pu-dept-a.mob-active .pu-darr{transform:rotate(90deg);}
+        .pu-dicon{width:27px;height:27px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+        .pu-dname{font-size:12.5px;font-weight:600;flex:1;line-height:1.3;}
+        .pu-darr{color:#cbd5e1;font-size:9px;transition:all 0.15s;}
+        /* Stats */
+        .pu-sbox{background:linear-gradient(135deg,#0d2f54,#1a5a9e);border-radius:12px;padding:20px;color:#fff;}
+        .pu-sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;flex-grow:1;align-content:start;}
+        .pu-sitem{background:rgba(255,255,255,0.12);border-radius:8px;padding:10px;text-align:center;}
+        .pu-snum{font-size:24px;font-weight:800;color:#dd5928;line-height:1;}
+        .pu-slbl{font-size:10px;opacity:0.8;margin-top:2px;}
+        .pu-sbtn{display:block;padding:8px;border-radius:7px;font-size:12px;font-weight:700;text-decoration:none;text-align:center;margin-bottom:7px;}
+        /* Mobile inline sub */
+        .pu-dept-sub-mob{display:none;background:#f8f9fc;border-left:3px solid var(--accent);border-radius:0 8px 8px 8px;padding:4px 0;margin:0 0 4px 36px;}
+        .pu-dept-sub-mob.open{display:block;}
+        .pu-dept-sub-mob a{display:flex;align-items:center;gap:8px;padding:6px 12px;font-size:12px;color:#374151;text-decoration:none;}
+        .pu-dept-sub-mob a i{color:var(--accent);font-size:10px;width:12px;}
+        .pu-dept-sub-mob a:hover{color:var(--primary);}
+        @media(max-width:991px){
+            .pu-acad-inner{flex-direction:column;padding:14px 16px;}
+            .pu-acad-c1,.pu-acad-c2,.pu-acad-c3,.pu-acad-c4{flex:none;width:100%;padding:10px 0;border-right:none;border-bottom:1px solid #f1f5f9;}
+            .pu-acad-c4,.pu-acad-c5{display:none;}
+            #pu-flyout{display:none !important;}
+        }
+
+        /* TOPBAR SEARCH */
+        .topbar-search{position:relative;display:flex;align-items:center;}
+        .search-toggle-btn{background:none;border:none;color:rgba(255,255,255,.85);cursor:pointer;padding:0 4px;font-size:.85rem;line-height:1;}
+        .search-toggle-btn:hover{color:var(--accent,#dd5928);}
+        .topbar-search-form{position:absolute;right:0;top:100%;margin-top:8px;display:none;align-items:center;background:#fff;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:5px;z-index:1070;}
+        .topbar-search-form.active{display:flex;}
+        .topbar-search-scope{border:none;outline:none;background:#f1f5f9;color:#1e293b;font-size:.75rem;padding:7px 6px;border-radius:6px 0 0 6px;border-right:1px solid #e2e8f0;max-width:90px;}
+        .topbar-search-form input{border:none;outline:none;padding:7px 10px;font-size:.8rem;width:190px;color:#1e293b;}
+        .topbar-search-form button{border:none;background:var(--accent,#dd5928);color:#fff;padding:0 12px;border-radius:0 6px 6px 0;font-size:.8rem;}
+        @media(max-width:575px){.topbar-search-form input{width:130px;} .topbar-search-scope{max-width:70px;}}
+    </style>
+
+    <link rel="manifest" href="https://pu.edu.bd/manifest.webmanifest">
+<meta name="theme-color" content="#14467c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PU">
+<link rel="apple-touch-icon" href="https://pu.edu.bd/images/pwa/apple-touch-icon.png">
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+    });
+  }
+</script>
+
+    </head>
+<body>
+
+<!-- TOP HEADER -->
+<div class="top-header py-1" id="topHeader" style="position:fixed;top:0;left:0;right:0;z-index:1060;">
+    <div class="container-xl">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
+            <div class="contact-info d-flex gap-3">
+                <a href="tel:+880 1766554433"><i class="fas fa-phone-alt me-1"></i>+880 1766554433</a>
+                <a href="mailto:info@pu.edu.bd"><i class="fas fa-envelope me-1"></i>info@pu.edu.bd</a>
+                <a href="#"><i class="fas fa-map-marker-alt me-1"></i>House 11/A, Road 92, Gulshan-2, Dhaka 1212</a>
+            </div>
+            <div class="d-flex align-items-center gap-1 top-links flex-wrap">
+                <a href="/admissions/apply" class="btn-apply-top">Apply Now</a>
+                <a href="/student-portal">Student Portal</a>
+                <a href="/library">Library</a>
+                <a href="/transport">Transport</a>
+                <a href="/careers">Career</a>
+                <a href="/alumni">Alumni</a>
+                <a href="/contact">Contact</a>
+                <div class="topbar-search">
+                    <button type="button" class="search-toggle-btn" onclick="toggleTopSearch(this)" aria-label="Search">
+                        <i class="fas fa-search"></i>
+                    </button>
+                    <form action="https://pu.edu.bd/search" method="GET" class="topbar-search-form" id="topSearchForm" onsubmit="return handleTopSearchSubmit(event)">
+                        <select name="scope" id="topSearchScope" class="topbar-search-scope" aria-label="Search in">
+                            <option value="site">এই সাইটে</option>
+                            <option value="google">Google-এ</option>
+                        </select>
+                        <input type="text" name="q" placeholder="Search..." autocomplete="off">
+                        <button type="submit"><i class="fas fa-search"></i></button>
+                    </form>
+                </div>
+                <div class="lang-switcher d-flex ms-1">
+                    <a href="https://pu.edu.bd/lang/en" class="lang-btn active">EN</a>
+                    <a href="https://pu.edu.bd/lang/bn" class="lang-btn ">বাং</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MAIN NAVBAR -->
+<nav class="navbar navbar-expand-lg main-navbar" id="mainNavbar" style="position:fixed;top:0;left:0;right:0;z-index:1050;overflow:visible;">
+    <div class="container-xl" style="position:relative;overflow:visible;">
+        <a class="navbar-brand" href="/">
+                            <img src="/images/1777885523_logo-white.png" alt="Presidency University" onerror="this.src='/images/PNG_LOGO.png'">
+                    </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav" style="overflow:visible;">
+            <ul class="navbar-nav ms-auto">
+                <!-- ABOUT -->
+                <li class="nav-item dropdown mega-menu d-none d-lg-block">
+                    <a class="nav-link dropdown-toggle" href="#">About</a>
+                    <div class="dropdown-menu mega-dropdown">
+                        <div class="row g-4">
+                                                                                    <div class="col-lg-3">
+                                <div class="mega-col-title"><i class="fas fa-university"></i> About University</div>
+                                                                <a href="/about/vision-mission" class="mega-link" ><i class="fas fa-chevron-right"></i> Vision &amp; Mission</a>
+                                                                <a href="/about/history" class="mega-link" ><i class="fas fa-chevron-right"></i> History &amp; Heritage</a>
+                                                                <a href="/about/core-values" class="mega-link" ><i class="fas fa-chevron-right"></i> Core Values</a>
+                                                                <a href="/about/accreditation" class="mega-link" ><i class="fas fa-chevron-right"></i> Accreditation</a>
+                                                                <a href="/about/ranking" class="mega-link" ><i class="fas fa-chevron-right"></i> University Ranking</a>
+                                                                <a href="/about/why-study-with-us" class="mega-link" ><i class="fas fa-chevron-right"></i> Why Study With Us</a>
+                                                            </div>
+                                                        <div class="col-lg-3">
+                                <div class="mega-col-title"><i class="fas fa-users"></i> Leadership</div>
+                                                                <a href="/about/chancellor" class="mega-link" ><i class="fas fa-chevron-right"></i> Chancellor</a>
+                                                                <a href="/about/vice-chancellor" class="mega-link" ><i class="fas fa-chevron-right"></i> Vice Chancellor</a>
+                                                                <a href="/about/administration" class="mega-link" ><i class="fas fa-chevron-right"></i> Administration</a>
+                                                                <a href="/about/board-of-trustees" class="mega-link" ><i class="fas fa-chevron-right"></i> Board of Trustees</a>
+                                                                <a href="/about/syndicate" class="mega-link" ><i class="fas fa-chevron-right"></i> Syndicate</a>
+                                                            </div>
+                                                        <div class="col-lg-3">
+                                <div class="mega-col-title"><i class="fas fa-file-alt"></i> Policies &amp; Reports</div>
+                                                                <a href="/about/annual-report" class="mega-link" ><i class="fas fa-chevron-right"></i> Annual Report</a>
+                                                                <a href="/about/policies" class="mega-link" ><i class="fas fa-chevron-right"></i> University Policies</a>
+                                                                <a href="/about/iqac" class="mega-link" ><i class="fas fa-chevron-right"></i> IQAC</a>
+                                                                <a href="/about/ugc" class="mega-link" ><i class="fas fa-chevron-right"></i> UGC Compliance</a>
+                                                                <a href="/about/disclosure" class="mega-link" ><i class="fas fa-chevron-right"></i> Disclosure</a>
+                                                            </div>
+                                                        <div class="col-lg-3">
+                                <div class="mega-highlight">
+                                    <h5><i class="fas fa-award me-2"></i>Established 2003</h5>
+                                    <p>Presidency University has been shaping future leaders with quality education for over two decades.</p>
+                                    <a href="/about/history">Explore More</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+
+                <!-- ADMISSIONS -->
+                <li class="nav-item dropdown mega-menu d-none d-lg-block">
+                    <a class="nav-link dropdown-toggle" href="#">Admissions</a>
+                    <div class="dropdown-menu mega-dropdown">
+                        <div class="row g-4">
+                                                                                    <div class="col-lg-3">
+                                <div class="mega-col-title"><i class="fas fa-user-plus"></i> How to Apply</div>
+                                                                <a href="/admissions/apply/apply-now" class="mega-link" ><i class="fas fa-chevron-right"></i> Apply Now</a>
+                                                                <a href="/admissions/apply/requirements" class="mega-link" ><i class="fas fa-chevron-right"></i> Admission Requirements</a>
+                                                                <a href="/admissions/apply/procedure" class="mega-link" ><i class="fas fa-chevron-right"></i> Admission Procedure</a>
+                                                                <a href="/admissions/apply/academic-calendar" class="mega-link" ><i class="fas fa-chevron-right"></i> Academic Calendar</a>
+                                                                <a href="/admissions/apply/faq" class="mega-link" ><i class="fas fa-chevron-right"></i> Admission FAQ</a>
+                                                                <a href="/bachelor" class="mega-link" ><i class="fas fa-chevron-right"></i> Apply for Bachelor/Honor&#039;s</a>
+                                                                <a href="/masters" class="mega-link" ><i class="fas fa-chevron-right"></i> Apply for Masters</a>
+                                                                <a href="/weekend-program" class="mega-link" ><i class="fas fa-chevron-right"></i> Apply for Weekend Program</a>
+                                                            </div>
+                                                        <div class="col-lg-3">
+                                <div class="mega-col-title"><i class="fas fa-money-bill"></i> Fees &amp; Aid</div>
+                                                                <a href="/admissions/apply/tuition-fee" class="mega-link" ><i class="fas fa-chevron-right"></i> Tuition Fee &amp; Waiver</a>
+                                                                <a href="/admissions/apply/scholarship" class="mega-link" ><i class="fas fa-chevron-right"></i> Scholarship &amp; Financial Aid</a>
+                                                                <a href="/admissions/apply/programs" class="mega-link" ><i class="fas fa-chevron-right"></i> Programs Offering</a>
+                                                            </div>
+                                                        <div class="col-lg-3">
+                                <div class="mega-col-title"><i class="fas fa-info-circle"></i> Other Info</div>
+                                                                <a href="/admissions/apply/credit-transfer" class="mega-link" ><i class="fas fa-chevron-right"></i> Credit Transfer Policy</a>
+                                                                <a href="/admissions/apply/admission-team" class="mega-link" ><i class="fas fa-chevron-right"></i> Admission Team</a>
+                                                            </div>
+                                                        <div class="col-lg-3">
+                                <div class="mega-highlight">
+                                    <h5><i class="fas fa-calendar-check me-2"></i>Admission Open</h5>
+                                    <p>Summer Semester 2026 admission is now open. Apply before the deadline.</p>
+                                    <a href="/admissions/apply/apply-now">Apply Now</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+
+                <!-- ADMINISTRATION -->
+                <li class="nav-item dropdown mega-menu d-none d-lg-block">
+                    <a class="nav-link dropdown-toggle" href="#">Administration</a>
+                    <div class="dropdown-menu mega-dropdown">
+                        <div class="row g-4">
+                                                                                    <div class="col-lg-3">
+                                <div class="mega-col-title"><i class="fas fa-user-tie"></i> Leadership</div>
+                                                                <a href="/about/vice-chancellor" class="mega-link" ><i class="fas fa-chevron-right"></i> Vice Chancellor</a>
+                                                                <a href="/administration/treasurer" class="mega-link" ><i class="fas fa-chevron-right"></i> Treasurer</a>
+                                                                <a href="/about/syndicate" class="mega-link" ><i class="fas fa-chevron-right"></i> Syndicate Members</a>
+                                                                <a href="/administration/academic-council" class="mega-link" ><i class="fas fa-chevron-right"></i> Academic Council</a>
+                                                                <a href="/administration/dean-of-faculties" class="mega-link" ><i class="fas fa-chevron-right"></i> Dean of Faculties</a>
+                                                                <a href="/administration/proctorial-body" class="mega-link" ><i class="fas fa-chevron-right"></i> Proctorial Body</a>
+                                                            </div>
+                                                        <div class="col-lg-3">
+                                <div class="mega-col-title"><i class="fas fa-building"></i> Administrative Offices</div>
+                                                                <a href="/administration/registrar" class="mega-link" ><i class="fas fa-chevron-right"></i> Office of the Registrar</a>
+                                                                <a href="/administration/hr" class="mega-link" ><i class="fas fa-chevron-right"></i> Human Resource Management</a>
+                                                                <a href="/administration/controller-of-examinations" class="mega-link" ><i class="fas fa-chevron-right"></i> Controller of Examinations</a>
+                                                                <a href="/administration/finance-accounts" class="mega-link" ><i class="fas fa-chevron-right"></i> Finance &amp; Accounts</a>
+                                                                <a href="/administration/admission-promotion-team" class="mega-link" ><i class="fas fa-chevron-right"></i> Admission &amp; Promotion Team</a>
+                                                                <a href="/administration/student-affairs" class="mega-link" ><i class="fas fa-chevron-right"></i> Student Affairs</a>
+                                                                <a href="/administration/admin-logistics" class="mega-link" ><i class="fas fa-chevron-right"></i> Admin &amp; Logistics</a>
+                                                                <a href="/administration/ict-office" class="mega-link" ><i class="fas fa-chevron-right"></i> IT Office</a>
+                                                                <a href="/administration/library" class="mega-link" ><i class="fas fa-chevron-right"></i> Office of the Library</a>
+                                                            </div>
+                                                        <div class="col-lg-3">
+                                <div class="mega-col-title"><i class="fas fa-sitemap"></i> Quick Access</div>
+                                                                <a href="/about/board-of-trustees" class="mega-link" ><i class="fas fa-chevron-right"></i> Board of Trustees</a>
+                                                                <a href="/about/administration" class="mega-link" ><i class="fas fa-chevron-right"></i> Administration Overview</a>
+                                                                <a href="/about/chancellor" class="mega-link" ><i class="fas fa-chevron-right"></i> Chancellor</a>
+                                                            </div>
+                                                        <div class="col-lg-3">
+                                <div class="mega-highlight">
+                                    <h5><i class="fas fa-users-cog me-2"></i>Administration</h5>
+                                    <p>Presidency University is governed by a dedicated team committed to academic excellence since 2003.</p>
+                                    <a href="/about/administration">Learn More</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+
+                <!-- ACADEMICS -->
+                <li class="nav-item dropdown mega-menu d-none d-lg-block" id="puAcadLi">
+                    <a class="nav-link dropdown-toggle" href="/academics">Academics</a>
+                    <div class="dropdown-menu mega-dropdown" style="padding:0 !important;overflow:visible !important;">
+
+                        <div class="pu-acad-inner">
+
+                            
+                            <div class="pu-acad-c1">
+                                <div class="pu-mega-title"><i class="fas fa-graduation-cap"></i> Programs</div>
+                                                                <a href="/academics/business-administration/programs#bba" class="pu-mlink" ><i class="fas fa-chevron-right"></i> Undergraduate</a>
+                                                                <a href="/academics/business-administration/programs#mba" class="pu-mlink" ><i class="fas fa-chevron-right"></i> Post Graduate</a>
+                                                                <a href="/academics/business-administration/programs#emba" class="pu-mlink" ><i class="fas fa-chevron-right"></i> Executive Programs</a>
+                                                                <a href="/academics/programs" class="pu-mlink" ><i class="fas fa-chevron-right"></i> All Programs</a>
+                                                                <a href="/academics/certificate" class="pu-mlink" ><i class="fas fa-chevron-right"></i> Certificate</a>
+                                                            </div>
+
+                            
+                            <div class="pu-acad-c2">
+                                <div class="pu-mega-title"><i class="fas fa-calendar-alt"></i> Resources</div>
+                                                                <a href="/academics/calendar" class="pu-mlink" ><i class="fas fa-chevron-right"></i> Academic Calendar</a>
+                                                                <a href="/results" class="pu-mlink" ><i class="fas fa-chevron-right"></i> Results</a>
+                                                                <a href="/notices" class="pu-mlink" ><i class="fas fa-chevron-right"></i> Notice Board</a>
+                                                                <a href="/library" class="pu-mlink" ><i class="fas fa-chevron-right"></i> E-Library</a>
+                                                                <a href="/student-portal" class="pu-mlink" ><i class="fas fa-chevron-right"></i> Student Portal</a>
+                                                            </div>
+
+                            
+                            <div class="pu-acad-c3">
+                                <div class="pu-mega-title"><i class="fas fa-building"></i> Faculties & Departments</div>
+                                                                                                <div class="pu-dept" id="pus-engineering" onmouseenter="puFlySchoolShow('engineering')" onmouseleave="puFlyHide()">
+                                    <a href="#" class="pu-dept-a" onclick="if(window.innerWidth<=991){puMobToggle('engineering',event);}else{return false;}">
+                                        <span class="pu-dicon" style="background:#0d3b2e"><i class="fas fa-drafting-compass" style="color:#fff;font-size:10px;"></i></span>
+                                        <span class="pu-dname">School of Engineering</span>
+                                        <i class="fas fa-chevron-right pu-darr"></i>
+                                    </a>
+                                    <div class="pu-dept-sub-mob" id="mob-sub-engineering">
+                                                                                <a href="/academics/cse"><i class="fas fa-laptop-code" style="color:#0d3b2e"></i> Computer Science (CSE)</a>
+                                                                                <a href="/academics/civil"><i class="fas fa-hard-hat" style="color:#422006"></i> Civil Engineering (CE)</a>
+                                                                                <a href="/academics/eee"><i class="fas fa-bolt" style="color:#1e1b4b"></i> Electrical &amp; Electronic (EEE)</a>
+                                                                            </div>
+                                </div>
+                                                                <div class="pu-dept" id="pus-business" onmouseenter="puFlySchoolShow('business')" onmouseleave="puFlyHide()">
+                                    <a href="#" class="pu-dept-a" onclick="if(window.innerWidth<=991){puMobToggle('business',event);}else{return false;}">
+                                        <span class="pu-dicon" style="background:#0d2f54"><i class="fas fa-briefcase" style="color:#fff;font-size:10px;"></i></span>
+                                        <span class="pu-dname">School of Business Studies</span>
+                                        <i class="fas fa-chevron-right pu-darr"></i>
+                                    </a>
+                                    <div class="pu-dept-sub-mob" id="mob-sub-business">
+                                                                                <a href="/academics/business-administration"><i class="fas fa-briefcase" style="color:#0d2f54"></i> Business Administration</a>
+                                                                            </div>
+                                </div>
+                                                                <div class="pu-dept" id="pus-arts" onmouseenter="puFlySchoolShow('arts')" onmouseleave="puFlyHide()">
+                                    <a href="#" class="pu-dept-a" onclick="if(window.innerWidth<=991){puMobToggle('arts',event);}else{return false;}">
+                                        <span class="pu-dicon" style="background:#1e3a5f"><i class="fas fa-palette" style="color:#fff;font-size:10px;"></i></span>
+                                        <span class="pu-dname">School of Arts and Social Science</span>
+                                        <i class="fas fa-chevron-right pu-darr"></i>
+                                    </a>
+                                    <div class="pu-dept-sub-mob" id="mob-sub-arts">
+                                                                                <a href="/academics/english"><i class="fas fa-book-open" style="color:#1e3a5f"></i> Arts in English</a>
+                                                                                <a href="/academics/economics"><i class="fas fa-chart-line" style="color:#0f2722"></i> Economics</a>
+                                                                            </div>
+                                </div>
+                                                                <div class="pu-dept" id="pus-law" onmouseenter="puFlySchoolShow('law')" onmouseleave="puFlyHide()">
+                                    <a href="#" class="pu-dept-a" onclick="if(window.innerWidth<=991){puMobToggle('law',event);}else{return false;}">
+                                        <span class="pu-dicon" style="background:#1a0a2e"><i class="fas fa-balance-scale" style="color:#fff;font-size:10px;"></i></span>
+                                        <span class="pu-dname">School of Law</span>
+                                        <i class="fas fa-chevron-right pu-darr"></i>
+                                    </a>
+                                    <div class="pu-dept-sub-mob" id="mob-sub-law">
+                                                                                <a href="/academics/laws"><i class="fas fa-balance-scale" style="color:#1a0a2e"></i> Law</a>
+                                                                            </div>
+                                </div>
+                                                            </div>
+
+                            
+                            <div class="pu-acad-c4">
+                                <div class="pu-mega-title"><i class="fas fa-bolt"></i> Quick Access</div>
+                                                                <a href="/notices" class="pu-mlink" ><i class="fas fa-bell"></i> Notice Board</a>
+                                                                <a href="/results" class="pu-mlink" ><i class="fas fa-poll"></i> Results</a>
+                                                                <a href="/student-portal" class="pu-mlink" ><i class="fas fa-user-graduate"></i> Student Portal</a>
+                                                                <a href="/library" class="pu-mlink" ><i class="fas fa-book"></i> E-Library</a>
+                                                                <a href="/alumni" class="pu-mlink" ><i class="fas fa-award"></i> Alumni</a>
+                                                                <a href="/contact" class="pu-mlink" ><i class="fas fa-phone"></i> Contact</a>
+                                                            </div>
+
+                            
+                            <div class="pu-acad-c5">
+                                <div class="pu-sbox">
+                                    <div style="font-size:13px;font-weight:700;margin-bottom:4px;"><i class="fas fa-university me-1"></i>Presidency University</div>
+                                    <div style="font-size:11px;opacity:0.7;margin-bottom:2px;">UGC Approved · Est. 2003</div>
+                                    <div class="pu-sgrid">
+                                        <div class="pu-sitem"><div class="pu-snum">7</div><div class="pu-slbl">Departments</div></div>
+                                        <div class="pu-sitem"><div class="pu-snum">13+</div><div class="pu-slbl">Programs</div></div>
+                                    </div>
+                                    <a href="/academics/programs" class="pu-sbtn" style="background:#dd5928;color:#fff;">View All Programs →</a>
+                                    <a href="/admissions/apply/apply-now" class="pu-sbtn" style="background:rgba(255,255,255,0.15);color:#fff;">Apply Now →</a>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </li>
+                <script>
+                var PU_SCHOOLS = {
+                    "engineering": {"label":"School of Engineering","depts":[
+                        {"s":"cse","l":"Computer Science (CSE)","i":"fa-laptop-code","c":"#0d3b2e"},
+                        {"s":"civil","l":"Civil Engineering (CE)","i":"fa-hard-hat","c":"#422006"},
+                        {"s":"eee","l":"Electrical & Electronic (EEE)","i":"fa-bolt","c":"#1e1b4b"}
+                    ]},
+                    "business": {"label":"School of Business Studies","depts":[
+                        {"s":"business-administration","l":"Business Administration","i":"fa-briefcase","c":"#0d2f54"}
+                    ]},
+                    "arts": {"label":"School of Arts and Social Science","depts":[
+                        {"s":"english","l":"Arts in English","i":"fa-book-open","c":"#1e3a5f"},
+                        {"s":"economics","l":"Economics","i":"fa-chart-line","c":"#0f2722"}
+                    ]},
+                    "law": {"label":"School of Law","depts":[
+                        {"s":"laws","l":"Law","i":"fa-balance-scale","c":"#1a0a2e"}
+                    ]}
+                };
+                (function(){
+                    var hideTimer=null;
+                    var f=document.createElement("div");
+                    f.id="pu-flyout";
+                    f.onmouseenter=function(){clearTimeout(hideTimer);};
+                    f.onmouseleave=function(){closeFly();};
+                    document.body.appendChild(f);
+                    function closeFly(){f.classList.remove("open");document.querySelectorAll(".pu-dept-a").forEach(function(a){a.classList.remove("active");});var li=document.getElementById("puAcadLi");if(li)li.classList.remove("pu-acad-force");}
+                    window.puFlySchoolShow=function(key){
+                        if(window.innerWidth<=991)return;
+                        clearTimeout(hideTimer);
+                        var li=document.getElementById("puAcadLi");if(li)li.classList.add("pu-acad-force");
+                        var school=PU_SCHOOLS[key];
+                        if(!school)return;
+                        var html='<div class="pu-flyout-title">'+school.label+'</div>';
+                        school.depts.forEach(function(d){html+='<a href="/academics/'+d.s+'"><i class="fas '+d.i+'" style="color:'+d.c+'"></i> '+d.l+'</a>';});
+                        f.innerHTML=html;
+                        var row=document.getElementById("pus-"+key);
+                        var rect=row.getBoundingClientRect();
+                        var top=rect.top+window.scrollY;
+                        var left=rect.right+8;
+                        if(rect.right+260>window.innerWidth){left=rect.left-260;}
+                        var maxTop=window.scrollY+window.innerHeight-(school.depts.length*34+42)-10;
+                        if(top>maxTop)top=maxTop;
+                        f.style.position="absolute";f.style.top=top+"px";f.style.left=left+"px";
+                        f.classList.add("open");
+                        document.querySelectorAll(".pu-dept-a").forEach(function(a){a.classList.remove("active");});
+                        row.querySelector(".pu-dept-a").classList.add("active");
+                    };
+                    window.puFlyHide=function(){hideTimer=setTimeout(closeFly,150);};
+                    window.puMobToggle=function(key,e){
+                        if(window.innerWidth>991)return;
+                        e.preventDefault();
+                        var sub=document.getElementById("mob-sub-"+key);
+                        var row=document.getElementById("pus-"+key);
+                        var open=sub&&sub.classList.contains("open");
+                        document.querySelectorAll(".pu-dept-sub-mob").forEach(function(s){s.classList.remove("open");});
+                        document.querySelectorAll(".pu-dept-a").forEach(function(a){a.classList.remove("mob-active");});
+                        if(!open&&sub){sub.classList.add("open");row.querySelector(".pu-dept-a").classList.add("mob-active");}
+                    };
+                })();
+                </script>
+
+
+
+                <!-- CAMPUS -->
+                <li class="nav-item dropdown d-none d-lg-block">
+                    <a class="nav-link dropdown-toggle" href="#">Campus</a>
+                    <ul class="dropdown-menu">
+                                                <li><a class="dropdown-item" href="/facilities/modern-library" ><i class="fas fa-book me-2"></i> Library</a></li>
+                                                <li><a class="dropdown-item" href="/facilities/computer-lab" ><i class="fas fa-desktop me-2"></i> Computer Lab</a></li>
+                                                <li><a class="dropdown-item" href="/facilities/sports-complex" ><i class="fas fa-running me-2"></i> Sports Complex</a></li>
+                                                <li><a class="dropdown-item" href="/facilities/medical-center" ><i class="fas fa-heartbeat me-2"></i> Medical Center</a></li>
+                                                <li><a class="dropdown-item" href="/facilities/cafeteria" ><i class="fas fa-utensils me-2"></i> Cafeteria</a></li>
+                                                <li><a class="dropdown-item" href="/facilities/transport-service" ><i class="fas fa-bus me-2"></i> Transport</a></li>
+                                                <li><a class="dropdown-item" href="/facilities/student-clubs" ><i class="fas fa-users me-2"></i> Student Clubs</a></li>
+                                                <li><a class="dropdown-item" href="/gallery" ><i class="fas fa-images me-2"></i> Gallery</a></li>
+                                                <li><a class="dropdown-item" href="/facilities/annual-festivals" ><i class="fas fa-star me-2"></i> Annual Festivals</a></li>
+                                            </ul>
+                </li>
+
+                <!-- RESEARCH -->
+                <li class="nav-item dropdown d-none d-lg-block">
+                    <a class="nav-link dropdown-toggle" href="#">Research</a>
+                    <ul class="dropdown-menu">
+                                                <li><a class="dropdown-item" href="/research/centers" ><i class="fas fa-microscope me-2"></i> Research Centers</a></li>
+                                                <li><a class="dropdown-item" href="https://puj.pu.edu.bd/index.php/puj/issue/view/2" ><i class="fas fa-book me-2"></i> Publications</a></li>
+                                                <li><a class="dropdown-item" href="/research/grants" ><i class="fas fa-hand-holding-usd me-2"></i> Research Grants</a></li>
+                                                <li><a class="dropdown-item" href="/research/projects" ><i class="fas fa-project-diagram me-2"></i> Ongoing Projects</a></li>
+                                                <li><a class="dropdown-item" href="https://puj.pu.edu.bd"  target="_blank" ><i class="fas fa-newspaper me-2"></i> PU Journal</a></li>
+                                            </ul>
+                </li>
+
+                <!-- INTERNATIONAL -->
+                <li class="nav-item dropdown d-none d-lg-block">
+                    <a class="nav-link dropdown-toggle" href="#">International</a>
+                    <ul class="dropdown-menu">
+                                                <li><a class="dropdown-item" href="/international/partners" ><i class="fas fa-handshake me-2"></i> Partner Universities</a></li>
+                                                <li><a class="dropdown-item" href="/international/exchange" ><i class="fas fa-exchange-alt me-2"></i> Exchange Programs</a></li>
+                                                <li><a class="dropdown-item" href="/international/students" ><i class="fas fa-globe me-2"></i> International Students</a></li>
+                                                <li><a class="dropdown-item" href="/international/office" ><i class="fas fa-building me-2"></i> International Office</a></li>
+                                            </ul>
+                </li>
+
+                <!-- FACILITIES -->
+                <li class="nav-item dropdown d-none d-lg-block">
+                    <a class="nav-link dropdown-toggle" href="#">Facilities</a>
+                    <ul class="dropdown-menu">
+                                                <li><a class="dropdown-item" href="/facilities/modern-library" ><i class="fas fa-book me-2"></i> Modern Library</a></li>
+                                                <li><a class="dropdown-item" href="/facilities/computer-lab" ><i class="fas fa-desktop me-2"></i> Computer Lab</a></li>
+                                                <li><a class="dropdown-item" href="/facilities/lab" ><i class="fas fa-flask me-2"></i> Laboratories</a></li>
+                                                <li><a class="dropdown-item" href="/facilities/auditorium" ><i class="fas fa-theater-masks me-2"></i> Auditorium</a></li>
+                                                <li><a class="dropdown-item" href="/facilities/mosque" ><i class="fas fa-mosque me-2"></i> Mosque</a></li>
+                                                <li><a class="dropdown-item" href="/facilities/sports-complex" ><i class="fas fa-running me-2"></i> Sports Complex</a></li>
+                                                <li><a class="dropdown-item" href="/facilities/medical-center" ><i class="fas fa-heartbeat me-2"></i> Medical Center</a></li>
+                                                <li><a class="dropdown-item" href="/facilities/cafeteria" ><i class="fas fa-utensils me-2"></i> Cafeteria</a></li>
+                                                <li><a class="dropdown-item" href="/facilities/transport-service" ><i class="fas fa-bus me-2"></i> Transport Service</a></li>
+                                                <li><a class="dropdown-item" href="/facilities/student-clubs" ><i class="fas fa-users me-2"></i> Student Clubs</a></li>
+                                                <li><a class="dropdown-item" href="/facilities/annual-festivals" ><i class="fas fa-star me-2"></i> Annual Festivals</a></li>
+                                            </ul>
+                </li>
+
+                <!-- ARCHIVE -->
+                <li class="nav-item dropdown d-none d-lg-block">
+                    <a class="nav-link dropdown-toggle" href="#">Archive</a>
+                    <ul class="dropdown-menu">
+                                                <li><a class="dropdown-item" href="https://pu.edu.bd/notices" ><i class="fas fa-bell me-2"></i> Notice Board</a></li>
+                                                <li><a class="dropdown-item" href="/events" ><i class="fas fa-calendar-alt me-2"></i> News &amp; Events</a></li>
+                                                <li><a class="dropdown-item" href="/blog" ><i class="fas fa-blog me-2"></i> Blog</a></li>
+                                                <li><a class="dropdown-item" href="/notices?view=media" ><i class="fas fa-newspaper me-2"></i> Media Presence</a></li>
+                                                <li><a class="dropdown-item" href="/gallery" ><i class="fas fa-images me-2"></i> Gallery</a></li>
+                                                <li><a class="dropdown-item" href="/alumni" ><i class="fas fa-user-graduate me-2"></i> Alumni</a></li>
+                                            </ul>
+                </li>
+
+                
+
+                
+                <li class="nav-item d-lg-none">
+                    <div class="mob-wrap">
+                        <div class="mob-header" onclick="mobT('m-about')">
+                            <span>About</span>
+                            <i class="fas fa-chevron-down mob-arr" id="arr-m-about"></i>
+                        </div>
+                        <div class="mob-panel" id="m-about">
+                                                        <div class="mob-sec" onclick="mobT('m-about-uni')"><i class="fas fa-university"></i> About University <i class="fas fa-chevron-down mob-arr-s" id="arr-m-about-uni"></i></div>
+                            <div class="mob-sub" id="m-about-uni">
+                                                                <a href="/about/vision-mission" class="mob-l"><i class="fas fa-chevron-right"></i> Vision &amp; Mission</a>
+                                                                <a href="/about/history" class="mob-l"><i class="fas fa-chevron-right"></i> History &amp; Heritage</a>
+                                                                <a href="/about/core-values" class="mob-l"><i class="fas fa-chevron-right"></i> Core Values</a>
+                                                                <a href="/about/accreditation" class="mob-l"><i class="fas fa-chevron-right"></i> Accreditation</a>
+                                                                <a href="/about/ranking" class="mob-l"><i class="fas fa-chevron-right"></i> University Ranking</a>
+                                                                <a href="/about/why-study-with-us" class="mob-l"><i class="fas fa-chevron-right"></i> Why Study With Us</a>
+                                                            </div>
+                            <div class="mob-sec" onclick="mobT('m-about-lead')"><i class="fas fa-users"></i> Leadership <i class="fas fa-chevron-down mob-arr-s" id="arr-m-about-lead"></i></div>
+                            <div class="mob-sub" id="m-about-lead">
+                                                                <a href="/about/chancellor" class="mob-l"><i class="fas fa-chevron-right"></i> Chancellor</a>
+                                                                <a href="/about/vice-chancellor" class="mob-l"><i class="fas fa-chevron-right"></i> Vice Chancellor</a>
+                                                                <a href="/about/administration" class="mob-l"><i class="fas fa-chevron-right"></i> Administration</a>
+                                                                <a href="/about/board-of-trustees" class="mob-l"><i class="fas fa-chevron-right"></i> Board of Trustees</a>
+                                                                <a href="/about/syndicate" class="mob-l"><i class="fas fa-chevron-right"></i> Syndicate</a>
+                                                            </div>
+                            <div class="mob-sec" onclick="mobT('m-about-pol')"><i class="fas fa-file-alt"></i> Policies & Reports <i class="fas fa-chevron-down mob-arr-s" id="arr-m-about-pol"></i></div>
+                            <div class="mob-sub" id="m-about-pol">
+                                                                <a href="/about/annual-report" class="mob-l"><i class="fas fa-chevron-right"></i> Annual Report</a>
+                                                                <a href="/about/policies" class="mob-l"><i class="fas fa-chevron-right"></i> University Policies</a>
+                                                                <a href="/about/iqac" class="mob-l"><i class="fas fa-chevron-right"></i> IQAC</a>
+                                                                <a href="/about/ugc" class="mob-l"><i class="fas fa-chevron-right"></i> UGC Compliance</a>
+                                                                <a href="/about/disclosure" class="mob-l"><i class="fas fa-chevron-right"></i> Disclosure</a>
+                                                            </div>
+                        </div>
+                    </div>
+                </li>
+
+                
+                <li class="nav-item d-lg-none">
+                    <div class="mob-wrap">
+                        <div class="mob-header" onclick="mobT('m-admissions')">
+                            <span>Admissions</span>
+                            <i class="fas fa-chevron-down mob-arr" id="arr-m-admissions"></i>
+                        </div>
+                        <div class="mob-panel" id="m-admissions">
+                                                        <div class="mob-sec" onclick="mobT('m-adm-apply')"><i class="fas fa-user-plus"></i> How to Apply <i class="fas fa-chevron-down mob-arr-s" id="arr-m-adm-apply"></i></div>
+                            <div class="mob-sub" id="m-adm-apply">
+                                                                <a href="/admissions/apply/apply-now" class="mob-l"><i class="fas fa-chevron-right"></i> Apply Now</a>
+                                                                <a href="/admissions/apply/requirements" class="mob-l"><i class="fas fa-chevron-right"></i> Admission Requirements</a>
+                                                                <a href="/admissions/apply/procedure" class="mob-l"><i class="fas fa-chevron-right"></i> Admission Procedure</a>
+                                                                <a href="/admissions/apply/academic-calendar" class="mob-l"><i class="fas fa-chevron-right"></i> Academic Calendar</a>
+                                                                <a href="/admissions/apply/faq" class="mob-l"><i class="fas fa-chevron-right"></i> Admission FAQ</a>
+                                                                <a href="/bachelor" class="mob-l"><i class="fas fa-chevron-right"></i> Apply for Bachelor/Honor&#039;s</a>
+                                                                <a href="/masters" class="mob-l"><i class="fas fa-chevron-right"></i> Apply for Masters</a>
+                                                                <a href="/weekend-program" class="mob-l"><i class="fas fa-chevron-right"></i> Apply for Weekend Program</a>
+                                                            </div>
+                            <div class="mob-sec" onclick="mobT('m-adm-fees')"><i class="fas fa-money-bill"></i> Fees & Aid <i class="fas fa-chevron-down mob-arr-s" id="arr-m-adm-fees"></i></div>
+                            <div class="mob-sub" id="m-adm-fees">
+                                                                <a href="/admissions/apply/tuition-fee" class="mob-l"><i class="fas fa-chevron-right"></i> Tuition Fee &amp; Waiver</a>
+                                                                <a href="/admissions/apply/credit-transfer" class="mob-l"><i class="fas fa-chevron-right"></i> Credit Transfer Policy</a>
+                                                                <a href="/admissions/apply/scholarship" class="mob-l"><i class="fas fa-chevron-right"></i> Scholarship &amp; Financial Aid</a>
+                                                                <a href="/admissions/apply/admission-team" class="mob-l"><i class="fas fa-chevron-right"></i> Admission Team</a>
+                                                                <a href="/admissions/apply/programs" class="mob-l"><i class="fas fa-chevron-right"></i> Programs Offering</a>
+                                                            </div>
+                        </div>
+                    </div>
+                </li>
+
+                
+                <li class="nav-item d-lg-none">
+                    <div class="mob-wrap">
+                        <div class="mob-header" onclick="mobT('m-admin')">
+                            <span>Administration</span>
+                            <i class="fas fa-chevron-down mob-arr" id="arr-m-admin"></i>
+                        </div>
+                        <div class="mob-panel" id="m-admin">
+                                                        <div class="mob-sec" onclick="mobT('m-adm-lead')"><i class="fas fa-user-tie"></i> Leadership <i class="fas fa-chevron-down mob-arr-s" id="arr-m-adm-lead"></i></div>
+                            <div class="mob-sub" id="m-adm-lead">
+                                                                <a href="/about/vice-chancellor" class="mob-l"><i class="fas fa-chevron-right"></i> Vice Chancellor</a>
+                                                                <a href="/administration/treasurer" class="mob-l"><i class="fas fa-chevron-right"></i> Treasurer</a>
+                                                                <a href="/about/syndicate" class="mob-l"><i class="fas fa-chevron-right"></i> Syndicate Members</a>
+                                                                <a href="/administration/academic-council" class="mob-l"><i class="fas fa-chevron-right"></i> Academic Council</a>
+                                                                <a href="/administration/dean-of-faculties" class="mob-l"><i class="fas fa-chevron-right"></i> Dean of Faculties</a>
+                                                                <a href="/administration/proctorial-body" class="mob-l"><i class="fas fa-chevron-right"></i> Proctorial Body</a>
+                                                            </div>
+                            <div class="mob-sec" onclick="mobT('m-adm-offices')"><i class="fas fa-building"></i> Offices <i class="fas fa-chevron-down mob-arr-s" id="arr-m-adm-offices"></i></div>
+                            <div class="mob-sub" id="m-adm-offices">
+                                                                <a href="/administration/registrar" class="mob-l"><i class="fas fa-chevron-right"></i> Office of the Registrar</a>
+                                                                <a href="/about/board-of-trustees" class="mob-l"><i class="fas fa-chevron-right"></i> Board of Trustees</a>
+                                                                <a href="/administration/hr" class="mob-l"><i class="fas fa-chevron-right"></i> Human Resource Management</a>
+                                                                <a href="/administration/controller-of-examinations" class="mob-l"><i class="fas fa-chevron-right"></i> Controller of Examinations</a>
+                                                                <a href="/about/administration" class="mob-l"><i class="fas fa-chevron-right"></i> Administration Overview</a>
+                                                                <a href="/administration/finance-accounts" class="mob-l"><i class="fas fa-chevron-right"></i> Finance &amp; Accounts</a>
+                                                                <a href="/about/chancellor" class="mob-l"><i class="fas fa-chevron-right"></i> Chancellor</a>
+                                                                <a href="/administration/admission-promotion-team" class="mob-l"><i class="fas fa-chevron-right"></i> Admission &amp; Promotion Team</a>
+                                                                <a href="/administration/student-affairs" class="mob-l"><i class="fas fa-chevron-right"></i> Student Affairs</a>
+                                                                <a href="/administration/admin-logistics" class="mob-l"><i class="fas fa-chevron-right"></i> Admin &amp; Logistics</a>
+                                                                <a href="/administration/ict-office" class="mob-l"><i class="fas fa-chevron-right"></i> IT Office</a>
+                                                                <a href="/administration/library" class="mob-l"><i class="fas fa-chevron-right"></i> Office of the Library</a>
+                                                            </div>
+                        </div>
+                    </div>
+                </li>
+
+                
+                <li class="nav-item d-lg-none">
+                    <div class="mob-wrap">
+                        <div class="mob-header" onclick="mobT('m-academics')">
+                            <span>Academics</span>
+                            <i class="fas fa-chevron-down mob-arr" id="arr-m-academics"></i>
+                        </div>
+                        <div class="mob-panel" id="m-academics">
+                            
+                            <div class="mob-sec" onclick="mobT('m-ac-programs')"><i class="fas fa-graduation-cap"></i> Programs <i class="fas fa-chevron-down mob-arr-s" id="arr-m-ac-programs"></i></div>
+                            <div class="mob-sub" id="m-ac-programs">
+                                                                <a href="/academics/business-administration/programs#bba" class="mob-l"><i class="fas fa-chevron-right"></i> Undergraduate</a>
+                                                                <a href="/academics/business-administration/programs#mba" class="mob-l"><i class="fas fa-chevron-right"></i> Post Graduate</a>
+                                                                <a href="/academics/business-administration/programs#emba" class="mob-l"><i class="fas fa-chevron-right"></i> Executive Programs</a>
+                                                                <a href="/academics/programs" class="mob-l"><i class="fas fa-chevron-right"></i> All Programs</a>
+                                                                <a href="/academics/certificate" class="mob-l"><i class="fas fa-chevron-right"></i> Certificate</a>
+                                                            </div>
+                            
+                            <div class="mob-sec" onclick="mobT('m-ac-resources')"><i class="fas fa-calendar-alt"></i> Resources <i class="fas fa-chevron-down mob-arr-s" id="arr-m-ac-resources"></i></div>
+                            <div class="mob-sub" id="m-ac-resources">
+                                                                <a href="/academics/calendar" class="mob-l"><i class="fas fa-chevron-right"></i> Academic Calendar</a>
+                                                                <a href="/results" class="mob-l"><i class="fas fa-chevron-right"></i> Results</a>
+                                                                <a href="/notices" class="mob-l"><i class="fas fa-chevron-right"></i> Notice Board</a>
+                                                                <a href="/library" class="mob-l"><i class="fas fa-chevron-right"></i> E-Library</a>
+                                                                <a href="/student-portal" class="mob-l"><i class="fas fa-chevron-right"></i> Student Portal</a>
+                                                            </div>
+                            
+                            <div class="mob-sec" onclick="mobT('m-ac-depts')"><i class="fas fa-building"></i> Departments <i class="fas fa-chevron-down mob-arr-s" id="arr-m-ac-depts"></i></div>
+                            <div class="mob-sub" id="m-ac-depts">
+                                <div class="mob-school-label"><i class="fas fa-drafting-compass"></i> School of Engineering</div>
+                                <div class="mob-dept-item">
+                                    <div class="mob-dept-header" onclick="mobT('m-dept-cse')">
+                                        <i class="fas fa-laptop-code" style="color:#dd5928;width:13px;font-size:10px;"></i>
+                                        <span>Computer Science (CSE)</span>
+                                        <i class="fas fa-chevron-down mob-arr-s" id="arr-m-dept-cse" style="margin-left:auto;"></i>
+                                    </div>
+                                    <div class="mob-sub" id="m-dept-cse">
+                                        <a href="/academics/cse" class="mob-l"><i class="fas fa-home"></i> Department Home</a>
+                                        <a href="/academics/cse#faculty" class="mob-l"><i class="fas fa-users"></i> Faculty Members</a>
+                                        <a href="/academics/cse/programs" class="mob-l"><i class="fas fa-graduation-cap"></i> Programs</a>
+                                        <a href="/academics/cse/curriculum" class="mob-l"><i class="fas fa-file-alt"></i> Curriculum</a>
+                                        <a href="/academics/cse/notices" class="mob-l"><i class="fas fa-bell"></i> Notice Board</a>
+                                        <a href="/academics/cse/gallery" class="mob-l"><i class="fas fa-images"></i> Gallery</a>
+                                        <a href="/academics/cse/mou-partners" class="mob-l"><i class="fas fa-handshake"></i> MOU Partners</a>
+                                    </div>
+                                </div>
+                                <div class="mob-dept-item">
+                                    <div class="mob-dept-header" onclick="mobT('m-dept-civil')">
+                                        <i class="fas fa-hard-hat" style="color:#dd5928;width:13px;font-size:10px;"></i>
+                                        <span>Civil Engineering (CE)</span>
+                                        <i class="fas fa-chevron-down mob-arr-s" id="arr-m-dept-civil" style="margin-left:auto;"></i>
+                                    </div>
+                                    <div class="mob-sub" id="m-dept-civil">
+                                        <a href="/academics/civil" class="mob-l"><i class="fas fa-home"></i> Department Home</a>
+                                        <a href="/academics/civil#faculty" class="mob-l"><i class="fas fa-users"></i> Faculty Members</a>
+                                        <a href="/academics/civil/programs" class="mob-l"><i class="fas fa-graduation-cap"></i> Programs</a>
+                                        <a href="/academics/civil/curriculum" class="mob-l"><i class="fas fa-file-alt"></i> Curriculum</a>
+                                        <a href="/academics/civil/notices" class="mob-l"><i class="fas fa-bell"></i> Notice Board</a>
+                                        <a href="/academics/civil/gallery" class="mob-l"><i class="fas fa-images"></i> Gallery</a>
+                                        <a href="/academics/civil/mou-partners" class="mob-l"><i class="fas fa-handshake"></i> MOU Partners</a>
+                                    </div>
+                                </div>
+                                <div class="mob-dept-item">
+                                    <div class="mob-dept-header" onclick="mobT('m-dept-eee')">
+                                        <i class="fas fa-bolt" style="color:#dd5928;width:13px;font-size:10px;"></i>
+                                        <span>Electrical & Electronic (EEE)</span>
+                                        <i class="fas fa-chevron-down mob-arr-s" id="arr-m-dept-eee" style="margin-left:auto;"></i>
+                                    </div>
+                                    <div class="mob-sub" id="m-dept-eee">
+                                        <a href="/academics/eee" class="mob-l"><i class="fas fa-home"></i> Department Home</a>
+                                        <a href="/academics/eee#faculty" class="mob-l"><i class="fas fa-users"></i> Faculty Members</a>
+                                        <a href="/academics/eee/programs" class="mob-l"><i class="fas fa-graduation-cap"></i> Programs</a>
+                                        <a href="/academics/eee/curriculum" class="mob-l"><i class="fas fa-file-alt"></i> Curriculum</a>
+                                        <a href="/academics/eee/notices" class="mob-l"><i class="fas fa-bell"></i> Notice Board</a>
+                                        <a href="/academics/eee/gallery" class="mob-l"><i class="fas fa-images"></i> Gallery</a>
+                                        <a href="/academics/eee/mou-partners" class="mob-l"><i class="fas fa-handshake"></i> MOU Partners</a>
+                                    </div>
+                                </div>
+
+                                <div class="mob-school-label"><i class="fas fa-briefcase"></i> School of Business Studies</div>
+                                <div class="mob-dept-item">
+                                    <div class="mob-dept-header" onclick="mobT('m-dept-bba')">
+                                        <i class="fas fa-briefcase" style="color:#dd5928;width:13px;font-size:10px;"></i>
+                                        <span>Business Administration</span>
+                                        <i class="fas fa-chevron-down mob-arr-s" id="arr-m-dept-bba" style="margin-left:auto;"></i>
+                                    </div>
+                                    <div class="mob-sub" id="m-dept-bba">
+                                        <a href="/academics/business-administration" class="mob-l"><i class="fas fa-home"></i> Department Home</a>
+                                        <a href="/academics/business-administration#faculty" class="mob-l"><i class="fas fa-users"></i> Faculty Members</a>
+                                        <a href="/academics/business-administration/programs" class="mob-l"><i class="fas fa-graduation-cap"></i> Programs</a>
+                                        <a href="/academics/business-administration/curriculum" class="mob-l"><i class="fas fa-file-alt"></i> Curriculum</a>
+                                        <a href="/academics/business-administration/notices" class="mob-l"><i class="fas fa-bell"></i> Notice Board</a>
+                                        <a href="/academics/business-administration/gallery" class="mob-l"><i class="fas fa-images"></i> Gallery</a>
+                                        <a href="/academics/business-administration/mou-partners" class="mob-l"><i class="fas fa-handshake"></i> MOU Partners</a>
+                                    </div>
+                                </div>
+
+                                <div class="mob-school-label"><i class="fas fa-palette"></i> School of Arts and Social Science</div>
+                                <div class="mob-dept-item">
+                                    <div class="mob-dept-header" onclick="mobT('m-dept-english')">
+                                        <i class="fas fa-book-open" style="color:#dd5928;width:13px;font-size:10px;"></i>
+                                        <span>Arts in English</span>
+                                        <i class="fas fa-chevron-down mob-arr-s" id="arr-m-dept-english" style="margin-left:auto;"></i>
+                                    </div>
+                                    <div class="mob-sub" id="m-dept-english">
+                                        <a href="/academics/english" class="mob-l"><i class="fas fa-home"></i> Department Home</a>
+                                        <a href="/academics/english#faculty" class="mob-l"><i class="fas fa-users"></i> Faculty Members</a>
+                                        <a href="/academics/english/programs" class="mob-l"><i class="fas fa-graduation-cap"></i> Programs</a>
+                                        <a href="/academics/english/curriculum" class="mob-l"><i class="fas fa-file-alt"></i> Curriculum</a>
+                                        <a href="/academics/english/notices" class="mob-l"><i class="fas fa-bell"></i> Notice Board</a>
+                                        <a href="/academics/english/gallery" class="mob-l"><i class="fas fa-images"></i> Gallery</a>
+                                        <a href="/academics/english/mou-partners" class="mob-l"><i class="fas fa-handshake"></i> MOU Partners</a>
+                                    </div>
+                                </div>
+                                <div class="mob-dept-item">
+                                    <div class="mob-dept-header" onclick="mobT('m-dept-econ')">
+                                        <i class="fas fa-chart-line" style="color:#dd5928;width:13px;font-size:10px;"></i>
+                                        <span>Economics</span>
+                                        <i class="fas fa-chevron-down mob-arr-s" id="arr-m-dept-econ" style="margin-left:auto;"></i>
+                                    </div>
+                                    <div class="mob-sub" id="m-dept-econ">
+                                        <a href="/academics/economics" class="mob-l"><i class="fas fa-home"></i> Department Home</a>
+                                        <a href="/academics/economics#faculty" class="mob-l"><i class="fas fa-users"></i> Faculty Members</a>
+                                        <a href="/academics/economics/programs" class="mob-l"><i class="fas fa-graduation-cap"></i> Programs</a>
+                                        <a href="/academics/economics/curriculum" class="mob-l"><i class="fas fa-file-alt"></i> Curriculum</a>
+                                        <a href="/academics/economics/notices" class="mob-l"><i class="fas fa-bell"></i> Notice Board</a>
+                                        <a href="/academics/economics/gallery" class="mob-l"><i class="fas fa-images"></i> Gallery</a>
+                                        <a href="/academics/economics/mou-partners" class="mob-l"><i class="fas fa-handshake"></i> MOU Partners</a>
+                                    </div>
+                                </div>
+
+                                <div class="mob-school-label"><i class="fas fa-balance-scale"></i> School of Law</div>
+                                <div class="mob-dept-item">
+                                    <div class="mob-dept-header" onclick="mobT('m-dept-laws')">
+                                        <i class="fas fa-balance-scale" style="color:#dd5928;width:13px;font-size:10px;"></i>
+                                        <span>Law</span>
+                                        <i class="fas fa-chevron-down mob-arr-s" id="arr-m-dept-laws" style="margin-left:auto;"></i>
+                                    </div>
+                                    <div class="mob-sub" id="m-dept-laws">
+                                        <a href="/academics/laws" class="mob-l"><i class="fas fa-home"></i> Department Home</a>
+                                        <a href="/academics/laws#faculty" class="mob-l"><i class="fas fa-users"></i> Faculty Members</a>
+                                        <a href="/academics/laws/programs" class="mob-l"><i class="fas fa-graduation-cap"></i> Programs</a>
+                                        <a href="/academics/laws/curriculum" class="mob-l"><i class="fas fa-file-alt"></i> Curriculum</a>
+                                        <a href="/academics/laws/notices" class="mob-l"><i class="fas fa-bell"></i> Notice Board</a>
+                                        <a href="/academics/laws/gallery" class="mob-l"><i class="fas fa-images"></i> Gallery</a>
+                                        <a href="/academics/laws/mou-partners" class="mob-l"><i class="fas fa-handshake"></i> MOU Partners</a>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mob-sec" onclick="mobT('m-ac-quick')"><i class="fas fa-bolt"></i> Quick Access <i class="fas fa-chevron-down mob-arr-s" id="arr-m-ac-quick"></i></div>
+                            <div class="mob-sub" id="m-ac-quick">
+                                                                <a href="/notices" class="mob-l"><i class="fas fa-bell"></i> Notice Board</a>
+                                                                <a href="/results" class="mob-l"><i class="fas fa-poll"></i> Results</a>
+                                                                <a href="/student-portal" class="mob-l"><i class="fas fa-user-graduate"></i> Student Portal</a>
+                                                                <a href="/library" class="mob-l"><i class="fas fa-book"></i> E-Library</a>
+                                                                <a href="/alumni" class="mob-l"><i class="fas fa-award"></i> Alumni</a>
+                                                                <a href="/contact" class="mob-l"><i class="fas fa-phone"></i> Contact</a>
+                                                            </div>
+                        </div>
+                    </div>
+                </li>
+
+                
+                <li class="nav-item d-lg-none">
+                    <div class="mob-wrap">
+                        <div class="mob-header" onclick="mobT('m-campus')">
+                            <span>Campus</span>
+                            <i class="fas fa-chevron-down mob-arr" id="arr-m-campus"></i>
+                        </div>
+                        <div class="mob-panel" id="m-campus">
+                                                        <a href="/facilities/modern-library" class="mob-l"><i class="fas fa-book"></i> Library</a>
+                                                        <a href="/facilities/computer-lab" class="mob-l"><i class="fas fa-desktop"></i> Computer Lab</a>
+                                                        <a href="/facilities/sports-complex" class="mob-l"><i class="fas fa-running"></i> Sports Complex</a>
+                                                        <a href="/facilities/medical-center" class="mob-l"><i class="fas fa-heartbeat"></i> Medical Center</a>
+                                                        <a href="/facilities/cafeteria" class="mob-l"><i class="fas fa-utensils"></i> Cafeteria</a>
+                                                        <a href="/facilities/transport-service" class="mob-l"><i class="fas fa-bus"></i> Transport</a>
+                                                        <a href="/facilities/student-clubs" class="mob-l"><i class="fas fa-users"></i> Student Clubs</a>
+                                                        <a href="/gallery" class="mob-l"><i class="fas fa-images"></i> Gallery</a>
+                                                        <a href="/facilities/annual-festivals" class="mob-l"><i class="fas fa-star"></i> Annual Festivals</a>
+                                                    </div>
+                    </div>
+                </li>
+
+                
+                <li class="nav-item d-lg-none">
+                    <div class="mob-wrap">
+                        <div class="mob-header" onclick="mobT('m-research')">
+                            <span>Research</span>
+                            <i class="fas fa-chevron-down mob-arr" id="arr-m-research"></i>
+                        </div>
+                        <div class="mob-panel" id="m-research">
+                                                        <a href="/research/centers" class="mob-l"><i class="fas fa-microscope"></i> Research Centers</a>
+                                                        <a href="https://puj.pu.edu.bd/index.php/puj/issue/view/2" class="mob-l"><i class="fas fa-book"></i> Publications</a>
+                                                        <a href="/research/grants" class="mob-l"><i class="fas fa-hand-holding-usd"></i> Research Grants</a>
+                                                        <a href="/research/projects" class="mob-l"><i class="fas fa-project-diagram"></i> Ongoing Projects</a>
+                                                        <a href="https://puj.pu.edu.bd" class="mob-l"><i class="fas fa-newspaper"></i> PU Journal</a>
+                                                    </div>
+                    </div>
+                </li>
+
+                
+                <li class="nav-item d-lg-none">
+                    <div class="mob-wrap">
+                        <div class="mob-header" onclick="mobT('m-intl')">
+                            <span>International</span>
+                            <i class="fas fa-chevron-down mob-arr" id="arr-m-intl"></i>
+                        </div>
+                        <div class="mob-panel" id="m-intl">
+                                                        <a href="/international/partners" class="mob-l"><i class="fas fa-handshake"></i> Partner Universities</a>
+                                                        <a href="/international/exchange" class="mob-l"><i class="fas fa-exchange-alt"></i> Exchange Programs</a>
+                                                        <a href="/international/students" class="mob-l"><i class="fas fa-globe"></i> International Students</a>
+                                                        <a href="/international/office" class="mob-l"><i class="fas fa-building"></i> International Office</a>
+                                                    </div>
+                    </div>
+                </li>
+
+                
+                <li class="nav-item d-lg-none">
+                    <div class="mob-wrap">
+                        <div class="mob-header" onclick="mobT('m-facilities')">
+                            <span>Facilities</span>
+                            <i class="fas fa-chevron-down mob-arr" id="arr-m-facilities"></i>
+                        </div>
+                        <div class="mob-panel" id="m-facilities">
+                                                        <a href="/facilities/modern-library" class="mob-l"><i class="fas fa-book"></i> Modern Library</a>
+                                                        <a href="/facilities/computer-lab" class="mob-l"><i class="fas fa-desktop"></i> Computer Lab</a>
+                                                        <a href="/facilities/lab" class="mob-l"><i class="fas fa-flask"></i> Laboratories</a>
+                                                        <a href="/facilities/auditorium" class="mob-l"><i class="fas fa-theater-masks"></i> Auditorium</a>
+                                                        <a href="/facilities/mosque" class="mob-l"><i class="fas fa-mosque"></i> Mosque</a>
+                                                        <a href="/facilities/sports-complex" class="mob-l"><i class="fas fa-running"></i> Sports Complex</a>
+                                                        <a href="/facilities/medical-center" class="mob-l"><i class="fas fa-heartbeat"></i> Medical Center</a>
+                                                        <a href="/facilities/cafeteria" class="mob-l"><i class="fas fa-utensils"></i> Cafeteria</a>
+                                                        <a href="/facilities/transport-service" class="mob-l"><i class="fas fa-bus"></i> Transport Service</a>
+                                                        <a href="/facilities/student-clubs" class="mob-l"><i class="fas fa-users"></i> Student Clubs</a>
+                                                        <a href="/facilities/annual-festivals" class="mob-l"><i class="fas fa-star"></i> Annual Festivals</a>
+                                                    </div>
+                    </div>
+                </li>
+
+                
+                <li class="nav-item d-lg-none">
+                    <div class="mob-wrap">
+                        <div class="mob-header" onclick="mobT('m-archive')">
+                            <span>Archive</span>
+                            <i class="fas fa-chevron-down mob-arr" id="arr-m-archive"></i>
+                        </div>
+                        <div class="mob-panel" id="m-archive">
+                                                        <a href="https://pu.edu.bd/notices" class="mob-l"><i class="fas fa-bell"></i> Notice Board</a>
+                                                        <a href="/events" class="mob-l"><i class="fas fa-calendar-alt"></i> News &amp; Events</a>
+                                                        <a href="/blog" class="mob-l"><i class="fas fa-blog"></i> Blog</a>
+                                                        <a href="/notices?view=media" class="mob-l"><i class="fas fa-newspaper"></i> Media Presence</a>
+                                                        <a href="/gallery" class="mob-l"><i class="fas fa-images"></i> Gallery</a>
+                                                        <a href="/alumni" class="mob-l"><i class="fas fa-user-graduate"></i> Alumni</a>
+                                                    </div>
+                    </div>
+                </li>
+
+                <style>
+                /* ── MOBILE MENU STYLES ── */
+                @media(max-width:991px){
+                    /* Hide desktop nav items on mobile */
+                    .navbar-nav > .nav-item:not(.d-lg-none):not(.d-none) { display:none !important; }
+                    .mob-wrap{border-bottom:1px solid rgba(255,255,255,0.08);}
+                    .mob-dept-item{border-bottom:1px solid rgba(255,255,255,0.05);}
+                    .mob-school-label{display:flex;align-items:center;gap:7px;padding:10px 24px 5px;font-size:10.5px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;color:#dd5928;opacity:0.9;}
+                    .mob-school-label i{font-size:10px;}
+                    .mob-dept-header{display:flex;align-items:center;gap:8px;padding:10px 48px;font-size:13px;font-weight:600;color:rgba(255,255,255,0.8);cursor:pointer;transition:background 0.15s;}
+                    .mob-dept-header:hover{background:rgba(255,255,255,0.04);}
+                    .mob-dept-header span{flex:1;}
+                    .mob-header{
+                        display:flex;align-items:center;justify-content:space-between;
+                        padding:13px 20px;color:#fff;font-size:14px;font-weight:600;
+                        cursor:pointer;width:100%;background:transparent;border:none;
+                        font-family:inherit;
+                    }
+                    .mob-header:hover{background:rgba(255,255,255,0.05);}
+                    .mob-panel{max-height:0;overflow:hidden;transition:max-height 0.35s cubic-bezier(0.4,0,0.2,1);background:rgba(255,255,255,0.04);}
+                    .mob-panel.open{max-height:2000px;}
+                    .mob-sec{
+                        display:flex;align-items:center;gap:8px;
+                        padding:11px 24px;font-size:12.5px;font-weight:700;
+                        color:rgba(255,255,255,0.85);cursor:pointer;
+                        border-bottom:1px solid rgba(255,255,255,0.07);
+                    }
+                    .mob-sec:hover{background:rgba(255,255,255,0.05);}
+                    .mob-sec > i:first-child{color:#dd5928;font-size:12px;width:14px;}
+                    .mob-arr{font-size:11px;transition:transform 0.25s;color:rgba(255,255,255,0.6);}
+                    .mob-arr-s{font-size:10px;transition:transform 0.25s;color:rgba(255,255,255,0.4);margin-left:auto;}
+                    .mob-arr.open,.mob-arr-s.open{transform:rotate(180deg);}
+                    .mob-sub{max-height:0;overflow:hidden;transition:max-height 0.3s cubic-bezier(0.4,0,0.2,1);background:rgba(255,255,255,0.03);}
+                    .mob-sub.open{max-height:1000px;}
+                    .mob-l{
+                        display:flex;align-items:center;gap:8px;
+                        padding:9px 36px;font-size:13px;color:rgba(255,255,255,0.75);
+                        text-decoration:none;border-bottom:1px solid rgba(255,255,255,0.05);
+                        transition:all 0.15s;
+                    }
+                    .mob-l:hover{color:#fff;padding-left:40px;background:rgba(255,255,255,0.05);}
+                    .mob-l i{color:#dd5928;font-size:10px;width:13px;}
+                }
+                </style>
+
+                <script>
+                function mobT(id){
+                    var el=document.getElementById(id);
+                    var arr=document.getElementById('arr-'+id);
+                    if(!el)return;
+                    var open=el.classList.contains('open');
+                    el.classList.toggle('open',!open);
+                    if(arr)arr.classList.toggle('open',!open);
+                }
+                </script>
+
+            </ul>
+        </div>
+    </div>
+</nav>
+
+
+
+
+
+
+<style>
+.pb-text-content img { max-width: 100%; height: auto; border-radius: 8px; margin: 8px 0; display: block; }
+.pb-text-content iframe { max-width: 100%; }
+.pb-text-content a { color: var(--primary); text-decoration: underline; }
+.pb-text-content h1, .pb-text-content h2, .pb-text-content h3 { font-family: 'Playfair Display', serif; font-weight: 700; margin: 16px 0 12px; }
+.pb-text-content blockquote { border-left: 4px solid var(--primary); padding-left: 16px; color: #64748b; font-style: italic; margin: 16px 0; }
+.pb-text-content ul, .pb-text-content ol { padding-left: 24px; }
+
+/* Page Builder Buttons */
+.pb-btn { padding: 10px 28px; border-radius: 8px; font-weight: 600; text-decoration: none !important; display: inline-block; transition: all 0.3s ease; border: 2px solid transparent; }
+.pb-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.15); text-decoration: none !important; }
+
+.pb-btn-primary { background: var(--primary); color: #fff !important; }
+.pb-btn-primary:hover { background: #0d2f54; color: #fff !important; }
+
+.pb-btn-secondary { background: var(--secondary); color: #fff !important; }
+.pb-btn-secondary:hover { background: #7a1619; color: #fff !important; }
+
+.pb-btn-outline { background: transparent; color: var(--primary) !important; border-color: var(--primary); }
+.pb-btn-outline:hover { background: var(--primary); color: #fff !important; }
+
+.pb-btn-danger { background: #dc2626; color: #fff !important; }
+.pb-btn-danger:hover { background: #991b1b; color: #fff !important; }
+
+.pb-btn-success { background: #16a34a; color: #fff !important; }
+.pb-btn-success:hover { background: #15803d; color: #fff !important; }
+</style>
+
+
+<div style="position:relative;background:linear-gradient(135deg,#0d2f54 0%,#14467c 60%,#1a5a9e 100%);padding:100px 0 80px;overflow:hidden;">
+    
+        
+    <div style="position:absolute;top:-60px;right:-60px;width:280px;height:280px;border-radius:50%;background:rgba(255,255,255,0.04);pointer-events:none;"></div>
+    <div style="position:absolute;bottom:-40px;left:-40px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,0.04);pointer-events:none;"></div>
+    <div class="container-xl text-center text-white" style="position:relative;z-index:1;">
+        
+                <div style="width:72px;height:72px;background:rgba(255,255,255,0.15);border-radius:20px;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;backdrop-filter:blur(10px);">
+            <i class="fas fa-desktop" style="font-size:1.8rem;color:#fff;"></i>
+        </div>
+        <h1 style="font-family:'Playfair Display',serif;font-size:clamp(1.8rem,4vw,3rem);font-weight:700;margin-bottom:14px;text-shadow:0 2px 8px rgba(0,0,0,0.2);">computer-lab</h1>
+                <p style="font-size:1.05rem;opacity:0.88;max-width:600px;margin:0 auto 20px;line-height:1.7;">Computer Lab</p>
+                <nav>
+            <ol class="breadcrumb justify-content-center mb-0" style="background:none;padding:0;">
+                <li class="breadcrumb-item"><a href="/" style="color:rgba(255,255,255,0.7);text-decoration:none;"><i class="fas fa-home me-1"></i>Home</a></li>
+                                <li class="breadcrumb-item"><a href="/facilities" style="color:rgba(255,255,255,0.7);text-decoration:none;">Facilities</a></li>
+                                <li class="breadcrumb-item active" style="color:#dd5928;">computer-lab</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+
+
+<style>
+/* ===== Page Sections ===== */
+.pb-section { padding: 60px 0; }
+.pb-section-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #dd5928; margin-bottom: 6px; display: block; }
+.pb-section-title { font-family: 'Playfair Display', serif; font-size: clamp(1.4rem, 2.5vw, 2rem); font-weight: 700; margin-bottom: 12px; color: #0d2f54; }
+.pb-section-subtitle { font-size: 0.95rem; color: #64748b; margin-bottom: 20px; line-height: 1.7; }
+.pb-section-divider { width: 50px; height: 3px; background: #dd5928; border-radius: 2px; margin-bottom: 24px; }
+.pb-content { font-size: 0.95rem; line-height: 1.85; color: #374151; }
+.pb-content p { margin-bottom: 14px; }
+.pb-content h5 { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 700; color: #0d2f54; margin: 20px 0 12px; }
+.pb-content ul { padding-left: 0; list-style: none; margin: 0; }
+.pb-content ul li { padding: 9px 0 9px 32px; position: relative; border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; }
+.pb-content ul li:last-child { border-bottom: none; }
+.pb-content ul li::before { content: '\f00c'; font-family: 'Font Awesome 6 Free'; font-weight: 900; position: absolute; left: 0; color: #14467c; font-size: 0.75rem; top: 12px; }
+.pb-content table { width: 100%; border-collapse: collapse; margin-top: 16px; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+.pb-content table th { background: #14467c; color: #fff; padding: 12px 16px; font-size: 0.85rem; text-align: left; }
+.pb-content table td { padding: 10px 16px; font-size: 0.85rem; border-bottom: 1px solid #e2e8f0; }
+.pb-content table tr:nth-child(even) td { background: #f8fafc; }
+.pb-content table tr:hover td { background: #f0f9ff; }
+.pb-content a { color: #14467c; }
+.pb-section-img { width: 100%; border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.12); }
+
+/* ===== Sidebar ===== */
+.pb-sidebar-card { background: #fff; border-radius: 16px; padding: 0; border: 1px solid #e2e8f0; overflow: hidden; margin-bottom: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.05); }
+.pb-sidebar-header { background: linear-gradient(135deg, #0d2f54, #14467c); color: #fff; padding: 14px 20px; font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.pb-sidebar-header i { color: #dd5928; }
+.pb-sidebar-body { padding: 8px 0; }
+.pb-sidebar-link { display: flex; align-items: center; gap: 10px; padding: 10px 20px; color: #475569; text-decoration: none; font-size: 0.85rem; transition: all 0.2s; border-bottom: 1px solid #f8fafc; }
+.pb-sidebar-link:last-child { border-bottom: none; }
+.pb-sidebar-link:hover { background: #f0f9ff; color: #14467c; padding-left: 24px; }
+.pb-sidebar-link.active { background: linear-gradient(90deg, #14467c10, #14467c05); color: #14467c; font-weight: 700; border-left: 3px solid #14467c; }
+.pb-sidebar-link i { color: #14467c; width: 16px; flex-shrink: 0; font-size: 0.8rem; }
+.pb-sidebar-link .chevron { margin-left: auto; font-size: 0.65rem; color: #14467c; }
+
+/* ===== Section Card ===== */
+.pb-section-card { background: #fff; border-radius: 16px; padding: 32px; border: 1px solid #e2e8f0; margin-bottom: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.05); transition: box-shadow 0.3s; }
+.pb-section-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.09); }
+.pb-section-card:last-child { margin-bottom: 0; }
+</style>
+
+<div style="background:#f1f5f9; padding: 48px 0 60px;">
+    <div class="container-xl">
+        <div class="row g-4">
+
+            
+            <div class="col-lg-8 col-12">
+                                                                <div class="pb-section-card">
+
+                    
+                                        <h2 class="pb-section-title">State-of-the-Art Computer Laboratories</h2>
+                    
+                                        <p class="pb-section-subtitle">Equipped with latest hardware and software technologies</p>
+                    
+                    <div class="pb-section-divider"></div>
+
+                                        <div class="row g-4 align-items-center">
+                                                <div class="col-md-12">
+                            <div class="pb-content"><p>Presidency University provides state-of-the-art computer laboratories equipped with the latest hardware and software technologies. Our labs are designed to provide students with hands-on experience in computing and technology.</p><ul><li>High-performance computers with latest specifications</li><li>High-speed internet connectivity</li><li>Licensed software for all major disciplines</li><li>Air-conditioned and comfortable environment</li><li>Experienced lab instructors available at all times</li><li>Open during university hours for student use</li></ul></div>
+                                                    </div>
+                                            </div>
+                    
+                </div>
+                                            </div>
+
+            
+            <div class="col-lg-4 d-none d-lg-block">
+                
+                
+                                <div class="pb-sidebar-card">
+                    <div class="pb-sidebar-header">
+                        <i class="fas fa-th-large"></i> Our Facilities
+                    </div>
+                    <div class="pb-sidebar-body">
+                                                            <a href="/facilities/modern-library" class="pb-sidebar-link ">
+                        <i class="fas fa-book"></i>
+                        Modern Library
+                                            </a>
+                                        <a href="/facilities/computer-lab" class="pb-sidebar-link active">
+                        <i class="fas fa-desktop"></i>
+                        Computer Lab
+                                                <i class="fas fa-chevron-right chevron"></i>
+                                            </a>
+                                        <a href="/facilities/sports-complex" class="pb-sidebar-link ">
+                        <i class="fas fa-running"></i>
+                        Sports Complex
+                                            </a>
+                                        <a href="/facilities/medical-center" class="pb-sidebar-link ">
+                        <i class="fas fa-heartbeat"></i>
+                        Medical Center
+                                            </a>
+                                        <a href="/facilities/transport-service" class="pb-sidebar-link ">
+                        <i class="fas fa-bus"></i>
+                        Transport Service
+                                            </a>
+                                        <a href="/facilities/student-clubs" class="pb-sidebar-link ">
+                        <i class="fas fa-users"></i>
+                        Student Clubs
+                                            </a>
+                                        <a href="/facilities/annual-festivals" class="pb-sidebar-link ">
+                        <i class="fas fa-star"></i>
+                        Annual Festivals
+                                            </a>
+                                        <a href="/facilities/lab" class="pb-sidebar-link ">
+                        <i class="fas fa-flask"></i>
+                        Laboratories
+                                            </a>
+                                        <a href="/facilities/auditorium" class="pb-sidebar-link ">
+                        <i class="fas fa-theater-masks"></i>
+                        Auditorium
+                                            </a>
+                                        <a href="/facilities/mosque" class="pb-sidebar-link ">
+                        <i class="fas fa-mosque"></i>
+                        Mosque
+                                            </a>
+                                        </div>
+                </div>
+
+                
+                
+                
+                <div class="pb-sidebar-card">
+                    <div class="pb-sidebar-header">
+                        <i class="fas fa-info-circle"></i> Quick Info
+                    </div>
+                    <div class="p-4">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div style="width:40px;height:40px;background:#e0f2fe;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                                <i class="fas fa-map-marker-alt" style="color:#0369a1;"></i>
+                            </div>
+                            <div>
+                                <div style="font-size:0.75rem;color:#64748b;">Location</div>
+                                <div style="font-size:0.85rem;font-weight:600;color:#1e293b;">House 11/A, Road 92, Gulshan-2</div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div style="width:40px;height:40px;background:#dcfce7;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                                <i class="fas fa-phone" style="color:#16a34a;"></i>
+                            </div>
+                            <div>
+                                <div style="font-size:0.75rem;color:#64748b;">Phone</div>
+                                <div style="font-size:0.85rem;font-weight:600;color:#1e293b;">+880 1766554433</div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-3 mb-4">
+                            <div style="width:40px;height:40px;background:#fce7f3;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                                <i class="fas fa-envelope" style="color:#be185d;"></i>
+                            </div>
+                            <div>
+                                <div style="font-size:0.75rem;color:#64748b;">Email</div>
+                                <div style="font-size:0.85rem;font-weight:600;color:#1e293b;">info@pu.edu.bd</div>
+                            </div>
+                        </div>
+                        <a href="/contact" class="btn w-100 text-white fw-600" style="background:linear-gradient(135deg,#14467c,#1a5a9e);border-radius:8px;font-size:0.85rem;font-weight:600;">
+                            <i class="fas fa-paper-plane me-2"></i>Contact Us
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+
+
+
+<footer class="footer pt-5">
+    <div class="container-xl">
+        <div class="row g-4 pb-4">
+            <div class="col-lg-4">
+                <div class="footer-logo mb-3">
+                                            <img src="/images/1777885523_logo-white.png" alt="Presidency University" onerror="this.src='/images/PNG_LOGO.png'">
+                                    </div>
+                <p>Presidency University is committed to excellence in teaching, research, and service to society since 2003.</p>
+                                <div class="social-links mt-3">
+                    <a href="https://facebook.com/presidencyuniversity" target="_blank"><i class="fab fa-facebook-f"></i></a>                    <a href="https://twitter.com/presidencyuniv" target="_blank"><i class="fab fa-twitter"></i></a>                    <a href="https://www.youtube.com/@presidencyuniversitybd" target="_blank"><i class="fab fa-youtube"></i></a>                    <a href="https://www.linkedin.com/company/presidency-universitybd" target="_blank"><i class="fab fa-linkedin-in"></i></a>                    <a href="https://www.instagram.com/presidencyunibd" target="_blank"><i class="fab fa-instagram"></i></a>                </div>
+                
+                
+                            </div>
+
+            <div class="col-6 col-lg-2">
+                <h5>Quick Links</h5>
+                <ul class="footer-links">
+                    <li><a href="/"><i class="fas fa-chevron-right"></i>Home</a></li>
+                    <li><a href="/about"><i class="fas fa-chevron-right"></i>About Us</a></li>
+                    <li><a href="/admissions"><i class="fas fa-chevron-right"></i>Admissions</a></li>
+                    <li><a href="/research"><i class="fas fa-chevron-right"></i>Research</a></li>
+                    <li><a href="/notices"><i class="fas fa-chevron-right"></i>Notice Board</a></li>
+                    <li><a href="/contact"><i class="fas fa-chevron-right"></i>Contact</a></li>
+                </ul>
+            </div>
+
+            <div class="col-6 col-lg-2">
+                <h5>Academic</h5>
+                <ul class="footer-links">
+                    <li><a href="/student-portal"><i class="fas fa-chevron-right"></i>Student Portal</a></li>
+                    <li><a href="/library"><i class="fas fa-chevron-right"></i>E-Library</a></li>
+                    <li><a href="/results"><i class="fas fa-chevron-right"></i>Results</a></li>
+                    <li><a href="/class-routine"><i class="fas fa-chevron-right"></i>Class Routine</a></li>
+                    <li><a href="/exam-schedule"><i class="fas fa-chevron-right"></i>Exam Schedule</a></li>
+                    <li><a href="/transport"><i class="fas fa-chevron-right"></i>Transport</a></li>
+                    <li><a href="/careers"><i class="fas fa-chevron-right"></i>Career</a></li>
+                </ul>
+            </div>
+
+            <div class="col-lg-4">
+                <h5>Contact Us</h5>
+                <ul class="footer-contact list-unstyled">
+                    <li><i class="fas fa-map-marker-alt"></i>House 11/A, Road 92, Gulshan-2, Dhaka 1212</li>
+                    <li><i class="fas fa-phone"></i>+880 1766554433</li>
+                    <li><i class="fas fa-envelope"></i>info@pu.edu.bd</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="footer-bottom py-3">
+        <div class="container-xl text-center">
+                        <p class="mb-0 text-white-50">© 2003–2026 Presidency University. All rights reserved. | Designed &amp; Developed by Md. Imran Nazir</p>
+        </div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Swiper/11.0.5/swiper-bundle.min.js"></script>
+<script>
+// ══ STICKY HEADER (top bar + navbar always fixed together) ══
+(function() {
+    var topbar = document.getElementById('topHeader');
+    var navbar = document.getElementById('mainNavbar');
+    if (!topbar || !navbar) return;
+
+    function setPositions() {
+        var tbH = topbar.offsetHeight;
+        var nbH = navbar.offsetHeight;
+        navbar.style.top = tbH + 'px';
+        document.body.style.paddingTop = (tbH + nbH) + 'px';
+    }
+
+    setPositions();
+    window.addEventListener('resize', setPositions);
+    // Both bars stay fixed and visible at all scroll positions — hide-on-scroll behavior removed.
+})();
+
+// ══ TOPBAR SEARCH TOGGLE ══
+function toggleTopSearch(btn) {
+    var form = btn.nextElementSibling;
+    var wasActive = form.classList.contains('active');
+    document.querySelectorAll('.topbar-search-form.active').forEach(function(f) { f.classList.remove('active'); });
+    if (!wasActive) {
+        form.classList.add('active');
+        var input = form.querySelector('input');
+        if (input) input.focus();
+    }
+}
+function handleTopSearchSubmit(e) {
+    var form = document.getElementById('topSearchForm');
+    var scope = document.getElementById('topSearchScope').value;
+    var q = form.querySelector('input[name="q"]').value.trim();
+    if (!q) { e.preventDefault(); return false; }
+    if (scope === 'google') {
+        e.preventDefault();
+        var host = window.location.hostname;
+        window.open('https://www.google.com/search?q=' + encodeURIComponent('site:' + host + ' ' + q), '_blank');
+        return false;
+    }
+    return true;
+}
+document.addEventListener('click', function(e) {
+    document.querySelectorAll('.topbar-search-form.active').forEach(function(f) {
+        if (!f.parentElement.contains(e.target)) f.classList.remove('active');
+    });
+});
+</script>
+
+<!-- ══ FLOATING WHATSAPP + MESSENGER CONTACT BUTTONS ══ -->
+<style>
+.pu-float-contact{position:fixed;right:20px;bottom:84px;z-index:9970;display:flex;flex-direction:column;align-items:center;gap:12px;}
+.pu-float-contact a{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:26px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,0.28);transition:transform .2s ease,box-shadow .2s ease;}
+.pu-float-contact a:hover{transform:scale(1.1);box-shadow:0 6px 22px rgba(0,0,0,0.35);color:#fff;}
+.pu-float-whatsapp{background:#25D366;}
+.pu-float-messenger{background:linear-gradient(45deg,#00c6ff,#a033ff,#ff5b7d);}
+@media (max-width:576px){.pu-float-contact{right:14px;bottom:70px;gap:10px;}.pu-float-contact a{width:48px;height:48px;font-size:21px;}}
+</style>
+<div class="pu-float-contact">
+    <a href="https://wa.me/8801766554433" target="_blank" rel="noopener" class="pu-float-whatsapp" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+    <a href="https://m.me/presidencyuniversity" target="_blank" rel="noopener" class="pu-float-messenger" aria-label="Messenger"><i class="fab fa-facebook-messenger"></i></a>
+</div>
+
+</body>
+</html>

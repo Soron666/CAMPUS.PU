@@ -1,0 +1,11 @@
+Fix UI regressions and WhatsApp persistence
+
+- Source drawer: stopPropagation on source row click (Thread.tsx)
+- Sidebar collapse: add sidebarCollapsed state, persistence, and Topbar button (App.tsx, Topbar.tsx)
+- Replay performance: use original timestamps from server (AppContext.tsx)
+- Markdown regressions: pipe tables, [P1] citations, relative links, code blocks (markdown.ts + test_react_markdown.py)
+- PUPA behavior: seasonal outfits, tap hello, mouse-only petting (Pupa.tsx)
+- Live status: poll /api/live every 10s (Topbar.tsx)
+- Dynamic chips: fetch /api/suggestions after answer (App.tsx)
+- Failure rendering: backend failed notice, backend notes, note dedup (useChat.ts, Thread.tsx)
+- WhatsApp: resume bridge on startup if session exists (app.py)

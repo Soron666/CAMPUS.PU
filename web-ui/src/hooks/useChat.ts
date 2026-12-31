@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { useApp } from '../contexts/AppContext'
 import type { Message, Source } from '../types'
+import { escapeHtml } from '../utils/markdown'
 
 interface UseChatOptions {
   onMessage?: (msg: Message) => void
@@ -17,7 +18,7 @@ export function useChat({ onMessage, onSources, onFinish, onStateChange }: UseCh
   const contentRef = useRef<string>('')
 
   const send = useCallback(
-    async (question: string, replace = false) => {
+    async (question: string, replace = false, sessionIdOverride?: string) => {
       if (isStreaming) return
       setIsStreaming(true)
       setStreaming(true)
@@ -33,7 +34,7 @@ export function useChat({ onMessage, onSources, onFinish, onStateChange }: UseCh
         const res = await fetch('/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ question, session_id: sessionId, replace }),
+          body: JSON.stringify({ question, session_id: sessionIdOverride ?? sessionId, replace }),
           signal: controllerRef.current.signal,
         })
 
@@ -126,20 +127,34 @@ export function useChat({ onMessage, onSources, onFinish, onStateChange }: UseCh
     } else if (name === 'done') {
       const answer = d.answer || {}
       if (currentMessageIdRef.current) {
-        updateMessage(currentMessageIdRef.current, {
+        const patch: Partial<Message> = {
           streaming: false,
           citations: answer.citations || {},
           refused: answer.refused || false,
           personal: answer.personal || false,
-        })
+        }
+        if (answer.failed) {
+          patch.failed = true
+          patch.error = answer.error || ''
+          patch.content = '<div class="notice notice-refusal"><span class="notice-label">The model backend failed</span>' +
+            escapeHtml('I could not reach the model: ' + (answer.error || 'unknown error')) + '</div>'
+        }
+        if (answer.backend_notes) {
+          patch.backendNotes = answer.backend_notes
+        }
+        updateMessage(currentMessageIdRef.current, patch)
       }
       currentMessageIdRef.current = null
       contentRef.current = ''
       onFinish?.(answer)
       setIsStreaming(false)
       setStreaming(false)
-      onStateChange?.('happy', 'Here is what I found!')
-      setTimeout(() => onStateChange?.('idle'), 3000)
+      if (answer.failed) {
+        onStateChange?.('idle')
+      } else {
+        onStateChange?.('happy', 'Here is what I found!')
+        setTimeout(() => onStateChange?.('idle'), 3000)
+      }
     }
   }
 

@@ -510,6 +510,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         state["phone_thread"] = phone_thread
         phone_thread.start()
 
+        # If a phone was already linked, resume the bridge so the
+        # student doesn't have to scan a code again.  The session is on
+        # disk and the bridge reconnects by itself.
+        try:
+            if accounts.whatsapp_link.session_exists():
+                accounts.whatsapp_link.resume()
+        except Exception:  # noqa: BLE001 - the phone is optional
+            pass
+
     @app.on_event("shutdown")
     def _stop_phone() -> None:
         if phone_thread is not None:

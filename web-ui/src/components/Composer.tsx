@@ -4,6 +4,7 @@ interface ComposerProps {
   inputValue: string
   setInputValue: (v: string) => void
   isStreaming: boolean
+  queuedCount: number
   onSend: (e: React.FormEvent) => void
   onStop: () => void
 }
@@ -12,11 +13,14 @@ export const Composer: React.FC<ComposerProps> = ({
   inputValue,
   setInputValue,
   isStreaming,
+  queuedCount,
   onSend,
   onStop,
 }) => {
   const [micOn, setMicOn] = React.useState(false)
   const [speakerOn, setSpeakerOn] = React.useState(false)
+  const queueCurrentDraft = isStreaming && inputValue.trim().length > 0
+  const buttonLabel = isStreaming ? (queueCurrentDraft ? 'Queue' : 'Stop') : 'Send'
 
   return (
     <div className="composer-wrap">
@@ -45,7 +49,8 @@ export const Composer: React.FC<ComposerProps> = ({
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault()
-              onSend(e as any)
+              if (isStreaming && !inputValue.trim()) onStop()
+              else onSend(e as any)
             }
           }}
         />
@@ -64,20 +69,29 @@ export const Composer: React.FC<ComposerProps> = ({
           </svg>
         </button>
         <button
-          className={`send ${isStreaming ? 'is-stop' : ''}`}
+          className={`send ${isStreaming && !queueCurrentDraft ? 'is-stop' : ''}`}
           type="submit"
-          title={isStreaming ? 'Stop' : 'Send'}
-          aria-label={isStreaming ? 'Stop' : 'Send'}
-          onClick={isStreaming ? (e) => { e.preventDefault(); onStop() } : undefined}
+          title={buttonLabel}
+          aria-label={queueCurrentDraft ? 'Queue next question' : buttonLabel}
+          onClick={isStreaming ? (e) => {
+            e.preventDefault()
+            if (inputValue.trim()) onSend(e as any)
+            else onStop()
+          } : undefined}
         >
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <path className="send-icon-send" d="M12 4l7 7-1.4 1.4L13 7.8V20h-2V7.8L6.4 12.4 5 11z" fill="currentColor"/>
             <rect className="send-icon-stop" x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/>
           </svg>
-          <span className="send-label" aria-hidden="true">{isStreaming ? 'Stop' : 'Send'}</span>
+          <span className="send-label" aria-hidden="true">{buttonLabel}</span>
         </button>
       </form>
       <div className="composer-note">
+        {queuedCount > 0 && (
+          <span role="status" aria-live="polite" aria-atomic="true">
+            {queuedCount} question{queuedCount === 1 ? '' : 's'} queued; they will be sent in order.{' '}
+          </span>
+        )}
         University answers use official documents; everyday greetings are answered normally.
         When the documents do not cover a question, CAMPUS.PU says so.
       </div>

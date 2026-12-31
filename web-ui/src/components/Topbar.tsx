@@ -12,12 +12,14 @@ interface TopbarProps {
   onThemeToggle: () => void
   theme: 'light' | 'dark' | 'system'
   onOpenPanel: (kind: PanelKind) => void
+  sidebarCollapsed: boolean
 }
 
 export const Topbar: React.FC<TopbarProps> = ({
-  onMenuClick, modeLabel, isSignedIn, user, onSignIn, onThemeToggle, theme, onOpenPanel,
+  onMenuClick, modeLabel, isSignedIn, user, onSignIn, onThemeToggle, theme, onOpenPanel, sidebarCollapsed,
 }) => {
   const [clock, setClock] = React.useState(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
+  const [live, setLive] = React.useState<'unknown' | 'live' | 'stale' | 'dead'>('unknown')
 
   React.useEffect(() => {
     const timer = setInterval(() => {
@@ -26,9 +28,31 @@ export const Topbar: React.FC<TopbarProps> = ({
     return () => clearInterval(timer)
   }, [])
 
+  React.useEffect(() => {
+    const poll = async () => {
+      try {
+        const res = await fetch('/api/live', { headers: { Accept: 'application/json' } })
+        const data = await res.json()
+        if (data.live === true) setLive('live')
+        else if (data.live === false) setLive('stale')
+        else setLive('dead')
+      } catch {
+        setLive('dead')
+      }
+    }
+    poll()
+    const timer = setInterval(poll, 10000)
+    return () => clearInterval(timer)
+  }, [])
+
+  const liveClass = live === 'live' ? 'live-bar live' : live === 'stale' ? 'live-bar stale' : 'live-bar'
+
   return (
     <header className="topbar">
       <button className="icon-btn menu-btn" onClick={onMenuClick} title="Menu" aria-label="Open menu">
+        &#9776;
+      </button>
+      <button className="icon-btn" onClick={() => { setSidebarCollapsed(c => !c) }} title="Collapse sidebar" aria-label="Collapse sidebar">
         &#9776;
       </button>
       <div className="topbar-title">
@@ -62,9 +86,9 @@ export const Topbar: React.FC<TopbarProps> = ({
             {user?.name || 'Account'}
           </button>
         )}
-        <span className="live-bar live" id="liveBar" role="status" aria-live="polite">
+        <span className={liveClass} id="liveBar" role="status" aria-live="polite">
           <span className="live-dot" id="liveDot" aria-hidden="true"></span>
-          <span className="live-text" id="liveText">live</span>
+          <span className="live-text" id="liveText">{live === 'live' ? 'live' : live === 'stale' ? 'stale' : 'offline'}</span>
         </span>
       </div>
     </header>

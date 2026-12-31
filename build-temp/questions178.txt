@@ -1,0 +1,178 @@
+What are the admission requirements for my program?
+When is the application deadline for next semester?
+How can I check my application status?
+What documents do I need to submit?
+Is there an admission test, and what’s the syllabus?
+Can I apply if my results haven’t been published yet?
+How do I confirm my admission?
+Can I defer my admission to a later semester?
+How do I get my student ID card?
+When is orientation?
+When does course registration open?
+How do I register for courses?
+Which courses should I take this semester?
+What are the prerequisites for this course?
+How many credits can I take per semester?
+Can I take more than the maximum credit limit?
+How do I add or drop a course?
+What’s the last date to withdraw from a course?
+The section I want is full. What can I do?
+Why can’t I register for this course?
+Do any of my selected classes clash?
+Can I change my section?
+Which electives are offered this semester?
+How do I retake a course?
+What’s my class schedule today?
+Where is Room 405?
+Who is teaching this course?
+Has today’s class been cancelled?
+When is the makeup class?
+Is this class online or in person?
+What’s the attendance requirement?
+What’s my current attendance percentage?
+What happens if my attendance is too low?
+Where can I find the course outline?
+How do I access the learning management system?
+Where are the lecture materials uploaded?
+When are the midterm exams?
+Where is my exam hall?
+What’s the syllabus for the final?
+How do I download my admit card?
+Can I sit for the exam if I have unpaid dues?
+What should I do if I miss an exam?
+How do I apply for a makeup exam?
+Two of my exams are at the same time. What do I do?
+Are calculators allowed?
+What’s the penalty for cheating?
+When will results be published?
+How do I check my grades?
+What’s my current CGPA?
+How is CGPA calculated?
+What GPA do I need this semester to reach a 3.50 CGPA?
+How do I apply for a grade review?
+What does an “I” grade mean?
+Does a retake replace my old grade?
+What’s the minimum CGPA to avoid probation?
+How do I get my grade sheet?
+How much is the tuition fee per credit?
+What’s my outstanding balance?
+When is the payment deadline?
+How can I pay my fees?
+Can I pay through mobile banking?
+Can I pay in installments?
+Is there a late fee?
+My payment isn’t showing. What should I do?
+What’s the refund policy if I drop a course?
+Where can I download my payment receipt?
+What scholarships are available?
+Am I eligible for a merit waiver?
+How do I apply for financial aid?
+What CGPA do I need to keep my waiver?
+Is there a sibling discount?
+Are there grants for low-income students?
+Can I combine two waivers?
+When are scholarship decisions announced?
+Who is my academic advisor?
+How do I book an advising session?
+How many credits do I have left to graduate?
+What’s the recommended course plan for my program?
+Can I change my major?
+Can I do a double major or minor?
+How do I transfer credits?
+Can I take a semester break?
+How do I return after a gap?
+How do I apply for graduation?
+When is convocation?
+When can I start my thesis?
+Should I choose a thesis, project or internship?
+How do I find a supervisor?
+Which faculty members work on machine learning?
+What format should my report follow?
+Which citation style should I use?
+What’s the acceptable plagiarism percentage?
+When is the defense?
+Is there funding for student research?
+How can I become a research assistant?
+What’s this professor’s email address?
+What are their office hours?
+Where is the department office?
+Who is the head of my department?
+How do I contact the registrar?
+What are the office hours on weekends?
+How do I write an application for leave?
+How do I request a transcript?
+How long does it take?
+How do I get a studentship certificate?
+Can I get a recommendation letter?
+What if I lose my ID card?
+How do I correct the spelling of my name in university records?
+How do I get my provisional certificate?
+What are the library hours?
+Is this book available?
+How many books can I borrow?
+How do I renew a book?
+What’s the fine for late returns?
+How do I access online journals from home?
+Can I book a study room?
+How do I reset my portal password?
+How do I connect to campus Wi-Fi?
+How do I activate my university email?
+Why can’t I log in to the portal?
+Is there free software for students?
+When are the computer labs open?
+Who do I contact about a broken lab computer?
+Is there a university bus service?
+What are the bus routes and timings?
+Where is the cafeteria?
+What’s on the menu today?
+Is there a prayer room?
+Is there a medical center on campus?
+Where can I park my bike?
+Is there a gym or sports facility?
+Where is the lost and found?
+Does the university offer hostels?
+How much does a room cost?
+Are there separate hostels for women?
+How do I apply for a seat?
+Can you suggest safe areas to rent near campus?
+What clubs can I join?
+How do I join the programming club?
+What events are happening this week?
+How do I start a new club?
+Are there upcoming hackathons?
+How can I volunteer?
+How do I book the auditorium?
+Is an internship mandatory?
+How do I find internships?
+Can you help me improve my CV?
+When is the job fair?
+Which companies recruit from here?
+What skills should I learn for software jobs?
+How do I prepare for interviews?
+Can I work part time on campus?
+How can I connect with alumni?
+Are there exchange programs?
+How do I apply to study abroad?
+What IELTS score do I need?
+How do I extend my student visa?
+Is there an international student office?
+Is there a counseling service?
+Are counseling sessions confidential?
+I’m feeling overwhelmed. Who can I talk to?
+How do I report ragging or harassment?
+Can I file a complaint anonymously?
+What support is available for students with disabilities?
+What’s the emergency contact number on campus?
+Can I get extra time on exams for a medical condition?
+Sir didn’t upload the marks. What do I do?
+I forgot to register. Is it too late?
+Can I pass if I got 12 out of 30 in the mid?
+I was sick during my presentation. Can I redo it?
+My name is missing from the attendance sheet.
+I paid twice by mistake. Can I get the money back?
+Which teacher grades leniently?
+Is tomorrow a holiday?
+Can you write my assignment for me?
+Can you tell me my friend’s grades?
+Are you a real person?
+Can I talk to a human?

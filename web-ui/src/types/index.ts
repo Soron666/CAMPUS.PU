@@ -70,7 +70,6 @@ export interface ChatState {
   busy: boolean;
   queuedQuestions: Array<{ question: string; sessionId: string }>;
   handoffQuestion: string | null;
-  queueNextQuestion: (question: string) => void;
 }
 
 export type Theme = 'light' | 'dark' | 'system';

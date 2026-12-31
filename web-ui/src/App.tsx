@@ -57,7 +57,10 @@ export default function App() {
     fetchConversations,
     runCommand,
     queueNextQuestion,
+    sessionId,
+    takeNextQueuedQuestion,
     handoffQuestion,
+    clearHandoffQuestion,
     busy,
     queuedQuestions,
     theme,
@@ -66,6 +69,9 @@ export default function App() {
   } = useApp()
 
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try { return localStorage.getItem('campus-pu-sidebar') === 'collapsed' } catch { return false }
+  })
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [panel, setPanel] = useState<PanelConfig | null>(null)
   const [selectedSource, setSelectedSource] = useState<any>(null)
@@ -75,10 +81,10 @@ export default function App() {
   const [pupaState, setPupaState] = useState<'idle' | 'thinking' | 'searching' | 'reading' | 'talking' | 'happy' | 'waving' | 'sleeping' | 'sitting' | 'licking' | 'dancing' | 'stretch'>('idle')
   const [pupaCostume, setPupaCostume] = useState<'everyday' | 'welcome' | 'teacher' | 'engineer' | 'accountant' | 'librarian' | 'reader' | 'sweater' | 'raincoat' | 'nightcap'>('everyday')
   const [pupaMessage, setPupaMessage] = useState('')
-  const [handoffQueued, setHandoffQueued] = useState(false)
   const [gateOpening, setGateOpening] = useState(false)
   const [opened, setOpened] = useState(false)
   const [remeasure, setRemeasure] = useState(0)
+  const [suggestions, setSuggestions] = useState<Array<{ question: string; title: string; sub: string }>>([])
   const threadRef = useRef<HTMLDivElement>(null)
 
   // ── the opening: PUPA comes first, then the boxes ───────────
@@ -118,44 +124,38 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSignedIn, user])
 
-  // A command that does not match hands off to the chat flow:
-  // send the question the student typed, then drain the queue.
-  useEffect(() => {
-    if (handoffQuestion) {
-      setHandoffQueued(true)
-      send(handoffQuestion)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [handoffQuestion])
-
   const { send, stop } = useChat({
-    onSources: (srcs) => {
-      if (srcs.length > 0) {
-        setSelectedSource(srcs[0])
-        setPanel({ kind: 'source', kicker: 'Source ' + (srcs[0].label || ''), title: srcs[0].document || srcs[0].title || 'Source' })
-        setDrawerOpen(true)
-      }
-    },
+    // Sources arrive as part of the answer. They belong in the collapsed
+    // source list below it; they should not open the detail drawer by themselves.
     onStateChange: (state, message) => {
       setPupaState(state as any)
       setPupaMessage(message || '')
     },
     onFinish: () => {
-      // Drain the question queue after an answer lands, exactly as the
-      // old app ran the next queued question.
-      if (handoffQueued) {
-        setHandoffQueued(false)
-        return
-      }
-      const next = queuedQuestions[0]
-      if (next) {
-        queueNextQuestion(next.question)
-        send(next.question)
-      }
-      // Keep the history list current after every answer.
+      // Queue draining is driven by the streaming state below so it always
+      // sees the latest queue, even when questions arrive mid-response.
       refreshConversations()
     },
   })
+
+  // A command that does not match hands the original question to chat. Clear
+  // the handoff before sending so the same question can be tried again later.
+  useEffect(() => {
+    if (!handoffQuestion) return
+    const question = handoffQuestion
+    clearHandoffQuestion()
+    void send(question)
+  }, [handoffQuestion, clearHandoffQuestion, send])
+
+  // Drain queued questions only after the current answer has finished. Taking
+  // the item first prevents duplicate sends if React renders again.
+  useEffect(() => {
+    if (isStreaming || busy || handoffQuestion || queuedQuestions.length === 0) return
+    const next = takeNextQueuedQuestion()
+    if (!next) return
+    setShowWelcome(false)
+    void send(next.question, false, next.sessionId)
+  }, [isStreaming, busy, handoffQuestion, queuedQuestions, takeNextQueuedQuestion, send])
 
   // While a command is running, PUPA walks the floor like the old app.
   useEffect(() => {
@@ -166,6 +166,30 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busy])
 
+  // Load personalized follow-up chips after an answer finishes, exactly
+  // as the old app did: the chips follow the chat and change with the
+  // student's record and the conversation they are in.
+  useEffect(() => {
+    if (!isSignedIn || !sessionId || isStreaming) return
+    const controller = new AbortController()
+    const load = async () => {
+      try {
+        const res = await fetch('/api/suggestions?session_id=' + encodeURIComponent(sessionId), {
+          headers: { Accept: 'application/json' },
+          signal: controller.signal,
+        })
+        const data = await res.json()
+        if (data.chips && data.chips.length > 0) {
+          // The server already knows the session; we just replace the
+          // static suggestions with the dynamic ones.
+          setSuggestions(data.chips)
+        }
+      } catch {}
+    }
+    load()
+    return () => controller.abort()
+  }, [isSignedIn, sessionId, isStreaming, messages.length])
+
   useEffect(() => {
     fetchMe()
     fetchHealth()
@@ -173,6 +197,18 @@ export default function App() {
     fetchCommands()
     fetchConversations()
   }, [fetchMe, fetchHealth, fetchCapabilities, fetchCommands, fetchConversations])
+
+  // Persist sidebar collapse preference
+  useEffect(() => {
+    try { localStorage.setItem('campus-pu-sidebar', sidebarCollapsed ? 'collapsed' : 'open') } catch {}
+  }, [sidebarCollapsed])
+
+  // Listen for sidebar toggle from Topbar
+  useEffect(() => {
+    const handleToggle = () => setSidebarCollapsed(c => !c)
+    window.addEventListener('sidebar-toggle', handleToggle)
+    return () => window.removeEventListener('sidebar-toggle', handleToggle)
+  }, [])
 
   // The room moves when a message arrives: she is told about it.
   useEffect(() => {
@@ -188,9 +224,13 @@ export default function App() {
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault()
     const q = inputValue.trim()
-    if (!q || isStreaming) return
+    if (!q) return
     setShowWelcome(false)
     setInputValue('')
+    if (isStreaming) {
+      queueNextQuestion(q)
+      return
+    }
     // A new question starts a fresh turn: the source drawer from the last
     // one goes away, the way the old page had nothing open when a question
     // was asked.
@@ -199,11 +239,12 @@ export default function App() {
   }
 
   const handleSuggestionClick = (q: string) => {
-    // Clicking a chip asks the question straight away, exactly as the
-    // old home screen did.
-    setInputValue(q)
+    // Clicking a chip asks the question straight away, without leaving the
+    // previous draft in the composer.
+    setInputValue('')
     setShowWelcome(false)
-    send(q)
+    if (isStreaming) queueNextQuestion(q)
+    else send(q)
   }
 
   const handleCommandClick = (cmd: any) => {
@@ -270,7 +311,7 @@ export default function App() {
   }
 
   return (
-    <div className={`app ${!isSignedIn ? 'signed-out' : ''} ${sidebarOpen ? 'sidebar-open' : ''}`}>
+    <div className={`app ${!isSignedIn ? 'signed-out' : ''} ${sidebarOpen ? 'sidebar-open' : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       <Sidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -305,6 +346,7 @@ export default function App() {
           onThemeToggle={handleThemeToggle}
           theme={theme}
           onOpenPanel={handleOpenPanel}
+          sidebarCollapsed={sidebarCollapsed}
         />
 
         <div className="thread" ref={threadRef} role="log" aria-live="polite" aria-label="Conversation">
@@ -385,9 +427,9 @@ export default function App() {
                     )}
 
                     <div className="suggestions">
-                      {SUGGESTIONS.map((s, i) => (
+                      {(suggestions.length > 0 ? suggestions : SUGGESTIONS).map((s, i) => (
                         <button key={i} className="suggestion" onClick={() => handleSuggestionClick(s.q)}>
-                          {SUGGESTION_ICONS[i]}
+                          {suggestions.length > 0 ? null : SUGGESTION_ICONS[i]}
                           <span className="s-title">{s.title}</span>
                           <span className="s-sub">{s.sub}</span>
                         </button>
@@ -425,6 +467,7 @@ export default function App() {
             inputValue={inputValue}
             setInputValue={setInputValue}
             isStreaming={isStreaming}
+            queuedCount={queuedQuestions.length}
             onSend={handleSend}
             onStop={stop}
           />
